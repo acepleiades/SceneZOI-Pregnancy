@@ -2,6 +2,8 @@
 
 **Design proposal · December 2026**
 
+[Gameplay ideas and concrete Lua algorithms](docs/gameplay-and-algorithms.md)
+
 SceneZOI Pregnancy gives conception a place in the story of a playable
 encounter. *SceneZOI Impregnation* would describe the scope more precisely.
 The mod decides whether an eligible SceneZOI encounter can start a pregnancy,
