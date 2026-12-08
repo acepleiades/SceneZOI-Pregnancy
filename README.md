@@ -334,15 +334,22 @@ cleanup. Abortion is outside the scope of this mod.
 
 ## First protection conversation prototype
 
-Either adult in a foreground picker or verified HZoi Gameplay encounter can
-ask once the directed coital loop is ready and the wearer has protection on. The panel
-answers using the partner's own native traits, directed relationship,
-mood, and current excitement. A later beat can reopen a hesitation within
-the three-approach limit. A firm refusal ends the exchange. An agreement
-offers a separate confirmation that applies the decision through Barrier
-Protection's policy. A change of scene, possession, or protection cancels
-any pending approval. With older dependencies, the player can use the
-ordinary Barrier Protection toggle after an agreement.
+Either adult in a foreground picker or verified HZoi Gameplay encounter
+can ask once the directed coital loop is ready and the wearer has protection
+on. The partner's own native traits, relationship, mood and excitement shape
+their reply. A later beat can reopen a hesitation within the three-approach
+limit. A firm refusal ends requests. You can reassure a partner who
+expresses a concern while keeping protection on. An agreement offers a
+separate confirmation through Barrier Protection. Changing scene, control
+or protection cancels the pending approval.
+
+After the encounter, some Zois can have second thoughts about a decision
+they actually carried out. A significant shared refusal or appreciated
+reassurance can affect native Romance. The reviewed Standing Rear Sex
+finish can start an ordinary inZOI pregnancy after a passing draw and
+clean scene Exit. For an existing save, save once with Pregnancy enabled
+and reload it to initialize the journal that authorizes the handoff.
+[Development results and supported scenes](docs/development.md#first-playable-handoff-and-conversation-outcomes)
 
 ## Build and verify in this order
 

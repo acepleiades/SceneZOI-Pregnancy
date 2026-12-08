@@ -9,6 +9,8 @@ local Native = require("SceneZOIPregnancy.NativePregnancy")
 local ConversationPanel = require("SceneZOIPregnancy.ConversationPanel")
 local Profiles = require("SceneZOIPregnancy.ConversationProfiles")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
+local Aftermath = require("SceneZOIPregnancy.Aftermath")
+local NativeConsequences = require("SceneZOIPregnancy.NativeConsequences")
 
 local Runtime = {}
 
@@ -48,6 +50,13 @@ function Runtime.new(options)
 
     local connection
     local addonId = options.addonId or "scenezoi.pregnancy"
+    local aftermath = Aftermath.new({
+        profile = Profiles.read,
+        minutes = NativeConsequences.minutes,
+        mood = NativeConsequences.mood,
+        relationship = NativeConsequences.relationship,
+        report = report,
+    })
     local panel = ConversationPanel.new({
         addonId = addonId,
         canDelegate = function() return connection.supports("participant_policy_delegation") == 1 end,
@@ -58,12 +67,16 @@ function Runtime.new(options)
             return id and tostring(id.Value)
         end,
         report = report,
+        exchanged = function(...) aftermath:exchanged(...) end,
+        confirmed = function(...) aftermath:confirmed(...) end,
+        reassured = function(...) aftermath:reassured(...) end,
         request = function(...) return connection.request(...) end,
     })
     connection = Connection.new(addonId, EVENTS, report,
         function(event, instance)
             if event.name == "session_ended" then
                 attempts:finish(event, instance)
+                aftermath:finish(event, instance)
             else
                 observer:observe(event, instance)
             end
@@ -76,8 +89,16 @@ function Runtime.new(options)
             end
             panel:onEvent(event, instance)
         end,
-        function() attempts:reset(); panel:reset() end,
-        function(id, now) link:tick(id, now); panel:tick(now) end,
+        function()
+            attempts:reset()
+            panel:reset()
+            aftermath:reset()
+        end,
+        function(id, now)
+            link:tick(id, now)
+            panel:tick(now)
+            aftermath:tick()
+        end,
         function(snapshot, instance) panel:onEvent(snapshot, instance) end)
 
     return {
@@ -95,6 +116,7 @@ function Runtime.new(options)
         on_savegame = function()
             attempts:interruptForSave()
             link:interruptForSave()
+            aftermath:reset()
             return {}
         end,
     }

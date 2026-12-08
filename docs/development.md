@@ -8,9 +8,8 @@ protection from the completing actor's row in the original event, and
 wrote `finish_observed` to the inZOI Lua log. The result categories are
 `protected`, `unprotected_candidate`, `unknown_protection`, and
 `unreviewed_finish`. The in-memory completion index prevented repeat
-observations during the Lua run. The latest checkpoint also evaluates
-candidates and reports whether they would start a pregnancy after scene
-cleanup.
+observations during the Lua run. Later checkpoints added candidate
+evaluation and a journal-guarded native handoff.
 
 The reviewed case is HZoi 1.5.1's Standing Rear Sex loop
 (`hzoi.standing_rear`), with SceneZOI 1.8.6 and Barrier Protection 1.0.0.
@@ -41,10 +40,13 @@ Keep it in sync with a reviewed upstream version.
    folders. The journal relay targets the project ID
    `SceneZOIPregnancy_77FD0233`. In `Meta/mod_manifest.json` declare dependencies
    `SceneZOI_93C44199`, `SceneZOIBarrierProtection_3548FC0E` and `HZoi_660649D8`.
-2. Build a native local package and verify the exported dependencies and
-   Lua binding. Install that package with the three dependencies enabled.
-   The observer uses a B2 Stat binding. The journal also needs the B1
-   appearance binding and the always-on transparent UI app.
+2. Copy `workspace/Content/JsonPatch/Buff_patch.json` into the project.
+   In the ModKit Buff StringTable for the project, import
+   `workspace/localization/moodlet-text.csv` as the English source. Cook the
+   StringTable with the package and verify its keys and the Buff patch
+   are included. Install with the three dependencies enabled. The observer
+   uses a B2 Stat binding. The journal also needs the B1 appearance binding
+   and the always-on transparent UI app.
 3. Load **Pregnancy dev - After deaths**. Keep **Pregnancy dev - Before
    deaths** as the recovery save. Confirm `observer_ready` in
    `%LOCALAPPDATA%/BlueClient/Saved/inzoi_lua.log` after loading.
@@ -101,8 +103,8 @@ attempt waits for a later `session_ended` from the same SceneZOI host and
 session. It requires successful framework cleanup and rechecks native
 eligibility before handing off. Saving, aborted cleanup,
 unverified launch sources, and replayed completions block the handoff.
-The included add-on runs in dry-run mode and logs `would_start`
-without calling the native writer.
+At this checkpoint, the development add-on ran in dry-run mode and logged
+`would_start` without calling the native writer.
 
 In retail, a temporary test add-on used the same queue and native checks
 on a disposable copy of **Pregnancy dev - After deaths**. With protection
@@ -124,7 +126,10 @@ claim its journal entry before calling the handoff. Restored entries are
 receipts. Even a recorded winning draw awaiting cleanup has no permission
 to start a pregnancy after reload. The Lua and UI storage layers share a
 versioned format and reject corrupt records. The prototype caps the
-journal at 128 entries and stops accepting new entries at that limit.
+journal at 128 entries. At capacity a new attempt can replace the oldest
+settled receipt from a different host. Same-host, pending, claimed and
+uncertain records retain their slots. When there is no safe slot, the
+runtime records `journal_full` and skips the draw.
 
 On retail build `20261203.17797.W-362582`, a transparent test app used
 `inzoi.saveState` to write separate markers to two disposable Save As
@@ -193,8 +198,8 @@ If the UI view restarts without receiving a native snapshot, it can
 report a provisional journal. The relay keeps any journal already held
 by the live runtime and waits for native restore. A retail UI-only
 remount reported `native_restore_required`. Reload the save after a full
-hot remount when testing. Production runs in dry-run mode. Enabling
-conception also requires verified scene and encounter provenance.
+hot remount when testing. The runtime at this checkpoint used dry-run mode.
+Enabling conception also requires verified scene and encounter provenance.
 
 A disposable copy of the development save was first saved and reloaded
 to establish its native journal. The test used the reviewed HZoi finish
@@ -241,7 +246,7 @@ Unknown versions, missing evidence, and mismatched initiators keep the
 generic `addon` classification. Current focus and playback Auto are
 independent of the recorded origin.
 
-The dry-run queue can evaluate a reviewed finish from a verified player
+The queue can evaluate a reviewed finish from a verified player
 invitation when the session reaches ordinary framework cleanup. NPC
 invitation starts remain observation-only for conception while the
 native autonomous pregnancy context is being verified.
@@ -275,8 +280,7 @@ policy revision. The panel reports success only after SceneZOI publishes
 the exact request as a committed change. Navigating away, switching control,
 or changing Barrier Protection directly clears the earlier confirmation.
 The log records the player decision and encounter origin separately.
-Automatic protection decisions, native speech and relationship fallout
-remain follow-up work. Conception continues to run in dry-run mode.
+Automatic protection decisions and native speech remain follow-up work.
 
 In the same retail build, an agreement on Standing Rear Sex kept
 protection ON. Confirmation switched the wearer's committed state OFF,
@@ -285,3 +289,42 @@ second session, turning AUTO off between agreement and confirmation
 retired the old button ticket. Replaying that ticket left protection ON.
 The test left the receiver unpregnant and the original save checksum
 matched its starting value.
+
+## First playable handoff and conversation outcomes
+
+The normal Stat binding now enables the native pregnancy writer for verified
+player starts. An existing save without a Pregnancy journal first opens in
+provisional mode. Save normally once with the mod enabled, then reload that
+save and check that `journal_ready` reports `source=restored`. A provisional
+journal can record attempts but cannot authorize a native write. The normal
+roll remains 10% per eligible, reviewed finish.
+
+In retail build `20261208.17895.W-364526`, a disposable Save As copy was
+saved and reloaded with an empty journal. The test used the real protection
+question and confirmation, the reviewed Standing Rear Sex finish and a
+fixed draw of 0.01. The receiver stayed unpregnant until normal Exit.
+The current journal acknowledged one claim and the native game created
+one hidden `PregnancyTest` with the intended genetic parent. Reload kept
+that parent, the test state and the settled receipt without another
+write. Taking the normal toilet test advanced to `PregnancyEarly`.
+
+A firm refusal ends further requests for the encounter. When the partner
+voiced a concern the player can reassure them while leaving protection on.
+A significant shared refusal requests `Romance -2`. An accepted
+reassurance requests `Romance +2` and supersedes any earlier sting.
+The game applies its own scaling and limits in each direction. A hesitant
+agreement that actually switched protection off can give the responder
+**Second Thoughts** after ten in-game minutes following clean Exit, even
+when no finish occurred. This prototype keeps reconsideration in the
+current play session. Saving or reloading before it settles discards it.
+[Native relationship command](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-addrelationship/) ·
+[Native buffs](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2buffcomponent/)
+
+The retail consequence test supplied fixed profiles to reach three
+outcomes on demand. A confirmed removal followed by clean Exit before
+any finish gave only the respondent the native **Second Thoughts**
+moodlet after the clock advanced. A refusal kept protection on and
+lowered both Romance values. A second refusal followed by accepted
+reassurance kept protection on and raised both values. The tests used a
+runtime Buff patch with the same data and English text as the native
+authoring sources. The cooked package remains to be verified.

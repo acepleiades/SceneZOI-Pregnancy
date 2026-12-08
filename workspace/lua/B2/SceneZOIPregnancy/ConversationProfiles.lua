@@ -25,6 +25,11 @@ function Profiles.adults(actor, target)
     return ok and valid
 end
 
+function Profiles.findAdult(id)
+    local ok, zoi = pcall(resolve, id)
+    if ok then return zoi end
+end
+
 local function optional(read)
     local ok, value = pcall(read)
     if ok then return value end
@@ -69,7 +74,7 @@ function Profiles.read(who, other, snapshot)
     profile.positive = optional(function()
         return zoi:GetComponent(components.Emotion):GetCurrentEmotionTendency() == inzoi.EB1EmotionTendency.Positive
     end)
-    local task = Client.task(snapshot, who, "excitement")
+    local task = snapshot and Client.task(snapshot, who, "excitement")
     profile.own_high = task and type(task.percent) == "number" and task.percent >= 65 or false
     return profile
 end

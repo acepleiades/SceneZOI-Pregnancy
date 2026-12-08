@@ -6,6 +6,7 @@ local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local ConversationPanel = {}
 local ACTION = "protection.conversation"
 local CONFIRM = "protection.confirm"
+local REASSURE = "protection.reassure"
 local POLICY = "barrier_protection.external"
 local BEAT_INDEX = {opening = 1, middle = 2, late = 3}
 local MANUAL = "They agreed. Use the barrier toggle if you choose."
@@ -14,6 +15,7 @@ local LABELS = {
     no = "They want to keep protection on.",
     hesitate = "They’re unsure. Give them a moment.",
 }
+local CONCERNS = {avoiding = true, worried = true, unfamiliar = true, risk_averse = true, perfectionist = true}
 
 local function policyOf(snapshot)
     return (snapshot.participant_policies or {})[POLICY]
@@ -106,6 +108,8 @@ function ConversationPanel.new(options)
             action, label, enabled = CONFIRM, row.change.label, false
         elseif result and result.status == "yes" and canRemove(row) then
             action, label, enabled = CONFIRM, "They agreed. Remove protection", true
+        elseif options.reassured and result and result.status == "no" and CONCERNS[result.reason] then
+            action, label, enabled = REASSURE, row.reassurance or "They said no. Reassure them", row.reassurance == nil
         end
         local key = label .. ":" .. tostring(enabled)
         if row.present == key and row.action == action then return end
@@ -133,6 +137,7 @@ function ConversationPanel.new(options)
             decision_origin = "player", encounter_origin = context.origin,
             decision_maker_id = row.player, wearer_id = context.actor_id, request_id = row.change.id,
         })
+        if status == "committed" and options.confirmed then options.confirmed(context, row.result) end
         publish()
     end
 
@@ -222,11 +227,23 @@ function ConversationPanel.new(options)
             end
             local context, player = current.context, current.player
             local other = context.actor_id == player and context.target_id or context.actor_id
-            local result = model:ask(context, player, options.profile(player, other, event), options.profile(other, player, event))
+            if action == REASSURE then
+                if current.reassurance then return end
+                local profile = options.profile(other, player, event)
+                local accepted = profile and profile.available == true
+                    and ((profile.closeness or 0) >= 1 or profile.touched == true)
+                current.reassurance = accepted and "They appreciated the reassurance." or "You agreed to keep protection on."
+                options.reassured(context, current.result, accepted == true)
+                publish()
+                return
+            end
+            local asker, responder = options.profile(player, other, event), options.profile(other, player, event)
+            local result = model:ask(context, player, asker, responder)
             if LABELS[result.status] then
                 current.result, current.beat, current.askedAt = result, context.beat, context.active_seconds
                 result.decision_origin, result.encounter_origin = "player", context.origin
                 options.report("protection_conversation", result)
+                if options.exchanged then options.exchanged(context, result, asker, responder) end
                 publish()
             end
         elseif kind == "node_leaving" or kind == "session_ending" or kind == "session_ended" then
