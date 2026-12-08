@@ -64,6 +64,29 @@ Kissing recorded `unreviewed_finish`. SceneZOI completed cleanup for both
 sessions. The receiving Zoi's pregnancy state, save checksum, and original
 autosave setting matched their starting values.
 
-Next, prototype native eligibility and handoff in a disposable branch of
-the development save. Keep conception unavailable in the regular observer
-while testing native parentage, discovery, and save recovery.
+## Native handoff checkpoint
+
+The `NativePregnancy` helper checks the actual source and receiver's age,
+physical sex, current pregnancy, pending test buffs, household capacity,
+and the native `CanPregnancy` condition. The tested player-directed route
+calls native `Prepare` with the genetic partner and applies the stock
+`PregnancyTest_Success` buff. inZOI uses that buff to start the pregnancy
+and offer the regular toilet test. An uncertain native write blocks a
+second attempt for that receiver in the current Lua run.
+
+In a disposable branch of **Pregnancy dev - After deaths**, the probe
+rejected the reversed pair, verified the hidden `PregnancyTest` stage
+and the intended genetic parent, then ran the native toilet test. inZOI
+showed its pregnancy notification and advanced to `PregnancyEarly`.
+After saving and reloading the QA result, the receiver was still in
+`PregnancyEarly` with the same genetic parent. The ordinary observer
+continues to log finish decisions. The handoff helper has no production
+caller yet.
+
+A synthetic `Autonomy` context returned `true` for the played household
+in this build even though the documented interaction condition can reject
+that case. The helper records the native result and effective settings for
+diagnostics. Autonomous writes stay disabled until a real interaction
+context can distinguish the cases reliably.
+[Native pregnancy condition](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-condition/cond-canpregnancy/) ·
+[Native pregnancy execution](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-pregnancy/)

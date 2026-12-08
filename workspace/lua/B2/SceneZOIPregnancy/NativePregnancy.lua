@@ -1,0 +1,216 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+local TEST_SUCCESS = "PregnancyTest_Success"
+local TEST_STAGE = "PregnancyTest"
+
+local NativePregnancy = {}
+local uncertainStarts = {}
+
+local function numericId(value)
+    if type(value) == "string" and value:match("^[1-9]%d*$") then
+        local number = math.tointeger(tonumber(value))
+        if number and number > 0 then return number end
+    end
+end
+
+local function entityId(value)
+    local id = inzoi.FB1EntityId()
+    id.Value = value
+    return id
+end
+
+local function isAdult(bio)
+    local step = bio:GetGrowthStep()
+    local steps = inzoi.EB1GrowthStep
+    return step ~= nil and (step == steps.Youth or step == steps.Adult
+        or step == steps.Old or step == steps.Elderly)
+end
+
+local function readState(bio, buffs)
+    local father = bio:GetCurrentPartnerGeneticEntityId()
+    local fatherValue = father and father.Value
+    local state = bio:GetCurrentPregnancyState()
+    local pregnant = bio:IsPregnant(false)
+    local visible = bio:IsPregnant(true)
+    local testReady = buffs:HasBuff(TEST_SUCCESS)
+    assert(type(state) == "string" and type(pregnant) == "boolean"
+        and type(visible) == "boolean" and type(testReady) == "boolean", "Invalid native pregnancy readback")
+    return {
+        state = state,
+        father_id = type(fatherValue) == "number" and fatherValue > 0 and tostring(fatherValue) or nil,
+        pregnant = pregnant,
+        visible = visible,
+        test_ready = testReady,
+    }
+end
+
+local function evaluate(actorId, targetId, origin)
+    local actorNumber, targetNumber = numericId(actorId), numericId(targetId)
+    if not actorNumber or not targetNumber or actorNumber == targetNumber then
+        return {status = "invalid_pair"}
+    end
+    if origin ~= "player" and origin ~= "autonomy" then return {status = "unknown_origin"} end
+
+    local manager = inzoi.getB2Manager("FB2EntityManager")
+    if not manager then return {status = "native_unavailable"} end
+    local sourceId, receiverId = entityId(actorNumber), entityId(targetNumber)
+    local source, receiver = manager:FindCharacter(sourceId), manager:FindCharacter(receiverId)
+    if not source or not receiver then return {status = "participant_unavailable"} end
+    local sourceDead, receiverDead = source:IsDeath(), receiver:IsDeath()
+    if sourceDead == true or receiverDead == true then return {status = "dead_participant"} end
+    if sourceDead ~= false or receiverDead ~= false then return {status = "native_unavailable"} end
+
+    local components = inzoi.EB2ComponentType
+    local sourceBio, receiverBio = source:GetComponent(components.Bio), receiver:GetComponent(components.Bio)
+    local buffs = receiver:GetComponent(components.Buff)
+    if not sourceBio or not receiverBio or not buffs then return {status = "native_unavailable"} end
+    if not isAdult(sourceBio) or not isAdult(receiverBio) then return {status = "underage"} end
+    local genders = inzoi.EB1GenderType
+    if genders.Male == nil or genders.Female == nil then return {status = "native_unavailable"} end
+    if sourceBio:GetGenderType() ~= genders.Male or receiverBio:GetGenderType() ~= genders.Female then
+        return {status = "incompatible_pair"}
+    end
+
+    local result = readState(receiverBio, buffs)
+    if result.pregnant or (result.state ~= "None" and result.state ~= "") then
+        result.status = "already_pregnant"
+        return result
+    end
+    local pendingFailure = buffs:HasBuff("PregnancyTest_Failure")
+    local pendingCheat = buffs:HasBuff("PregnancyTest_Success_UserCheat")
+    if result.test_ready or pendingFailure == true or pendingCheat == true then
+        result.status = "pending_test"
+        return result
+    end
+    if pendingFailure ~= false or pendingCheat ~= false then
+        result.status = "native_unavailable"
+        return result
+    end
+
+    local hasCapacity = receiverBio:CanPregnancyCheckFamilyCount()
+    if hasCapacity ~= true then
+        result.status = hasCapacity == false and "household_full" or "native_unavailable"
+        return result
+    end
+
+    local playReason = inzoi.EB1InteractionPlayReason[origin == "player" and "User" or "Autonomy"]
+    local marriage = inzoi.B2Script_Marriage
+    if not playReason or not marriage or type(marriage.Condition_CanPregnancy) ~= "function" then
+        result.status = "native_unavailable"
+        return result
+    end
+    local context = inzoi.FB2ScriptContext(receiverId, sourceId, inzoi.EB1ScriptReason.Coop)
+    context.PlayReason = playReason
+    if context.PlayReason ~= playReason then
+        result.status = "native_unavailable"
+        return result
+    end
+    local condition = inzoi.FB1Condition()
+    condition.BaseObject = inzoi.EB1BaseObject.Self
+    condition.Command = inzoi.EB1ConditionType.CanPregnancy
+    condition.CompareType = inzoi.EB1CompareType.Equal
+    condition.UseHand = inzoi.EB1UseHandType.Default
+    condition.S1, condition.S2 = "None", "None"
+    condition.F1, condition.F2 = 0, 0
+    local nativeAllowed = marriage.Condition_CanPregnancy(context, condition)
+    if type(nativeAllowed) ~= "boolean" then
+        result.status = "native_unavailable"
+        return result
+    end
+    result.native_allowed = nativeAllowed
+    if not nativeAllowed then
+        result.status = "native_disallowed"
+        return result
+    end
+
+    if origin == "autonomy" then
+        local options = inzoi.getB2Manager("FB2AutonomyOptionManager")
+        local allowPregnancy = inzoi.EB1AutonomyOptionType.AllowPregnancy
+        if not options or allowPregnancy == nil then
+            result.status = "native_unavailable"
+            return result
+        end
+        if options:ResolveToggleOption(source, allowPregnancy) ~= true
+            or options:ResolveToggleOption(receiver, allowPregnancy) ~= true then
+            result.status = "autonomy_disabled"
+            return result
+        end
+        -- A standalone context can pass even for the played household in retail.
+        -- Require a verified native autonomy context before opening this write path.
+        result.status = "autonomy_unverified"
+        return result
+    end
+
+    result.status = "eligible"
+    return result, {
+        sourceId = sourceId,
+        context = context,
+        marriage = marriage,
+        bio = receiverBio,
+        buffs = buffs,
+    }
+end
+
+local function assess(actorId, targetId, origin)
+    local ok, result, native = pcall(evaluate, actorId, targetId, origin)
+    if not ok then return {status = "native_unavailable", error = tostring(result)} end
+    return result, native
+end
+
+function NativePregnancy.inspect(actorId, targetId, origin)
+    local result = assess(actorId, targetId, origin)
+    return result
+end
+
+local function prepareArguments(native)
+    local command = inzoi.FB1Execute()
+    command.BaseObject = inzoi.EB1BaseObject.Self
+    command.Command = inzoi.EB1ExecuteType.Pregnancy
+    command.S1, command.S2 = "Prepare", "None"
+    command.F1, command.F2, command.Prob = 0, 0, 1
+    local detail = inzoi.FB1BuffDetail()
+    detail.Initiator = native.sourceId
+    detail.Reason = inzoi.EB1ScriptReason.Coop
+    return command, detail
+end
+
+function NativePregnancy.begin(actorId, targetId, origin)
+    local result, native = assess(actorId, targetId, origin)
+    if result.status ~= "eligible" then return result end
+    if uncertainStarts[targetId] then
+        result.status = "start_unconfirmed"
+        return result
+    end
+    if type(native.marriage.Execute_Pregnancy) ~= "function"
+        or type(native.buffs.AddBuffImmediately) ~= "function" then
+        result.status = "native_unavailable"
+        return result
+    end
+    local argsReady, command, detail = pcall(prepareArguments, native)
+    if not argsReady then
+        result.status, result.error = "native_unavailable", tostring(command)
+        return result
+    end
+
+    -- A partial start may be visible only after the native call returns.
+    uncertainStarts[targetId] = true
+    local applied, applyError = pcall(function()
+        native.marriage.Execute_Pregnancy(native.context, command)
+        native.buffs:AddBuffImmediately(TEST_SUCCESS, detail, "None")
+    end)
+    local read, after = pcall(readState, native.bio, native.buffs)
+    if read then
+        after.native_allowed = result.native_allowed
+        result = after
+    end
+    if read and result.state == TEST_STAGE and result.pregnant and result.test_ready
+        and result.father_id == actorId then
+        uncertainStarts[targetId] = nil
+        result.status = "started"
+    else
+        result.status = "start_unconfirmed"
+        if not applied or not read then result.error = tostring(not applied and applyError or after) end
+    end
+    return result
+end
+
+return NativePregnancy
