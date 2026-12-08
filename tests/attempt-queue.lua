@@ -36,9 +36,10 @@ local function candidate()
     }
 end
 
-local function fixture(allowWrite)
-    local calls = {inspections = 0, rolls = 0, starts = {}, reports = {}}
+local function fixture(allowWrite, authorize, onJournalChanged)
+    local calls = {inspections = 0, rolls = 0, starts = {}, reports = {}, authorizations = 0}
     local options = {
+        onJournalChanged = onJournalChanged,
         inspect = function(_, _, origin)
             assert(origin == "player")
             calls.inspections = calls.inspections + 1
@@ -59,6 +60,12 @@ local function fixture(allowWrite)
             calls.starts[#calls.starts + 1] = attempt
             if calls.failStart then error("injected native failure") end
             return {status = "started"}
+        end
+    end
+    if authorize then
+        options.authorizeHandoff = function(attempt, snapshot)
+            calls.authorizations = calls.authorizations + 1
+            return authorize(calls, attempt, snapshot)
         end
     end
     return AttemptQueue.new(options), calls
@@ -258,6 +265,88 @@ do
     loaded:finish(finishEvent(), HOST)
     reported(calls, "attempt_evaluated", "journal_unavailable")
     assert(calls.rolls == 0 and calls.inspections == 0 and #calls.starts == 0)
+end
+
+do
+    local claimed
+    local queue, calls = fixture(true, function(activity, attempt, snapshot)
+        assert(activity.inspections == 2 and #activity.starts == 0)
+        assert(attempt.actor_id == ACTOR and attempt.target_id == TARGET and attempt.event_index == 3)
+        assert(attempt.status == "handoff_claimed" and attempt.draw == 0.05)
+        assert(#snapshot.records == 1 and snapshot.records[1].status == "handoff_claimed")
+        claimed = Json.encode(snapshot)
+        attempt.actor_id = "303"
+        snapshot.records[1].status = "bad_snapshot"
+        return true
+    end)
+    queue:observe(candidate())
+    assert(calls.authorizations == 0 and #calls.starts == 0)
+    queue:finish(finishEvent(), HOST)
+    assert(calls.authorizations == 1 and #calls.starts == 1 and calls.starts[1].actor_id == ACTOR)
+    reported(calls, "attempt_resolved", "started")
+    assert(queue:snapshot().records[1].status == "started")
+
+    assert(queue:restore(Json.decode(claimed)))
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    assert(calls.authorizations == 1 and #calls.starts == 1 and calls.rolls == 1)
+end
+
+for _, authorize in ipairs({
+    function() return false end,
+    function() error("injected authorization fault") end,
+    function() return {confirmed = true} end,
+}) do
+    local queue, calls = fixture(true, authorize)
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    reported(calls, "attempt_resolved", "journal_unconfirmed")
+    assert(queue:snapshot().records[1].status == "journal_unconfirmed")
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    assert(queue:restore(queue:snapshot()))
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    assert(calls.authorizations == 1 and #calls.starts == 0 and calls.rolls == 1)
+end
+
+do
+    local queue, calls
+    queue, calls = fixture(true, function(_, _, snapshot)
+        assert(queue:restore(snapshot))
+        return true
+    end)
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    reported(calls, "attempt_resolved", "journal_unconfirmed")
+    assert(calls.authorizations == 1 and #calls.starts == 0)
+end
+
+do
+    local queue, calls = fixture(false, function() return true end)
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    reported(calls, "attempt_resolved", "would_start")
+    assert(calls.authorizations == 0 and #calls.starts == 0)
+end
+
+do
+    local queue
+    local statuses = {}
+    queue = fixture(true, function() return true end, function()
+        statuses[#statuses + 1] = queue:snapshot().records[1].status
+    end)
+    queue:observe(candidate())
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    queue:finish(finishEvent(), HOST)
+    assert(table.concat(statuses, ",") == "pending_cleanup,handoff_claimed,started")
+
+    queue:reset()
+    assert(queue:restore(queue:snapshot()))
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    assert(#statuses == 3)
 end
 
 print("Pregnancy attempt queue tests passed")

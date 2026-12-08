@@ -6,7 +6,7 @@ local RETRY_INTERVAL = 5
 
 local Connection = {}
 
-function Connection.new(addonId, events, report, onEvent, onReset)
+function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick)
     local run
 
     local function request(state, operation, arguments)
@@ -103,6 +103,7 @@ function Connection.new(addonId, events, report, onEvent, onReset)
         run.owner, run.binding = owner, self
         run.client:tick(math.max(0, now - run.lastTick), owner)
         run.lastTick = now
+        if onCarrierTick then onCarrierTick(id, now) end
 
         if run.pending then return end
         if run.verifiedHost and not run.subscribedHost then
@@ -127,6 +128,7 @@ function Connection.new(addonId, events, report, onEvent, onReset)
         if previous.subscribedHost or (previous.pending and previous.pending.operation == "subscribe") then
             request(previous, "unsubscribe", {})
         end
+        return true
     end
     return M
 end

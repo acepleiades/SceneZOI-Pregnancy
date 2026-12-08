@@ -29,6 +29,8 @@ end
 
 function AttemptQueue.new(options)
     local inspect, roll, begin, report = options.inspect, options.roll, options.begin, options.report
+    local authorizeHandoff = options.authorizeHandoff
+    local onJournalChanged = options.onJournalChanged
     local journal = options.journal or Journal.new()
     if not options.journal then journal:reset() end
     local hosts = {}
@@ -59,18 +61,56 @@ function AttemptQueue.new(options)
         })
     end
 
+    local function notifyJournalChanged()
+        if onJournalChanged then pcall(onJournalChanged) end
+    end
+
     local function remember(attempt, status, eligibility)
         if not journal:record(attempt, status, attempt.draw) then
             emit("attempt_evaluated", attempt, "journal_unavailable")
             return false
         end
+        notifyJournalChanged()
         emit("attempt_evaluated", attempt, status, eligibility)
         return true
     end
 
+    local function changeStatus(attempt, status)
+        if not journal:resolve(attempt, status) then return false end
+        notifyJournalChanged()
+        return true
+    end
+
     local function resolve(attempt, status, eligibility, handoff)
-        if not journal:resolve(attempt, status) then status = "journal_unavailable" end
+        if not changeStatus(attempt, status) then status = "journal_unavailable" end
         emit("attempt_resolved", attempt, status, eligibility, handoff)
+    end
+
+    local function performHandoff(attempt)
+        local activeHosts = hosts
+        if not changeStatus(attempt, "handoff_claimed") then
+            emit("attempt_resolved", attempt, "journal_unavailable")
+            return
+        end
+        if hosts ~= activeHosts then
+            emit("attempt_resolved", attempt, "journal_unconfirmed")
+            return
+        end
+        if authorizeHandoff ~= nil then
+            local claimed, snapshot = journal:find(attempt), journal:snapshot()
+            local ok, confirmed = pcall(authorizeHandoff, claimed, snapshot)
+            if hosts ~= activeHosts then
+                -- A save or world change can invalidate the claim during confirmation.
+                emit("attempt_resolved", attempt, "journal_unconfirmed")
+                return
+            end
+            if not ok or confirmed ~= true then
+                resolve(attempt, "journal_unconfirmed")
+                return
+            end
+        end
+        local handoff = nativeResult(begin, attempt, "start_unconfirmed", attempt)
+        resolve(attempt, handoff.status, nil, handoff)
     end
 
     function queue:observe(decision, event)
@@ -136,8 +176,10 @@ function AttemptQueue.new(options)
             and facts.cleanup_complete == true and facts.stop_reason == "ok"
             and facts.cleanup_code == "ok" and type(facts.stop_origin) == "table"
             and facts.stop_origin.source == "framework" and positiveIndex(event.event_index)
+        local activeHosts = hosts
         local attempted = {}
         for _, attempt in ipairs(session.pending) do
+            if hosts ~= activeHosts then return end
             if not clean or event.event_index <= attempt.event_index then
                 resolve(attempt, "cleanup_rejected")
             elseif attempted[attempt.target_id] then
@@ -149,11 +191,8 @@ function AttemptQueue.new(options)
                     resolve(attempt, "eligibility_rejected", eligibility)
                 elseif not begin then
                     resolve(attempt, "would_start")
-                elseif journal:resolve(attempt, "handoff_claimed") then
-                    local handoff = nativeResult(begin, attempt, "start_unconfirmed", attempt)
-                    resolve(attempt, handoff.status, nil, handoff)
                 else
-                    emit("attempt_resolved", attempt, "journal_unavailable")
+                    performHandoff(attempt)
                 end
             end
         end

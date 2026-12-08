@@ -1,0 +1,13 @@
+{
+  "name": "SceneZOI Pregnancy SaveState",
+  "entry": "index.html",
+  "display": {
+    "width": 1,
+    "height": 1,
+    "transparent": true,
+    "input_policy": "passthrough"
+  },
+  "triggers": [
+    {"id": "pregnancy_journal_lifetime", "type": "always_on"}
+  ]
+}

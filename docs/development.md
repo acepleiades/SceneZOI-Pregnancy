@@ -28,6 +28,7 @@ Run from the repository root with the installed ModKit's Lua DLL.
 ```powershell
 python tests/run.py --modkit-root "S:/Epic Games/inZOIModKit"
 node tests/journal-store.cjs
+node tests/journal-view.cjs
 ```
 
 `workspace/lua/B2/SceneZOIAddon/` is a copy of the public SceneZOI 1.8.6 SDK.
@@ -35,12 +36,15 @@ Keep it in sync with a reviewed upstream version.
 
 ## Prepare the first retail test
 
-1. Create an empty Lua ModKit project for SceneZOI Pregnancy and copy in
-   `workspace/lua/`. In `Meta/mod_manifest.json` declare dependencies
+1. Create an empty ModKit project for SceneZOI Pregnancy and copy
+   `workspace/lua/` and `workspace/ui/` into the corresponding Lua and UI
+   folders. The journal relay targets the project ID
+   `SceneZOIPregnancy_77FD0233`. In `Meta/mod_manifest.json` declare dependencies
    `SceneZOI_93C44199`, `SceneZOIBarrierProtection_3548FC0E` and `HZoi_660649D8`.
 2. Build a native local package and verify the exported dependencies and
    Lua binding. Install that package with the three dependencies enabled.
-   The observer uses a B2 Stat component binding and needs no assets.
+   The observer uses a B2 Stat binding. The journal also needs the B1
+   appearance binding and the always-on transparent UI app.
 3. Load **Pregnancy dev - After deaths**. Keep **Pregnancy dev - Before
    deaths** as the recovery save. Confirm `observer_ready` in
    `%LOCALAPPDATA%/BlueClient/Saved/inzoi_lua.log` after loading.
@@ -140,9 +144,36 @@ Exit. It recorded zero eligibility checks, zero new draws and zero native
 handoffs. The receiver remained unpregnant and the development save's
 checksum matched its starting value.
 
-The shipped runtime still runs in dry-run mode with its journal in
-memory. Before enabling a native writer, connect the simulation journal
-to the UI store, verify first-load handling for older saves, and test an
-actual finish against Save and Exit timing. The save callback may run
-after simulation state has already been serialized.
+The dry-run runtime at this checkpoint used an in-memory journal. The
+save callback may run after simulation state has already been serialized.
 [ModKit UI app lifecycle](https://mod-docs.playinzoi.com/docs/modkit-docs/modkit/project/uimod/03-workspace/)
+
+## Live journal checkpoint
+
+The B2 attempt queue exchanges versioned snapshots with the native
+SaveState app through a B1 relay. The mailbox carries requests and
+acknowledgements. Loading a save takes its snapshot from the native app
+callback. A reply timeout holds local receipts while the relay verifies
+its view and revision, including during a pause. A fresh native load
+invalidates the earlier view and stops its restored receipts from
+reopening live work.
+
+An older save can supply no native callback. A new, stable view reports
+such a journal as provisional for dry-run use. Reloading just the app can
+also produce no callback. Reload the save to restore its journal when
+developing with a hot-mounted app. A production native writer still needs
+positive save provenance and a save/cleanup ordering check.
+
+The retail test on a disposable copy of **Pregnancy dev - After deaths**
+used the reviewed HZoi finish with protection OFF and a forced draw of
+`0.01`. Normal Exit restored both Zois and cached `would_start`. Saving
+and reloading restored that record with the same draw. A second attempt
+was saved while it still awaited cleanup. SceneZOI restored the Zois with
+`stop_reason=saving` and the live attempt was rejected. That file
+contained the earlier `pending_cleanup` receipt. Its reload produced
+zero further evaluations or handoffs. Native pregnancy state remained
+unchanged through both dry-run scenarios.
+
+The relay completed two new exchanges with the game paused. The original
+development save opened with a provisional empty journal after the QA
+save had three entries. Its checksum matched the starting value.
