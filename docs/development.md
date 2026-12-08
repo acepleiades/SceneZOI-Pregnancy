@@ -513,8 +513,8 @@ partner. The observer checks the partner's native
 `Pregnancy_HeardFromPartner` buff and its initiator before reporting
 `pregnancy_disclosed`. The game can apply the buff during the conversation
 and then report a canceled queue action. The buff records that the line
-was delivered in that case. The observer adds no moodlet, text, or knowledge
-entry of its own. Native disclosure eligibility and reactions apply.
+was delivered in that case. The observer records the native events.
+Native disclosure eligibility and reactions apply.
 
 The retail test used a reviewed SceneZOI encounter and a fixed passing
 draw. The receiver's pregnancy was hidden, **Share News of Your

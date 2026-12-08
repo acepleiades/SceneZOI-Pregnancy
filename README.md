@@ -291,20 +291,19 @@ them is at least 1.
 
 SceneZOI Pregnancy confirms discovery from the native test and confirms
 partner disclosure after that specific Zoi receives the news. The game's
-own results, reactions, and presentation carry the scene. A later text or
-memory can use the same confirmed events.
+own results, reactions, and presentation carry the scene. A future memory
+can use the same confirmed events.
 
 | Feature | How it could play | ModKit route and evidence |
 | --- | --- | --- |
 | **Moodlets** | *Glad We Talked*, *Second Thoughts*, or *Not What I Planned*. Use them when a choice lands or when the Zoi learns an outcome. An anxious moodlet after a decision expresses uncertainty. | HZoi Gameplay already uses `FB2BuffComponent:AddBuff` and authored moodlets. This is the first presentation layer to build. [Buff API](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2buffcomponent/) · [Existing HZoi usage](https://github.com/acepleiades/HZoi-Gameplay/blob/main/prototype/queen-bed/HZoiGameplay_4BD2AC16/lua/B2/WitnessNative.lua) |
 | **Speech and inner thoughts** | A brief localized question during a decision or a small uncertainty icon afterward. Save distinctive thoughts for moments that matter. | `AddSpeechBubble` uses authored localized entries and has an existing HZoi Gameplay precedent. `AddInnerThoughtIcon` provides a one-time icon bubble. Check they render during Scene Mode before using them there. An icon can accompany a decision control. [Speech bubbles](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-addspeechbubble/) · [Inner thought icons](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-addinnerthoughticon/) |
-| **Smartphone texts** | A Zoi can ask to talk later, check in after an awkward encounter, or choose to share news after discovery. A reply can offer to talk in person. | ModKit supports authored `CustomMobileMessage` rows and a B2 mobile message component. Prototype sender and receiver attribution, contacts and blocks, reply routing, cooldowns, and history across load. Keep the conversation between the people who know. [Message data](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/structguide/custommobilemessage/) · [Mobile message component](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2mobilemessagecomponent/) |
 | **Memories** | Record a rare shared decision or a disclosure once the Zoi experienced it. Use native pregnancy and birth milestones when the game already records them. | Native memory and milestone APIs are documented, but the 0.12 changelog deprecates legacy `AddMemory` paths. Prototype the current relationship-record or milestone path and verify the UI, persistence, localization, and visibility by owner. A passing prototype is needed before promising custom memories. [Memory API](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2memorycomponent/) · [ModKit 0.12 changes](https://mod-docs.playinzoi.com/docs/modkit-docs/changelog/0-12-0/changelog/) |
 
 New urges are out of scope. The native presentation for a new urge and the
 urge shelf are unavailable through the Lua surfaces we can use here. There
 is enough room for expression in ordinary interactions, moodlets, speech,
-texts, and potentially memories. HZoi Gameplay could use the same presentation
+and potentially memories. HZoi Gameplay could use the same presentation
 patterns later, with its own encounter facts and without requiring Pregnancy.
 
 ## Time, discovery, and emergency contraception
@@ -315,8 +314,8 @@ pacing. Aging, day length, and fast-forward can differ by save. Keep
 negotiation short enough to fit the encounter and use in-game hours for
 follow-up opportunities. Pause and time outside a running save should leave
 them unchanged. Save and reload must preserve the same deadline and draw.
-Keep a private discovery or reply available after fast-forward or a household
-switch. Keep pregnancy duration and testing on the game's own schedule.
+Keep discovery private through fast-forward and household switches.
+Keep pregnancy duration and testing on the game's own schedule.
 [Default day length](https://playinzoi.com/en/news/9309) ·
 [B2 simulation clock](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/systems/fb2timemanager/)
 
@@ -376,8 +375,8 @@ and reload it to initialize the journal that authorizes the handoff.
    and a confirmed decision in an HZoi Gameplay lead-in. Test a late
    request, the three-approach limit, firm refusal, manual override in
    Full mode, an offscreen start in the roommate household, a switch of
-   control, and a setting change mid-session. Expand to phone and memory
-   surfaces after the native presentation works.
+   control, and a setting change mid-session. Verify memory visibility
+   after the native presentation works.
 4. **Add the First Aid Kit option if it holds up in play.** Verify one dose
    per completed action, expired windows, concurrent exposure and queued
    actions, and native pregnancy occurring during the window. Test the
