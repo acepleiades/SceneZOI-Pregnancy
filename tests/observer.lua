@@ -1,0 +1,180 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+local Observer = require("SceneZOIPregnancy.Observer")
+
+local HOST = "test.host"
+local ACTOR, TARGET, PERFORMER = "101", "202", "303"
+local POLICY = "barrier_protection.external"
+
+local function event()
+    return {
+        name = "task_completed",
+        phase = "playing",
+        node_id = "hzoi.standing_rear",
+        node_kind = "loop",
+        session_id = "session.1",
+        participant_id = ACTOR,
+        task = { id = "excitement", completed = true, completion_index = 1, completion_event = "orgasm" },
+        participants = {
+            { role = "actor", id = ACTOR },
+            { role = "target", id = TARGET },
+            { role = "performer", id = PERFORMER },
+        },
+        actions = {
+            { type = "vaginal_sex", actor = "actor", target = "target", performer = "performer" },
+        },
+        participant_policies = {
+            [POLICY] = {
+                participants = { [ACTOR] = { on = false }, [TARGET] = { on = true } },
+            },
+        },
+    }
+end
+
+local function capture()
+    local reports = {}
+    local observer = Observer.new(function(report)
+        reports[#reports + 1] = report
+    end)
+    return observer, reports
+end
+
+local function status(snapshot, expected)
+    local observer, reports = capture()
+    observer:observe(snapshot, HOST)
+    assert(#reports == 1, "expected one finish report for " .. expected)
+    assert(reports[1].status == expected, "expected " .. expected .. ", got " .. tostring(reports[1].status))
+    return reports[1]
+end
+
+local function noReport(snapshot, case)
+    local observer, reports = capture()
+    observer:observe(snapshot, HOST)
+    assert(#reports == 0, "unexpected finish report for " .. case)
+end
+
+do
+    local snapshot = event()
+    local report = status(snapshot, "unprotected_candidate")
+    assert(report.instance_id == HOST and report.session_id == snapshot.session_id)
+    assert(report.node_id == snapshot.node_id and report.completion_index == snapshot.task.completion_index)
+    assert(report.actor_id == ACTOR and report.target_id == TARGET)
+end
+
+do
+    local snapshot = event()
+    local policy = snapshot.participant_policies[POLICY].participants
+    policy[ACTOR] = { on = true, visual_status = "skeleton_mismatch" }
+    policy[TARGET] = { on = false }
+    local report = status(snapshot, "protected")
+    assert(report.visual_status == "skeleton_mismatch")
+end
+
+do
+    local snapshot = event()
+    snapshot.participant_policies = nil
+    status(snapshot, "unknown_protection")
+
+    snapshot = event()
+    snapshot.participant_policies[POLICY].participants[ACTOR] = nil
+    status(snapshot, "unknown_protection")
+
+    snapshot = event()
+    snapshot.participant_policies[POLICY].participants[ACTOR].on = "false"
+    status(snapshot, "unknown_protection")
+end
+
+do
+    local snapshot = event()
+    snapshot.node_id = "hzoi.unreviewed_loop"
+    status(snapshot, "unreviewed_finish")
+
+    snapshot = event()
+    snapshot.task.completion_event = "other"
+    status(snapshot, "unreviewed_finish")
+
+    snapshot.task.completion_event = nil
+    status(snapshot, "unreviewed_finish")
+
+    snapshot.task.completion_event = false
+    status(snapshot, "unreviewed_finish")
+end
+
+do
+    local snapshot = event()
+    snapshot.actions[1].type = "handjob"
+    noReport(snapshot, "non-coital action")
+
+    snapshot = event()
+    snapshot.participant_id = PERFORMER
+    noReport(snapshot, "performer-only completion")
+
+    snapshot.participant_id = TARGET
+    noReport(snapshot, "target completion")
+
+    snapshot.participant_id = "invalid"
+    noReport(snapshot, "invalid participant ID")
+
+    snapshot = event()
+    snapshot.actions[1].target = "actor"
+    noReport(snapshot, "self-directed action")
+
+    snapshot = event()
+    snapshot.node_kind = "transition"
+    noReport(snapshot, "transition node")
+
+    snapshot.node_kind = "loop"
+    snapshot.phase = "preparing"
+    noReport(snapshot, "preparing phase")
+
+    snapshot = event()
+    snapshot.name = "node_entered"
+    noReport(snapshot, "node entry")
+
+    snapshot.name = "task_completed"
+    snapshot.task.id = "custom"
+    noReport(snapshot, "other task")
+
+    snapshot.task.id = "excitement"
+    snapshot.task.completed = false
+    noReport(snapshot, "incomplete task")
+
+    snapshot.task.completed = true
+    for _, index in ipairs({ 0, -1, 1.5, "1", math.huge }) do
+        snapshot.task.completion_index = index
+        noReport(snapshot, "invalid completion index " .. tostring(index))
+    end
+    snapshot.task.completion_index = nil
+    noReport(snapshot, "missing completion index")
+end
+
+do
+    local observer, reports = capture()
+    local snapshot = event()
+    snapshot.actions[2] = {
+        type = "vaginal_sex", actor = "actor", target = "target", performer = "target",
+    }
+    observer:observe(snapshot, HOST)
+    assert(#reports == 1, "duplicate action for the same pair reported twice")
+
+    snapshot.participant_policies[POLICY].participants[ACTOR].on = true
+    observer:observe(snapshot, HOST)
+    assert(#reports == 1 and reports[1].status == "unprotected_candidate", "duplicate event replaced first decision")
+
+    snapshot.actions[2].target = "performer"
+    observer:observe(snapshot, HOST)
+    assert(#reports == 2 and reports[2].target_id == PERFORMER, "distinct recipient was ignored")
+
+    snapshot.actions[2] = nil
+    snapshot.task.completion_index = 2
+    observer:observe(snapshot, HOST)
+    assert(#reports == 3 and reports[3].completion_index == 2, "new completion was ignored")
+
+    snapshot.session_id = "session.2"
+    observer:observe(snapshot, HOST)
+    assert(#reports == 4 and reports[4].session_id == "session.2", "new session was ignored")
+
+    observer:observe(snapshot, "test.other_host")
+    assert(#reports == 5 and reports[5].instance_id == "test.other_host", "new host instance was ignored")
+end
+
+print("Pregnancy observer tests passed")

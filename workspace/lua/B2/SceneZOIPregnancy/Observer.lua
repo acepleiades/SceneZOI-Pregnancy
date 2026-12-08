@@ -1,0 +1,81 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+local Client = require("SceneZOIAddon.Client")
+
+local REVIEWED_NODE = "hzoi.standing_rear"
+local BARRIER_POLICY = "barrier_protection.external"
+
+local function validId(value)
+    return type(value) == "string" and value:match("^[1-9]%d*$") ~= nil
+end
+
+local function validCompletion(value)
+    return type(value) == "number" and value >= 1 and math.tointeger(value) ~= nil
+end
+
+local function protection(event, actor)
+    local policies = event.participant_policies
+    local policy = type(policies) == "table" and policies[BARRIER_POLICY]
+    local participants = type(policy) == "table" and policy.participants
+    local row = type(participants) == "table" and participants[actor]
+    if type(row) ~= "table" then return "unknown_protection" end
+    local visualStatus = type(row.visual_status) == "string" and row.visual_status or nil
+    if row.on == true then return "protected", visualStatus end
+    if row.on == false then return "unprotected_candidate", visualStatus end
+    return "unknown_protection", visualStatus
+end
+
+local Observer = {}
+
+function Observer.new(report)
+    -- Completion indices increase per participant and task for the entire session.
+    -- Retain only the newest reported index for each pair while this client lives.
+    local lastCompletion = {}
+    local observer = {}
+
+    function observer:observe(event, instance)
+        if type(event) ~= "table" or event.name ~= "task_completed"
+            or event.phase ~= "playing" or event.node_kind ~= "loop"
+            or type(event.node_id) ~= "string" or type(event.session_id) ~= "string"
+            or type(instance) ~= "string" or instance == "" or event.session_id == ""
+            or not validId(event.participant_id)
+            or type(event.participants) ~= "table" or type(event.actions) ~= "table" then
+            return
+        end
+
+        local task = event.task
+        if type(task) ~= "table" or task.id ~= "excitement" or task.completed ~= true
+            or not validCompletion(task.completion_index) then
+            return
+        end
+
+        local actor = event.participant_id
+        local completion = task.completion_index
+        for _, action in ipairs(Client.actions(event, actor)) do
+            local target = action.target
+            if action.type == "vaginal_sex" and action.actor == actor and validId(target) and target ~= actor then
+                local key = table.concat({instance, event.session_id, actor, task.id, target}, "\0")
+                if completion > (lastCompletion[key] or 0) then
+                    lastCompletion[key] = completion
+                    local status, visualStatus = "unreviewed_finish", nil
+                    if event.node_id == REVIEWED_NODE and task.completion_event == "orgasm" then
+                        status, visualStatus = protection(event, actor)
+                    end
+                    report({
+                        status = status,
+                        instance_id = instance,
+                        session_id = event.session_id,
+                        node_id = event.node_id,
+                        actor_id = actor,
+                        target_id = target,
+                        completion_index = completion,
+                        visual_status = visualStatus,
+                    })
+                end
+            end
+        end
+    end
+
+    return observer
+end
+
+return Observer
