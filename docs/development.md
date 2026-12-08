@@ -263,6 +263,10 @@ and the comparison against the host were exercised in Lua fixtures.
 
 ## First protection conversation
 
+This historical prototype used a panel that was removed. See
+[Native protection dialogue and memories](#native-protection-dialogue-and-memories)
+for the current input and presentation.
+
 The panel appears beside a ready, foreground manual or verified
 HZoi Gameplay scene when the two adult participants have one directed
 coital action and committed protection is ON. Either participant can ask when controlled. The
@@ -359,6 +363,9 @@ encounter. The live tests discarded all gameplay state on Exit to Lobby
 and verified the development save's original checksum.
 
 ## Staged protection decisions
+
+This checkpoint predates the removal of the settings overlay. See
+[the current autonomy configuration](#native-protection-dialogue-and-memories).
 
 Press **Ctrl+Alt+P** or use `pregnancy.settings` in the inZOI command console to select **Off**,
 **NPC Only**, or **Full**. The setting defaults to Off. Full applies only
@@ -524,3 +531,55 @@ The stock `Toilet04_Use_CheckPregnant_Success` moved the receiver into
 saving and reloading. The native friend conversation then added the
 heard-news buff to the unmarried genetic partner with the pregnant
 Zoi as its initiator. A third Zoi remained uninformed.
+
+## Native protection dialogue and memories
+
+The conversation button and the Ctrl+Alt+P settings overlay in earlier
+checkpoints were removed. The player's in-scene input is Barrier Protection's
+existing ON/OFF switch. SceneZOI publishes the controlled Zoi's identity with
+the committed switch change, including a change that completes after the
+appearance handoff. That Zoi starts the exchange and the other participant's
+profile shapes the reaction.
+
+Pregnancy defaults to NPC Only when no preference has been saved.
+For QA, the console can set `autonomy_mode` to `off`, `npc_only`, or
+`full` with the existing configuration store.
+
+```text
+uimod.cfg_save mod_id=SceneZOIPregnancy_77FD0233 section=pregnancy_settings key=autonomy_mode value=full
+```
+
+In retail build `20261208.17895.W-364526`, Minah clicked OFF while
+Jaewoo wore protection. The switch receipt attributed the decision to
+Minah. Her line appeared first and his reply followed 1.70 seconds
+later. Both excitement tasks held at zero progression until dialogue
+ended, then resumed.
+
+The autonomy test used Minah's active native Parenting ambition with
+high directed Romance. In NPC Only, she asked to try for a baby and
+protection stayed on until Jaewoo's player used the existing Barrier switch.
+In Full, Jaewoo answered about 1.71 seconds later, and the readback
+confirmed their agreement took protection off. Tests used a disposable
+save and deterministic proposal jitter.
+
+With lower directed Romance, Minah hesitated when Jaewoo used the
+switch. It stayed OFF pending a new choice. In a separate fixture with a
+cautious partner who was still close to Jaewoo, he turned protection
+back ON after her reply. She acknowledged it in a second bubble, and
+native Romance rose at cleanup. The native relationship command
+requested +2 and applied the game's own scaling.
+
+Protection exchanges use native relationship records, the same family
+of entries the game uses to remember a vanilla proposal to have a baby.
+A shared decision belongs to both participants, while later regret
+belongs to the Zoi who feels it. A second retail run verified that the
+manual agreement appeared in **Relationships → partner profile →
+Relationship Log** after saving and reloading. Both participants kept
+their directed records. A third household member received neither, and
+the pair's Milestones remained empty. A Full-autonomy retest used the
+native Parenting ambition and wrote the distinct decision to try for a
+baby to both relationship histories.
+
+The authored speech and memory text stays English while the dialogue
+is being tuned. Translate and verify all 15 supported languages before
+the first public package.

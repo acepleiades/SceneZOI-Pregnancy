@@ -19,11 +19,10 @@ local function nativeOptions(facts, participant)
     return type(options) == "table" and options or nil
 end
 
-function Autonomy.canDecide(mode, facts, participant, manualReply)
+function Autonomy.canDecide(mode, facts, participant)
     if not MODES[mode] or not verifiedControl(facts) or not participantId(participant) then return false end
     local options = nativeOptions(facts, participant)
     if not options or options.autonomy_enabled ~= true then return false end
-    if manualReply == true then return facts.controlled_id ~= participant end
     if mode == "off" or facts.manual_override == true then return false end
     return mode == "full" or facts.controlled_id ~= participant
 end
@@ -109,24 +108,6 @@ function Autonomy.allowsRemoval(model, result, context, mode, facts)
         and result.answer_origin == "autonomy" and currentScope(result.scope, context, mode, facts)
         and Autonomy.canDecide(mode, facts, result.asker_id) and Autonomy.canDecide(mode, facts, result.responder_id)
         and bothAllowPregnancy(facts, context.actor_id, context.target_id) and model:allowsRemoval(result, context)
-end
-
-function Autonomy.playerReply(proposal, context, mode, facts, player, accepted)
-    if type(proposal) ~= "table" or proposal.status ~= "player_reply_required" or proposal.answer_origin ~= "player"
-        or proposal.request_origin ~= "autonomy" or type(accepted) ~= "boolean"
-        or not currentScope(proposal.scope, context, mode, facts)
-        or player ~= proposal.responder_id or facts.controlled_id ~= player then
-        return nil, "proposal_invalidated"
-    end
-    if accepted and (not Autonomy.canDecide(mode, facts, proposal.asker_id)
-        or not bothAllowPregnancy(facts, context.actor_id, context.target_id)) then
-        return nil, "autonomy_blocked"
-    end
-    return {
-        status = accepted and "yes" or "no", may_remove = accepted, attempt = proposal.attempt,
-        asker_id = proposal.asker_id, responder_id = proposal.responder_id, asker_motive = proposal.motive,
-        request_origin = "autonomy", answer_origin = "player", decision_origin = "player",
-    }
 end
 
 return Autonomy

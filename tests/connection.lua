@@ -96,7 +96,8 @@ local subscribe = checkSend(2, "subscribe", HOST_A)
 assert(subscribe.arguments.scope == "all")
 local subscribedNames = {}
 for _, name in ipairs(subscribe.arguments.events) do subscribedNames[name] = true end
-assert(subscribedNames.task_completed and subscribedNames.session_ended and subscribedNames.panel_action_clicked)
+assert(subscribedNames.task_completed and subscribedNames.session_ended and subscribedNames.addon_control_changed)
+assert(not subscribedNames.panel_action_clicked, "The add-on only observes committed policy changes")
 reply(subscribe, HOST_A, "ok", SUBSCRIBED)
 finish(subscribe, HOST_A)
 finish(subscribe, HOST_A)

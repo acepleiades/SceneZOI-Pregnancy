@@ -16,7 +16,7 @@ function Aftermath.new(options)
     end
 
     function self:exchanged(context, result, asker, responder)
-        if not SceneTrust.playerOrigin(context.origin) then return end
+        if not SceneTrust.playerOrigin(context.origin) and context.origin ~= "hzoi_npc" then return end
         exchanges[context.session_id] = {
             context = context, result = result,
             facts = {asker_at_decision = asker, responder_at_decision = responder, beat = context.beat,
@@ -31,10 +31,17 @@ function Aftermath.new(options)
         end
     end
 
-    function self:reassured(context, result, accepted)
+    function self:restorationReply(context, chooser)
         local entry = exchanges[context.session_id]
-        if entry and entry.result == result and entry.context.instance_id == context.instance_id then
-            entry.facts.reassurance = {concern_expressed = true, offered = true, accepted = accepted}
+        if not entry or entry.context.instance_id ~= context.instance_id or entry.context.node_id ~= context.node_id then return end
+        local result, responder = entry.result, entry.facts.responder_at_decision
+        if result.decision_origin ~= "player" or result.asker_id ~= chooser
+            or (result.status ~= "no" and result.status ~= "hesitate")
+            or not responder or (responder.closeness ~= 1 and responder.closeness ~= 2) then return end
+        return result.responder_id, function(completed)
+            if completed and exchanges[context.session_id] == entry then
+                entry.facts.reassurance = {concern_expressed = true, offered = true, accepted = true}
+            end
         end
     end
 
@@ -49,6 +56,19 @@ function Aftermath.new(options)
         entry.facts.cleanup_succeeded = true
         local effect = Consequences.relationship(entry.result, entry.facts)
         if effect then apply("protection_relationship", options.relationship, entry, effect) end
+        if options.remember then
+            local decision = entry.result
+            local key
+            if decision.status == "yes" and entry.facts.removal_committed then
+                key = decision.asker_motive == "conceive_now" and "conceive_agreement" or "agreed"
+            elseif decision.status == "no" then
+                key = "refused"
+            end
+            if key then
+                options.remember(decision.asker_id, decision.responder_id, key)
+                options.remember(decision.responder_id, decision.asker_id, key)
+            end
+        end
         if entry.facts.removal_committed and entry.result.hesitant then
             entry.finishedAt = options.minutes()
             if entry.finishedAt then delayed[#delayed + 1] = entry end
@@ -69,7 +89,10 @@ function Aftermath.new(options)
                     facts.minutes_since_cleanup = elapsed
                     facts.responder_now = options.profile(result.responder_id, result.asker_id)
                     local effect = Consequences.regret(result, facts)
-                    if effect then apply("protection_regret", options.mood, entry, effect, result.asker_id) end
+                    if effect then
+                        apply("protection_regret", options.mood, entry, effect, result.asker_id)
+                        if options.remember then options.remember(effect.participant_id, result.asker_id, "regret") end
+                    end
                 end
             end
         end

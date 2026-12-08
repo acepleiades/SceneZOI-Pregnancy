@@ -26,12 +26,11 @@ local neutral = {available = true, closeness = 1}
 do
     local facts = native(ACTOR)
     assert(not Autonomy.canDecide("off", facts, ACTOR) and not Autonomy.canDecide("off", facts, TARGET))
-    assert(Autonomy.canDecide("off", facts, TARGET, true) and not Autonomy.canDecide("off", facts, ACTOR, true))
     assert(not Autonomy.canDecide("npc_only", facts, ACTOR) and Autonomy.canDecide("npc_only", facts, TARGET))
     assert(Autonomy.canDecide("full", facts, ACTOR) and Autonomy.canDecide("full", facts, TARGET))
-    assert(not Autonomy.canDecide("unknown", facts, TARGET, true))
+    assert(not Autonomy.canDecide("unknown", facts, TARGET))
     facts.participants[TARGET].autonomy_enabled = false
-    assert(not Autonomy.canDecide("full", facts, TARGET) and not Autonomy.canDecide("off", facts, TARGET, true))
+    assert(not Autonomy.canDecide("full", facts, TARGET))
     assert(not Autonomy.canDecide("full", native(nil), ACTOR) and Autonomy.canDecide("npc_only", native(false), ACTOR))
 end
 
@@ -72,25 +71,8 @@ do
     assert(proposal.status == "player_reply_required" and proposal.attempt == 1)
     assert(proposal.asker_id == ACTOR and proposal.responder_id == TARGET and proposal.answer_origin == "player")
     assert(not Autonomy.ask(model, scene, "npc_only", facts, profiles), "the same beat cannot reserve multiple prompts")
-    assert(not Autonomy.playerReply(proposal, scene, "npc_only", facts, ACTOR, true))
-    assert(not Autonomy.playerReply(proposal, scene, "full", facts, TARGET, true))
-    assert(not Autonomy.playerReply(proposal, context("middle", 4), "npc_only", facts, TARGET, true))
-    local replied = Autonomy.playerReply(proposal, scene, "npc_only", facts, TARGET, true)
-    assert(replied.status == "yes" and replied.may_remove and replied.decision_origin == "player")
-    assert(replied.request_origin == "autonomy" and replied.answer_origin == "player")
-    local declined = Autonomy.playerReply(proposal, scene, "npc_only", facts, TARGET, false)
-    assert(declined.status == "no" and not declined.may_remove)
-    facts.participants[TARGET].allow_pregnancy = false
-    local blocked, reason = Autonomy.playerReply(proposal, scene, "npc_only", facts, TARGET, true)
-    assert(blocked == nil and reason == "autonomy_blocked")
-    assert(Autonomy.playerReply(proposal, scene, "npc_only", facts, TARGET, false).status == "no")
-    facts.participants[TARGET].allow_pregnancy = true
-    facts.participants[ACTOR].autonomy_enabled = false
-    assert(not Autonomy.playerReply(proposal, scene, "npc_only", facts, TARGET, true))
-    facts.participants[ACTOR].autonomy_enabled = true
-    facts.controlled_id = ACTOR
-    assert(not Autonomy.playerReply(proposal, scene, "npc_only", facts, TARGET, true))
-    facts.controlled_id = TARGET
+    assert(not Autonomy.allowsRemoval(model, proposal, scene, "npc_only", facts),
+        "A spoken request to a controlled Zoi does not grant permission to change the switch")
     model:cancel("refused")
     assert(not Autonomy.ask(model, context("middle", 4), "npc_only", facts, profiles))
 

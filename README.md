@@ -50,9 +50,11 @@ ever a roll.
   content pack with a verified conception-capable finish. HZoi supplies the
   first supported scene. The current development build also needs
   SceneZOI's `scene_identity` and `session_start_origin` API features.
-  The confirmation button also uses `participant_policy_delegation` and
-  a Barrier Protection build that delegates its protection policy to
-  Pregnancy. Barrier Protection 1.0.0 requires HZoi for its attachment assets.
+  Automatic decisions use `participant_policy_delegation` and a Barrier
+  Protection build that delegates its protection policy to Pregnancy. A
+  player's decision uses SceneZOI's committed `player_change` record for
+  the existing Barrier Protection switch. Barrier Protection requires HZoi
+  for its attachment assets.
   [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.8.5) ·
   [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.0.0)
 - **Optional.** HZoi Gameplay is an example of a launcher that fits intimate
@@ -72,28 +74,22 @@ ever a roll.
 
 ### Autonomy and who decides
 
-Press **Ctrl+Alt+P** in Live Mode or enter `pregnancy.settings` in the
-inZOI command console to open SceneZOI Pregnancy Settings. Choose a mode
-and select **Apply**. The setting starts at
-**Off** and applies across saves. [Opening the inZOI console](https://playinzoi.com/en/guide/cheats)
+The existing **Barrier Protection** switch is the player control. Switching
+it off is a choice by the Zoi the player controlled at the click, even when
+the other Zoi wears it. The partner reacts according to their own personality
+and how they feel about the relationship. Switching protection back on
+can end the exchange.
 
-With **Autonomous Protection Decisions** on, eligible NPCs can initiate or
-answer requests during a scene. The mod reads the effective native
-autonomy option for the acting Zoi. If either participant has native
-**Allow Pregnancy** disabled, an autonomous decision cannot authorize
-removal for conception-capable activity. A verified player choice can still
-carry risk. Track who authorized the change separately from who launched the
-encounter. HZoi Gameplay's stage automation tells us how the playback is
-directed. The launcher still needs to identify a player start or NPC start.
+The default **NPC Only** lets unpossessed Zois ask and answer. An NPC can
+ask a controlled Zoi aloud and leave the decision to the player. The
+development configuration also accepts `off` for player direction and
+`full` as an explicit opt-in for autonomous choices by the controlled Zoi.
+A manual switch supersedes a pending autonomous decision.
 
-The setting has three modes. **Off** leaves requests to the player. An
-NPC can still respond when the player asks. **NPC Only** lets unpossessed Zois decide for themselves and gives the
-player the answer for a controlled Zoi. **Full**, which the player must
-enable, can also let the currently controlled Zoi ask and answer on their
-own. A manual choice takes precedence over a pending autonomous one. Keep
-the Barrier Protection switch for directly controlling the wearer. Either
-partner can ask. Let two autonomous Zois complete the exchange without a
-panel prompt.
+Automatic decisions respect each Zoi's effective native autonomy setting.
+Both must allow pregnancy for autonomous removal in conception-capable
+activity. A verified player choice can still carry risk. Who starts the
+encounter and who makes the decision are recorded separately.
 
 The mod asks inZOI's native `CanPregnancy` condition about the actual pair.
 The retail build accepted the staged handoff both with a controlled
@@ -128,10 +124,11 @@ later thought if it fits what the Zoi is willing to say aloud.
 - **Get swept up.** A Zoi can act on a rising impulse in the final stage.
   When they feel differently afterward, the earlier choice remains real.
 
-An individual can be **Avoiding**, **Open to it**, or **Trying** with a
-partner. Those are standing intentions. An Avoiding Zoi can agree in a
-charged moment and regret taking the chance. An explicit refusal in this
-encounter stays in effect until that Zoi clearly reopens the decision.
+The current build derives the desire for a child from a Zoi's active
+native Parenting ambition and directed closeness. Standing intentions such
+as **Avoiding**, **Open to it**, or **Trying** are a separate design idea.
+A Zoi can agree in a charged moment and later regret taking the chance.
+An explicit refusal ends automatic requests for that encounter.
 High Romance or a pregnancy-related goal does not stand in for an answer.
 Traits shape the decision and the reaction. The probability for a given
 eligible finish is configured separately.
@@ -205,12 +202,10 @@ button repaint has no authority over the simulated state.
 
 Enter a planned coital scene unprotected only after the launcher and owner
 can confirm the decision before entry. Once playback is ready in an
-ordinary encounter, test a brief `completion_hold` while a request is
-actually pending. Release it on confirmation, rejection, timeout, Exit,
-navigation, or loss of participants. Show a short localized speech bubble
-on each Zoi during the scene. Use an owned panel choice for the player
-and as a fallback if bubbles interfere. A stop can use `request_stop` and
-normal SceneZOI cleanup. Protect each wearer's shared policy against
+ordinary encounter, briefly suspend excitement progression and completion
+while the speakers take turns. Release this hold when the exchange ends,
+the scene changes, or the player leaves. A stop can use `request_stop`
+and normal SceneZOI cleanup. Protect each wearer's shared policy against
 conflicting decisions in multi-Zoi scenes.
 [Participant policy API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md#participant-action-policies) ·
 [Bound controls and task holds](https://github.com/acepleiades/SceneZOI/blob/main/docs/addon-controls.md) ·
@@ -291,19 +286,18 @@ them is at least 1.
 
 SceneZOI Pregnancy confirms discovery from the native test and confirms
 partner disclosure after that specific Zoi receives the news. The game's
-own results, reactions, and presentation carry the scene. A future memory
-can use the same confirmed events.
+own results, reactions, and Milestones carry the rest of the story.
 
 | Feature | How it could play | ModKit route and evidence |
 | --- | --- | --- |
 | **Moodlets** | *Glad We Talked*, *Second Thoughts*, or *Not What I Planned*. Use them when a choice lands or when the Zoi learns an outcome. An anxious moodlet after a decision expresses uncertainty. | HZoi Gameplay already uses `FB2BuffComponent:AddBuff` and authored moodlets. This is the first presentation layer to build. [Buff API](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2buffcomponent/) · [Existing HZoi usage](https://github.com/acepleiades/HZoi-Gameplay/blob/main/prototype/queen-bed/HZoiGameplay_4BD2AC16/lua/B2/WitnessNative.lua) |
-| **Speech and inner thoughts** | A brief localized question during a decision or a small uncertainty icon afterward. Save distinctive thoughts for moments that matter. | `AddSpeechBubble` uses authored localized entries and has an existing HZoi Gameplay precedent. `AddInnerThoughtIcon` provides a one-time icon bubble. Check they render during Scene Mode before using them there. An icon can accompany a decision control. [Speech bubbles](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-addspeechbubble/) · [Inner thought icons](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-addinnerthoughticon/) |
-| **Memories** | Record a rare shared decision or a disclosure once the Zoi experienced it. Use native pregnancy and birth milestones when the game already records them. | Native memory and milestone APIs are documented, but the 0.12 changelog deprecates legacy `AddMemory` paths. Prototype the current relationship-record or milestone path and verify the UI, persistence, localization, and visibility by owner. A passing prototype is needed before promising custom memories. [Memory API](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2memorycomponent/) · [ModKit 0.12 changes](https://mod-docs.playinzoi.com/docs/modkit-docs/changelog/0-12-0/changelog/) |
+| **Speech** | Hear the question and then the partner's answer in separate native bubbles. | Authored `AddSpeechBubble` lines display in Scene Mode. In a visible exchange, excitement progression pauses until the lines finish. [Speech bubbles](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-addspeechbubble/) |
+| **Memories** | See what the pair decided in their relationship history. A Zoi's second thoughts belong to their own history. | Open **Relationships**, select the partner's profile and choose **Relationship Log**. The log keeps the specific partner and can record different encounters over time. [Relationship record API](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2relationshipcomponent/) |
 
 New urges are out of scope. The native presentation for a new urge and the
 urge shelf are unavailable through the Lua surfaces we can use here. There
 is enough room for expression in ordinary interactions, moodlets, speech,
-and potentially memories. HZoi Gameplay could use the same presentation
+and memories. HZoi Gameplay could use the same presentation
 patterns later, with its own encounter facts and without requiring Pregnancy.
 
 ## Time, discovery, and emergency contraception
@@ -336,16 +330,24 @@ and pregnancy stages after a successful conception.
 [Vanilla First Aid Kit](https://playinzoi.com/en/news/11172) ·
 [Emergency contraception and established pregnancy](https://www.who.int/news-room/fact-sheets/detail/emergency-contraception)
 
-## First protection conversation prototype
+## Protection conversations
 
-Either adult in a foreground picker or verified HZoi Gameplay encounter
-can ask once the directed coital loop is ready and the wearer has protection
-on. The partner's own native traits, relationship, mood and excitement shape
+In a qualifying encounter, an autonomous Zoi can ask about removing
+protection. The partner's traits, relationship, mood and excitement shape
 their reply. A later beat can reopen a hesitation within the three-approach
-limit. A firm refusal ends requests. You can reassure a partner who
-expresses a concern while keeping protection on. An agreement offers a
-separate confirmation through Barrier Protection. Changing scene, control
-or protection cancels the pending approval.
+limit. A firm refusal ends automatic requests. A fully autonomous
+agreement is rechecked against the current scene and policy before it can
+change protection. Changing scene, control, or protection can cancel the
+pending agreement.
+
+Speech bubbles and custom memories are English during development. The
+first release requires translations for all 15 languages supported by
+inZOI, once the English text is settled.
+
+An agreement or disagreement goes into the pair's **Relationship Log**.
+A Zoi's second thoughts belong to that Zoi's side of the history.
+A mutual agreement to try for a child has a separate entry, and the
+game awards its own pregnancy milestones when a Zoi learns the news.
 
 After the encounter, some Zois can have second thoughts about a decision
 they actually carried out. A significant shared refusal or appreciated
@@ -353,7 +355,7 @@ reassurance can affect native Romance. The reviewed Standing Rear Sex
 finish can start an ordinary inZOI pregnancy after a passing draw and
 clean scene Exit. For an existing save, save once with Pregnancy enabled
 and reload it to initialize the journal that authorizes the handoff.
-[Development results and supported scenes](docs/development.md#first-playable-handoff-and-conversation-outcomes)
+[Development results and supported scenes](docs/development.md#first-playable-handoff-and-conversation-outcomes) · [Native protection dialogue and memories](docs/development.md#native-protection-dialogue-and-memories)
 
 ## Build and verify in this order
 

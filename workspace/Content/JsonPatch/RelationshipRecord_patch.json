@@ -1,0 +1,79 @@
+{
+  "Struct": "RelationshipRecord",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionAgreed",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionAgreed_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionConceiveAgreement",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreement_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionRefused",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRefused_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionRegret",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRegret_1"
+          }
+        ]
+      }
+    }
+  ]
+}

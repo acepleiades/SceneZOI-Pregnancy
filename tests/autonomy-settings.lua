@@ -43,7 +43,7 @@ end})
 assert(settings:mode(now) == "off")
 assert(not settings:kitSupported(now))
 settings:tick(first, now)
-assert(settings:mode(now) == "off" and cliReads == 1)
+assert(settings:mode(now) == "npc_only" and cliReads == 1)
 settings:tick(first, now)
 assert(cliReads == 1, "Poll at most once per second")
 
@@ -82,7 +82,7 @@ settings:reset()
 assert(settings:mode(now) == "off")
 now, raw = 30, nil
 settings:tick(other, now)
-assert(settings:mode(now) == "off", "A missing preference after remount stays off")
+assert(settings:mode(now) == "npc_only", "A missing preference starts in NPC Only")
 
 local function row(id, supplement)
     return '{"_row_name":"' .. id .. '"' .. (supplement or "") .. "}"

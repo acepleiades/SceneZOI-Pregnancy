@@ -29,6 +29,30 @@ local cautious = {available = true, intent = "avoiding", traits = {["Risk-averse
 local needsReassurance = {available = true, closeness = 1}
 
 do
+    local newParent = {available = true, family_context = true, closeness = 2}
+    local scene = context()
+    local proposal = Conversation.proposal(newParent, ACTOR, scene)
+    assert(proposal.motive == "conceive_now" and proposal.urge >= 5)
+    newParent.traits = {Adventurer = true, Cooperator = true}
+    newParent.own_high = true
+    assert(Conversation.proposal(newParent, ACTOR, scene).motive == "thrill")
+    scene.conception_capable = false
+    assert(Conversation.proposal(newParent, ACTOR, scene).motive ~= "conceive_now")
+end
+
+do
+    local scene = context()
+    local turnedOff = Conversation.reactToRemoval(scene, ACTOR, trying, adventurous)
+    assert(turnedOff.status == "yes" and turnedOff.asker_id == ACTOR and turnedOff.responder_id == TARGET)
+    assert(turnedOff.asker_motive == nil and turnedOff.responder_motive == "thrill" and not turnedOff.may_remove)
+    turnedOff = Conversation.reactToRemoval(scene, TARGET, trying, cautious)
+    assert(turnedOff.status == "no" and turnedOff.responder_id == ACTOR and turnedOff.reason == "avoiding")
+    turnedOff = Conversation.reactToRemoval(scene, ACTOR, trying, nil)
+    assert(turnedOff.status == "hesitate" and turnedOff.reason == "unknown_response" and not turnedOff.may_remove)
+    assert(Conversation.reactToRemoval(scene, "303", trying, adventurous).status == "unavailable")
+end
+
+do
     local model = Conversation.new()
     local scene = context()
     local result = model:ask(scene, ACTOR, trying, adventurous)

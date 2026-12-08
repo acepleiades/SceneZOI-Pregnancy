@@ -9,7 +9,7 @@ local ending = {
     result_facts = {cleanup_complete = true, cleanup_code = "ok", stop_reason = "ok", stop_origin = {source = "framework"}},
 }
 
-local now, effects = 0, {}
+local now, effects, memories = 0, {}, {}
 local test = Aftermath.new({
     minutes = function() return now end,
     profile = function(who, other)
@@ -23,6 +23,9 @@ local test = Aftermath.new({
     relationship = function(effect)
         assert(effect.actor_id == actor and effect.target_id == target)
         return {status = "applied"}
+    end,
+    remember = function(who, other, kind)
+        memories[#memories + 1] = {owner = who, other = other, kind = kind}
     end,
     report = function(kind, row)
         assert(row.native.status == "applied")
@@ -39,6 +42,7 @@ test:finish(ending, host)
 now = 20
 test:tick()
 assert(#effects == 0, "agreement without confirmed removal has no regret")
+assert(#memories == 0, "A discussion without committed removal has no shared decision to record")
 
 test:exchanged(context, yes, asker, responder)
 test:confirmed(context, yes)
@@ -51,6 +55,9 @@ now = 30
 test:tick()
 test:tick()
 assert(#effects == 1 and effects[1][1] == "protection_regret" and effects[1][2].reaction == "second_thoughts")
+assert(#memories == 3 and memories[1].kind == "agreed" and memories[2].kind == "agreed")
+assert(memories[1].owner == actor and memories[2].owner == target)
+assert(memories[3].owner == target and memories[3].kind == "regret")
 
 test:exchanged(context, yes, asker, responder)
 test:confirmed(context, yes)
@@ -67,8 +74,16 @@ test:finish(ending, host)
 test:finish(ending, host)
 assert(#effects == 2 and effects[2][1] == "protection_relationship" and effects[2][2].delta == -2)
 
-test:exchanged(context, no, asker, responder)
-test:reassured(context, no, true)
+local manual = {status = "hesitate", asker_id = actor, responder_id = target, decision_origin = "player"}
+test:exchanged(context, manual, asker, responder)
+assert(not test:restorationReply(context, actor), "A distant partner does not treat the switch as a shared reassurance")
+test:exchanged(context, manual, asker, {available = true, closeness = 1})
+assert(not test:restorationReply(context, target), "Another player choice cannot promise how the original decision-maker feels")
+local speaker, finishReply = test:restorationReply(context, actor)
+assert(speaker == target)
+finishReply(false)
+assert(#effects == 2, "Interrupted dialogue does not settle a reassurance")
+finishReply(true)
 test:finish(ending, host)
 assert(#effects == 3 and effects[3][2].delta == 2)
 
@@ -76,3 +91,10 @@ test:exchanged(context, no, asker, responder)
 ending.result_facts.stop_reason = "saving"
 test:finish(ending, host)
 assert(#effects == 3, "interrupted cleanup must not settle the exchange")
+
+local planned = {status = "yes", asker_id = actor, responder_id = target, asker_motive = "conceive_now"}
+ending.result_facts.stop_reason = "ok"
+test:exchanged(context, planned, asker, responder)
+test:confirmed(context, planned)
+test:finish(ending, host)
+assert(memories[#memories - 1].kind == "conceive_agreement" and memories[#memories].kind == "conceive_agreement")

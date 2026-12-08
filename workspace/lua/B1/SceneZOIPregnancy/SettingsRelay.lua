@@ -31,10 +31,11 @@ end
 local function storedMode()
     local called, ok, label, data = pcall(inzoi.cli.execute, READ)
     local raw = called and ok and (data or label)
-    if type(raw) ~= "string" then return "off" end
+    if type(raw) ~= "string" then return "npc_only" end
     local mode = raw:match('"value"%s*:%s*"([a-z_]+)"') or raw:match('^%s*([a-z_]+)%s*$')
-    if mode == "npc_only" or mode == "full" then return mode end
-    return "off"
+    if mode == "off" or mode == "npc_only" or mode == "full" then return mode end
+    if mode then return "off" end
+    return "npc_only"
 end
 
 function SettingsRelay.receive(component, kind, content)

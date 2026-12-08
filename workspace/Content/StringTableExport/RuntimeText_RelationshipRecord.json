@@ -1,0 +1,23 @@
+{
+  "TableId": "ST_RelationshipRecord_77FD0233",
+  "Entries": {
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionAgreed_1": "We agreed to go without protection.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreement_1": "We decided to try for a baby.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRefused_1": "We disagreed about whether to use protection.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRegret_1": "I had second thoughts about going without protection."
+  },
+  "Texts": {
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionAgreed_1": {
+      "en": "We agreed to go without protection."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreement_1": {
+      "en": "We decided to try for a baby."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRefused_1": {
+      "en": "We disagreed about whether to use protection."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRegret_1": {
+      "en": "I had second thoughts about going without protection."
+    }
+  }
+}

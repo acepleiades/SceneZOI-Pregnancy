@@ -67,7 +67,7 @@ local function score(profile, participant, context)
     if context.conception_capable == true and (trying == 1 or familyContext == 1) then
         motives[#motives + 1] = {
             name = "conceive_now",
-            score = 4 * trying + 2 * familyContext + closeness + positive - 3 * avoiding - unfamiliar,
+            score = 4 * trying + 3 * familyContext + closeness + positive - 3 * avoiding - unfamiliar,
         }
     end
     if late == 1 then
@@ -125,6 +125,27 @@ end
 
 local function outcome(status, reason, attempts)
     return {status = status, reason = reason, attempt = attempts or 0, may_remove = status == "yes"}
+end
+
+function Conversation.reactToRemoval(context, chooserId, _, otherProfile)
+    if not validContext(context) then
+        return outcome("unavailable", "unverified_scene")
+    end
+    if chooserId ~= context.actor_id and chooserId ~= context.target_id then
+        return outcome("unavailable", "invalid_asker")
+    end
+
+    local responderId = chooserId == context.actor_id and context.target_id or context.actor_id
+    local responder = score(otherProfile, responderId, context)
+    local status, reason, replyScore = reply(responder)
+    local result = outcome(status, reason, 1)
+    result.asker_id, result.responder_id = chooserId, responderId
+    result.responder_motive = responder and responder.motive
+    result.reply_score = replyScore
+    result.hesitant = status == "yes" and replyScore < 5
+    -- The switch already committed OFF. This result only describes the reaction.
+    result.may_remove = false
+    return result
 end
 
 local function pairKey(context)

@@ -5,13 +5,15 @@ local REVIEWED = {
     ["hzoi.standing_rear"] = {owner = "hzoi", fingerprint = "fnv1a64:f4c5b6159b98f2e0"},
 }
 
+function SceneTrust.reviewedScene(event)
+    local expected, actual = REVIEWED[event.node_id], event.scene_identity
+    return expected ~= nil and type(actual) == "table" and expected.owner == actual.owner
+        and expected.fingerprint == actual.fingerprint
+end
+
 function SceneTrust.finish(event)
-    local expected = REVIEWED[event.node_id]
-    if not expected or event.task.completion_event ~= "orgasm" then return "unreviewed_finish" end
-    local actual = event.scene_identity
-    if type(actual) ~= "table" or expected.owner ~= actual.owner or expected.fingerprint ~= actual.fingerprint then
-        return "unverified_scene"
-    end
+    if not REVIEWED[event.node_id] or event.task.completion_event ~= "orgasm" then return "unreviewed_finish" end
+    if not SceneTrust.reviewedScene(event) then return "unverified_scene" end
     return "reviewed"
 end
 

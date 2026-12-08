@@ -1,0 +1,247 @@
+{
+  "Struct": "SpeechBubble",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AskConceive",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AskConceive",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AskRemove",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AskRemove",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AskSensation",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AskSensation",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AskThrill",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AskThrill",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AskCloseness",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AskCloseness",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AskSweptUp",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUp",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_ManualRemove",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_ManualRemove",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_ManualRestore",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_ManualRestore",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Yes",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_Yes",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Hesitate",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_Hesitate",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_No",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_No",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Reassure",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_Reassure",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 5,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    }
+  ]
+}

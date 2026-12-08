@@ -4,20 +4,31 @@ local HOST, ADDON, SESSION = "host.1", "scenezoi.pregnancy", "session.1"
 local POLICY = "barrier_protection.external"
 
 local function fixture(mode, controlled, origin)
-    local data = {mode=mode, controlled=controlled, calls={}, records={}, allow=true}
+    local data = {mode=mode, controlled=controlled, calls={}, records={}, allow=true, committed={}}
     local staged = Staged.new({
         addonId=ADDON, supports=function() return true end, registered=function() return true end,
         adults=function() return true end, controlled=function() return data.controlled end,
         jitter=function() return 0 end, mode=function() return data.mode end,
-        manuallyAsked=function() return data.manual == true end, yieldPanel=function() end,
+        manuallyAsked=function() return data.manual == true end,
         authority=function(id) return {autonomy_enabled=id~=data.disabledZoi, allow_pregnancy=data.allow} end,
         profile=function() return {available=true,traits={Romantic=true,Needy=true},closeness=2,positive=true} end,
-        request=function(op,args)
+        converse=function(ctx,result,_,settle)
+            data.dialogue = {context=ctx,result=result,settle=settle}
+            return true
+        end,
+        committed=function(ctx,result)
+            data.committed[#data.committed+1] = {context=ctx,result=result}
+        end,
+        request=function(op,args,complete)
+            assert(op ~= "set_panel_action" and op ~= "clear_panel_action", "Never add Pregnancy buttons")
             data.calls[#data.calls+1] = {op=op,args=args}
             if op == "set_participant_policy" then
                 assert(not data.change, "duplicate policy write")
                 data.change = args
                 return "client.1.2"
+            elseif op == "get_session" then
+                if data.deferProof then data.reply = complete
+                else complete({ok=true,instance_id=HOST,result={session=data.snapshot}}) end
             end
             return true
         end,
@@ -37,6 +48,7 @@ local function fixture(mode, controlled, origin)
         participant_policies={[POLICY]={visible=true,participants={["101"]=row},delegates={ADDON}}},
     }
     data.event = function() staged:onEvent(snap,HOST) end
+    data.settle = function(shown) data.dialogue.settle(shown) end
     data.authority = function(host, actor, target)
         return staged:conceptionAuthority(snap, host or HOST, actor or "101", target or "202")
     end
@@ -60,7 +72,11 @@ assert(not paused.change and #paused.records==0)
 
 local full = fixture("full","101","player")
 full.event()
+assert(full.dialogue.result.status=="yes" and not full.change)
+full.settle(true)
 assert(full.change.expected_on==false and full.change.expected_auto and full.change.scope.other_id=="202")
+assert(full.calls[1].op=="get_session" and full.calls[2].op=="set_participant_policy")
+full.settle(true)
 assert(#full.records==1 and full.records[1].payload.answer_origin=="autonomy")
 full.row.scope={action="vaginal_sex",other_id="202"}
 full.row.change={addon_id=ADDON,request_id="client.1.2"}
@@ -68,6 +84,7 @@ full.row.policy_revision=1
 full.snapshot.name="addon_control_changed"
 full.event()
 assert(full.records[2].kind=="staged_protection_committed" and full.records[2].payload.stage==2)
+assert(#full.committed==0)
 assert(not full.authority(), "A dormant lead-in receipt must not authorize conception")
 full.snapshot.node_id, full.snapshot.plan.stage, full.snapshot.revision = "test.contact",3,2
 full.snapshot.actions={{type="vaginal_sex",actor="a",target="b"}}
@@ -75,6 +92,8 @@ full.row.auto=false
 full.snapshot.name="node_entered"
 full.event()
 assert(full.records[3].kind=="staged_protection_active" and full.records[3].payload.stage==3)
+full.event()
+assert(#full.committed==1 and full.committed[1].context.stage==3)
 assert(#full.authority()==2)
 assert(not full.authority("other-host") and not full.authority(HOST,"101","303"))
 full.disabledZoi="202"
@@ -89,53 +108,74 @@ assert(not full.authority())
 local npc = fixture("npc_only","101","player")
 npc.event()
 assert(not npc.change and npc.records[1].payload.outcome=="player_reply_required")
-npc.snapshot.name="panel_action_clicked"
-npc.snapshot.panel_action={action_id="protection.autonomy.accept"}
+npc.settle(true)
 npc.event()
-assert(npc.change and npc.records[2].payload.answer_origin=="player")
-npc.snapshot.node_id, npc.snapshot.plan.stage, npc.snapshot.revision = "test.contact",3,2
-npc.snapshot.actions={{type="vaginal_sex",actor="a",target="b"}}
-npc.row.auto=false
-npc.row.scope={action="vaginal_sex",other_id="202"}
-npc.row.change={addon_id=ADDON,request_id="client.1.2"}
-assert(#npc.authority()==1 and npc.authority()[1]=="202", "A player's answer is not an autonomous decision by that Zoi")
+assert(not npc.change and #npc.records==1 and #npc.calls==0,
+    "A request to the controlled Zoi waits for their actual Barrier switch")
 
-local changed = fixture("npc_only","101","player")
+local changed = fixture("full","101","player")
 changed.event()
 changed.controlled="202"
-changed.snapshot.name="panel_action_clicked"
-changed.snapshot.panel_action={action_id="protection.autonomy.accept"}
-changed.event()
+changed.settle(true)
 assert(not changed.change)
 
-local optedOut = fixture("npc_only","101","player")
+local optedOut = fixture("full","101","player")
 optedOut.event()
 optedOut.mode = "off"
-optedOut.snapshot.name = "panel_action_clicked"
-optedOut.snapshot.panel_action = {action_id="protection.autonomy.accept"}
-optedOut.event()
-assert(not optedOut.change and optedOut.calls[#optedOut.calls].op=="clear_panel_action")
+optedOut.settle(true)
+assert(not optedOut.change)
 
-local pinned = fixture("npc_only","101","player")
+local pinned = fixture("full","101","player")
 pinned.event()
-pinned.row.auto = false
-pinned.snapshot.name = "panel_action_clicked"
-pinned.snapshot.panel_action = {action_id="protection.autonomy.accept"}
-pinned.event()
-assert(not pinned.change and pinned.calls[#pinned.calls].op=="clear_panel_action")
+pinned.row.policy_revision=1
+pinned.settle(true)
+assert(not pinned.change, "The wearer's policy revision is guarded across the dialogue")
 
-local declined = fixture("npc_only","101","player")
-declined.event()
-declined.snapshot.name="panel_action_clicked"
-declined.snapshot.panel_action={action_id="protection.autonomy.refuse"}
-declined.event()
-assert(not declined.change and declined.records[2].payload.outcome=="no")
+local interrupted = fixture("full","101","player")
+interrupted.event()
+interrupted.settle(false)
+assert(not interrupted.change and #interrupted.calls==0)
+
+local navigated = fixture("full","101","player")
+navigated.deferProof=true
+navigated.event()
+navigated.settle(true)
+navigated.snapshot.name = "node_leaving"
+navigated.event()
+navigated.reply({ok=true,instance_id=HOST,result={session=navigated.snapshot}})
+assert(not navigated.change)
+
+local wrongHost = fixture("full","101","player")
+wrongHost.deferProof=true
+wrongHost.event()
+wrongHost.settle(true)
+wrongHost.reply({ok=true,instance_id="other-host",result={session=wrongHost.snapshot}})
+assert(not wrongHost.change)
 
 local background = fixture("npc_only","909","npc")
 background.event()
+assert(background.dialogue.context.focused==false)
+background.settle(true)
 assert(background.change and background.records[1].payload.encounter_origin=="hzoi_npc")
 
 local manual = fixture("full","101","player")
-manual.row.auto=false
+manual.snapshot.start_origin = {source="manual_picker",operation="start",background=false,planned=false,initiator_id="101"}
+manual.snapshot.addon_id, manual.snapshot.addon_context, manual.snapshot.plan = nil,nil,nil
+manual.snapshot.actions = {{type="vaginal_sex",actor="a",target="b"}}
+manual.snapshot.task_state = {{participant_id="101",task_id="excitement",percent=75}}
+manual.row.on=true
 manual.event()
-assert(not manual.change)
+assert(manual.dialogue.context.beat=="late" and manual.dialogue.context.origin=="manual_picker")
+manual.settle(true)
+assert(manual.change.expected_on==true and manual.change.scope.other_id=="202")
+manual.row.on, manual.row.auto = false,false
+manual.row.scope={action="vaginal_sex",other_id="202"}
+manual.row.change={addon_id=ADDON,request_id="client.1.2"}
+manual.event()
+assert(#manual.authority()==2 and #manual.committed==1)
+
+local superseded = fixture("full","101","player")
+superseded.event()
+superseded.manual=true
+superseded.settle(true)
+assert(not superseded.change)

@@ -1,0 +1,55 @@
+{
+  "TableId": "ST_SpeechBubble_77FD0233",
+  "Entries": {
+    "mod_SpeechBubble_SceneZOIPregnancy_AskConceive": "Could we take it off? I want us to try for a baby.",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskRemove": "Would you be okay taking it off?",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskSensation": "Can we take it off? I think I'd like how it feels.",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskThrill": "I know it's a risk. Part of me still wants to take it.",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskCloseness": "Could we go without it? I'd like to feel closer to you.",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUp": "I wasn't planning on this. Could we take it off?",
+    "mod_SpeechBubble_SceneZOIPregnancy_ManualRemove": "I've decided to take it off.",
+    "mod_SpeechBubble_SceneZOIPregnancy_ManualRestore": "I want to use protection again.",
+    "mod_SpeechBubble_SceneZOIPregnancy_Yes": "All right. I want to.",
+    "mod_SpeechBubble_SceneZOIPregnancy_Hesitate": "I'm still not sure how I feel about that.",
+    "mod_SpeechBubble_SceneZOIPregnancy_No": "No. I want us to use protection.",
+    "mod_SpeechBubble_SceneZOIPregnancy_Reassure": "All right. We can keep using it."
+  },
+  "Texts": {
+    "mod_SpeechBubble_SceneZOIPregnancy_AskConceive": {
+      "en": "Could we take it off? I want us to try for a baby."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_AskRemove": {
+      "en": "Would you be okay taking it off?"
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_AskSensation": {
+      "en": "Can we take it off? I think I'd like how it feels."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_AskThrill": {
+      "en": "I know it's a risk. Part of me still wants to take it."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_AskCloseness": {
+      "en": "Could we go without it? I'd like to feel closer to you."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUp": {
+      "en": "I wasn't planning on this. Could we take it off?"
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_ManualRemove": {
+      "en": "I've decided to take it off."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_ManualRestore": {
+      "en": "I want to use protection again."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_Yes": {
+      "en": "All right. I want to."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_Hesitate": {
+      "en": "I'm still not sure how I feel about that."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_No": {
+      "en": "No. I want us to use protection."
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_Reassure": {
+      "en": "All right. We can keep using it."
+    }
+  }
+}

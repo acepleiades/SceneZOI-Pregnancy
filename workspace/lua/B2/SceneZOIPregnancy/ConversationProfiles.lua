@@ -3,6 +3,7 @@ local Client = require("SceneZOIAddon.Client")
 local Native = require("SceneZOIPregnancy.NativePregnancy")
 local Profiles = {}
 local TRAITS = {"Adventurer", "Artist", "Cooperator", "Flirt", "Needy", "Perfectionist", "Risk-averse", "Romantic"}
+local PARENTING = "Parenting"
 
 local function zoiId(value)
     local number = math.tointeger(tonumber(value) or 0)
@@ -54,6 +55,17 @@ local function optional(read)
     if ok then return value end
 end
 
+local function parentingActive(zoi, components)
+    if components.Ambition == nil then return false end
+    local ambition = zoi:GetComponent(components.Ambition)
+    if not ambition or ambition:GetPlayingAmbitionItemId() ~= PARENTING
+        or ambition:IsCompleteAmbitionItem(PARENTING) ~= false then
+        return false
+    end
+    local step = ambition:GetAmbitionCurrentStep(PARENTING, false)
+    return type(step) == "number" and math.tointeger(step) ~= nil and step >= 0
+end
+
 function Profiles.read(who, other, snapshot)
     local ok, zoi, bio = pcall(resolve, who)
     if not ok or not zoi then return end
@@ -83,6 +95,11 @@ function Profiles.read(who, other, snapshot)
     profile.closeness = ((romance or 0) >= 60 or (family or 0) >= 30) and 2
         or ((romance or 0) >= 50 or (family or 0) >= 10) and 1 or 0
     profile.unfamiliar = spouse == false and romance ~= nil and romance < 30
+    -- Parenting is a native ambition item. It is a motive only with this partner's
+    -- directed closeness and can still lose to another motive or a cautious reply.
+    profile.family_context = profile.closeness > 0 and optional(function()
+        return parentingActive(zoi, components)
+    end) == true
     local mood = optional(function()
         return zoi:GetComponent(components.Emotion):GetCurrentEmotionType()
     end)

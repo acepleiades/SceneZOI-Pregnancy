@@ -194,7 +194,7 @@ function AttemptQueue.new(options)
         local pair = attempt.actor_id .. ":" .. attempt.target_id
         if session.unverified and (session.unverified[pair] or 0) >= attempt.completion_index then return end
         if decision.status == "autonomous_unprotected" and type(automated) == "table" and #automated > 0
-            and (attempt.origin == "hzoi_npc" or attempt.origin == "hzoi_player") then
+            and (attempt.origin == "hzoi_npc" or SceneTrust.playerOrigin(attempt.origin)) then
             attempt.native_origin, attempt.automated = "autonomy", automated
         elseif decision.status == "unprotected_candidate" and SceneTrust.playerOrigin(attempt.origin) then
             attempt.native_origin = "player"
