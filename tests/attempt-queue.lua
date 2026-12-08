@@ -63,9 +63,9 @@ local function fixture(allowWrite, authorize, onJournalChanged)
         end
     end
     if authorize then
-        options.authorizeHandoff = function(attempt, snapshot)
+        options.authorizeHandoff = function(attempt, snapshot, complete)
             calls.authorizations = calls.authorizations + 1
-            return authorize(calls, attempt, snapshot)
+            return authorize(calls, attempt, snapshot, complete)
         end
     end
     return AttemptQueue.new(options), calls
@@ -347,6 +347,108 @@ do
     queue:observe(candidate())
     queue:finish(finishEvent(), HOST)
     assert(#statuses == 3)
+end
+
+local function deferredFixture()
+    return fixture(true, function(calls, _, snapshot, complete)
+        calls.complete = complete
+        calls.claimedSnapshot = snapshot
+        return "pending"
+    end)
+end
+
+do
+    local queue, calls = deferredFixture()
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    assert(calls.authorizations == 1 and calls.inspections == 2 and #calls.starts == 0)
+    assert(queue:snapshot().records[1].status == "handoff_claimed")
+    calls.complete(true)
+    calls.complete(true)
+    calls.complete(false)
+    assert(calls.inspections == 3 and #calls.starts == 1 and #calls.reports == 3)
+    reported(calls, "attempt_resolved", "started")
+end
+
+do
+    local queue, calls = deferredFixture()
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    calls.complete(false)
+    calls.complete(true)
+    assert(calls.inspections == 2 and #calls.starts == 0)
+    reported(calls, "attempt_resolved", "journal_unconfirmed")
+end
+
+do
+    local queue, calls = deferredFixture()
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    calls.eligibility = "already_pregnant"
+    calls.complete(true)
+    assert(calls.inspections == 3 and #calls.starts == 0)
+    local result = reported(calls, "attempt_resolved", "eligibility_rejected")
+    assert(result.eligibility.status == "already_pregnant")
+end
+
+do
+    local queue, calls = deferredFixture()
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    local pending, pendingEvent = candidate()
+    pending.session_id, pendingEvent.session_id = "pending.session", "pending.session"
+    queue:observe(pending, pendingEvent)
+
+    queue:interruptForSave()
+    queue:interruptForSave()
+    calls.complete(true)
+    assert(calls.inspections == 3 and #calls.starts == 0 and #calls.reports == 5)
+    for _, row in ipairs(queue:snapshot().records) do
+        assert(row.status == "save_interrupted" and row.draw == 0.05)
+    end
+    reported(calls, "attempt_resolved", "save_interrupted")
+    pending.completion_index, pendingEvent.event_index = 2, 5
+    queue:observe(pending, pendingEvent)
+    local pendingEnd = finishEvent()
+    pendingEnd.session_id = pending.session_id
+    queue:finish(pendingEnd, HOST)
+    assert(calls.rolls == 2 and #calls.starts == 0 and #calls.reports == 5)
+end
+
+for _, reset in ipairs({
+    function(queue) queue:reset() end,
+    function(queue, snapshot) assert(queue:restore(snapshot)) end,
+}) do
+    local queue, calls = deferredFixture()
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    reset(queue, calls.claimedSnapshot)
+    calls.complete(true)
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    assert(calls.authorizations == 1 and calls.inspections == 2 and calls.rolls == 1 and #calls.starts == 0)
+end
+
+do
+    local queue, calls = fixture(true, function(_, _, _, complete)
+        complete(true)
+        complete(false)
+        return "pending"
+    end)
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    assert(calls.inspections == 3 and #calls.starts == 1)
+end
+
+do
+    local queue, calls = fixture(true, function(_, _, _, complete)
+        complete(true)
+        error("registration failed after the inline acknowledgement")
+    end)
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    reported(calls, "attempt_resolved", "journal_unconfirmed")
+    assert(calls.inspections == 2 and #calls.starts == 0)
 end
 
 print("Pregnancy attempt queue tests passed")

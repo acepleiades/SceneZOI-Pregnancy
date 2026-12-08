@@ -177,3 +177,36 @@ unchanged through both dry-run scenarios.
 The relay completed two new exchanges with the game paused. The original
 development save opened with a provisional empty journal after the QA
 save had three entries. Its checksum matched the starting value.
+
+## Save and Exit overlap checkpoint
+
+In the writer test, a successful SceneZOI Exit changes a passing entry
+to `handoff_claimed`. The B2 runtime waits for acknowledgement from the
+current native-loaded journal and its current save epoch. After the
+acknowledgement it rechecks eligibility and calls the native writer once.
+During a native save, the B2 Stat callback interrupts live attempts and
+the UI provider advances the save epoch when the game collects its
+snapshot. An acknowledgement from an earlier epoch cannot start a
+pregnancy. Loading a saved claim preserves it as an inert receipt.
+
+If the UI view restarts without receiving a native snapshot, it can
+report a provisional journal. The relay keeps any journal already held
+by the live runtime and waits for native restore. A retail UI-only
+remount reported `native_restore_required`. Reload the save after a full
+hot remount when testing. Production runs in dry-run mode. Enabling
+conception also requires verified scene and encounter provenance.
+
+A disposable copy of the development save was first saved and reloaded
+to establish its native journal. The test used the reviewed HZoi finish
+with protection OFF and a forced draw of `0.01`. For the overlap case,
+the test adapter held the claim response after the UI cached the claim.
+Native Save ran before that response, while SceneZOI had reported a
+successful normal Exit. The attempt settled as `save_interrupted`, with
+zero native calls. Reload restored the earlier `handoff_claimed` receipt
+and the receiver stayed unpregnant.
+
+The second case let the ordinary claim response arrive. The cache
+acknowledgement preceded the single native call. The hidden
+`PregnancyTest` had the expected genetic parent, and saving and
+reloading restored the `started` receipt and the native test stage.
+The original development save's checksum was unchanged.

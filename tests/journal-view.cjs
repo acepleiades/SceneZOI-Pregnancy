@@ -77,28 +77,37 @@ async function test() {
     assert.equal(legacy.source, 'provisional');
     assert.deepEqual(legacy.snapshot, empty);
 
-    const {generation, revision} = legacy;
-    request = {operation: 'write', sender, sequence: 2, generation, revision, snapshot: loaded};
+    const {generation, revision, save_epoch} = legacy;
+    request = {operation: 'write', sender, sequence: 2, generation, revision, save_epoch, snapshot: loaded};
     failAck = true;
     assert.equal((await step(1850)).operation, 'read', 'failed ACK leaves the old reply in the mailbox');
-    assert.deepEqual(saved(), loaded);
     const accepted = await step(2100);
-    assert.deepEqual(accepted, {operation: 'write', sender, sequence: 2, ok: true, code: 'ok', generation, revision: 1});
+    assert.deepEqual(accepted, {operation: 'write', sender, sequence: 2, ok: true, code: 'ok', generation,
+        revision: 1, save_epoch});
 
-    request = {operation: 'read', sender, sequence: 3};
-    beforeRequest = () => load(JSON.stringify(empty));
-    assert.equal(await step(2350), accepted, 'a callback during the read discards the old-world exchange');
+    request = {operation: 'write', sender, sequence: 3, generation, revision: 1, save_epoch, snapshot: empty};
+    failAck = true;
+    assert.equal(await step(2350), accepted);
+    assert.deepEqual(saved(), empty, 'the native collector sees the cache before the ACK');
+    const stale = await step(2600);
+    assert.deepEqual(stale, {operation: 'write', sender, sequence: 3, ok: false, code: 'save_epoch_changed',
+        generation, revision: 2, save_epoch: save_epoch + 1}, 'a save invalidates the cached successful ACK');
+
+    request = {operation: 'read', sender, sequence: 4};
+    beforeRequest = () => load(JSON.stringify(loaded));
+    assert.equal(await step(2850), stale, 'a callback during the read discards the old-world exchange');
     beforeRequest = undefined;
-    const restored = await step(2600);
+    const restored = await step(3100);
     assert.equal(restored.source, 'restored');
     assert.equal(restored.revision, 0);
+    assert.equal(restored.save_epoch, 0);
     assert.notEqual(restored.generation, generation);
-    assert.deepEqual(restored.snapshot, empty);
-    assert.deepEqual(saved(), empty);
+    assert.deepEqual(restored.snapshot, loaded);
+    assert.deepEqual(saved(), loaded);
 
     load('{corrupt');
-    assert.equal((await step(2850)).status, 'load_error');
-    const corrupt = await step(4600);
+    assert.equal((await step(3350)).status, 'load_error');
+    const corrupt = await step(4900);
     assert.equal(corrupt.status, 'load_error');
     assert.equal(corrupt.snapshot, undefined);
     assert.equal(corrupt.source, undefined);

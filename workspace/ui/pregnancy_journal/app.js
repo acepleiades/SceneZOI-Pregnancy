@@ -88,11 +88,11 @@
         const read = request.operation === 'read';
         // Cache the response before acknowledging so a cfg failure does not
         // cause a successful compare-and-swap to be applied again.
-        const version = read ? state.status + ':' + state.revision : 'write';
+        const version = read ? [state.status, state.revision, state.save_epoch].join(':') : 'write:' + state.save_epoch;
         if (!previous || previous.raw !== raw || previous.generation !== generation || previous.version !== version) {
             const reply = {operation: request.operation, sender: request.sender, sequence: request.sequence};
             if (read) {
-                Object.assign(reply, {generation, revision: state.revision, status: state.status});
+                Object.assign(reply, {generation, revision: state.revision, save_epoch: state.save_epoch, status: state.status});
                 if (state.status === 'ready') {
                     reply.source = provisionalGeneration === generation ? 'provisional' : 'restored';
                     reply.snapshot = state.snapshot;

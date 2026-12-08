@@ -4,6 +4,7 @@ local JournalLink = require("SceneZOIPregnancy.JournalLink")
 
 local id = {Value = 123}
 local sends, reports, restores = {}, {}, {}
+local saves = 0
 local snapshot = {version = 1, records = Json.array()}
 local link = JournalLink.new({
     send = function(carrier, kind, hex)
@@ -17,11 +18,13 @@ local link = JournalLink.new({
         restores[#restores + 1] = value or false
         return value ~= nil
     end,
+    interruptForSave = function() saves = saves + 1 end,
     report = function(kind) reports[#reports + 1] = kind end,
 })
 
 local function accept(request, data, now, carrier)
     data.operation, data.sender, data.sequence = request.operation, request.sender, request.sequence
+    if data.save_epoch == nil then data.save_epoch = 0 end
     local hex = Json.encode(data):gsub(".", function(char) return ("%02x"):format(char:byte()) end)
     link:receive(hex, carrier or id, now)
 end
@@ -78,5 +81,48 @@ accept(check, ready, 21)
 link:tick(id, 21)
 local retried = assert(sends[9])
 assert(retried.operation == "write" and retried.revision == pendingWrite.revision and #restores == restoreCount)
+
+local confirmations = {}
+local function confirm(value) confirmations[#confirmations + 1] = value end
+assert(link:authorize(confirm, 21) == false, "provisional views cannot authorize a native write")
+accept(retried, {ok = true, revision = 1, generation = ready.generation}, 22)
+link:tick(id, 25)
+local restored = {status = "ready", revision = 0, generation = "view.real:1", source = "restored", snapshot = snapshot}
+accept(sends[#sends], restored, 26)
+
+link:changed()
+assert(link:authorize(confirm, 26) == "pending")
+link:tick(id, 27)
+local claim = sends[#sends]
+assert(claim.operation == "write" and claim.save_epoch == 0 and #confirmations == 0)
+accept(claim, {ok = true, revision = 1, generation = restored.generation}, 28)
+assert(#confirmations == 1 and confirmations[1] == true)
+
+link:changed()
+assert(link:authorize(confirm, 28) == "pending")
+link:tick(id, 29)
+local beforeSave = sends[#sends]
+link:interruptForSave()
+accept(beforeSave, {ok = true, revision = 2, generation = restored.generation}, 30)
+assert(#confirmations == 2 and confirmations[2] == false, "native save rejects an in-flight acknowledgement")
+link:tick(id, 31)
+accept(sends[#sends], {status = "ready", revision = 1, generation = restored.generation,
+    source = "restored", snapshot = snapshot, save_epoch = 1}, 31)
+assert(saves == 1)
+
+link:changed()
+assert(link:authorize(confirm, 31) == "pending")
+link:tick(id, 32)
+local wrongEpoch = sends[#sends]
+assert(wrongEpoch.operation == "write" and wrongEpoch.save_epoch == 1)
+accept(wrongEpoch, {ok = false, revision = 1, generation = restored.generation, save_epoch = 2}, 33)
+assert(saves == 2 and #confirmations == 3 and confirmations[3] == false)
+
+link:tick(id, 33)
+local beforeRemount = #restores
+accept(sends[#sends], {status = "ready", revision = 0, generation = "view.reload:0",
+    source = "provisional", snapshot = snapshot}, 34)
+assert(#restores == beforeRemount, "a remount cannot empty a live journal")
+assert(link:authorize(confirm, 34) == false)
 
 print("Pregnancy journal relay tests passed")

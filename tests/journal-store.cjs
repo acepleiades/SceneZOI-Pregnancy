@@ -24,8 +24,8 @@ function setup() {
 }
 
 function write(store, snapshot, sequence = 1, sender = 'relay.1') {
-    const {generation, revision} = store.read();
-    return {generation, revision, sender, sequence, snapshot};
+    const {generation, revision, save_epoch} = store.read();
+    return {generation, revision, save_epoch, sender, sequence, snapshot};
 }
 
 {
@@ -39,7 +39,7 @@ function write(store, snapshot, sequence = 1, sender = 'relay.1') {
     assert.deepEqual(save(), empty);
 
     const accepted = store.write(write(store, first));
-    assert.deepEqual(accepted, {ok: true, code: 'ok', generation: initial.generation, revision: 1,
+    assert.deepEqual(accepted, {ok: true, code: 'ok', generation: initial.generation, revision: 1, save_epoch: 2,
         sender: 'relay.1', sequence: 1});
     assert.equal(store.confirmMissing(initial.generation).ok, false);
     assert.deepEqual(save(), first);
@@ -61,6 +61,7 @@ function write(store, snapshot, sequence = 1, sender = 'relay.1') {
 
     load(JSON.stringify(second));
     assert.notEqual(store.read().generation, loaded.generation);
+    assert.equal(store.read().save_epoch, 0);
     assert.equal(store.write(oldWrite).code, 'stale_generation');
     assert.equal(store.confirmMissing(loaded.generation).code, 'stale_generation');
     assert.deepEqual(save(), second, 'loading a fork replaces the previous snapshot');
@@ -76,6 +77,24 @@ function write(store, snapshot, sequence = 1, sender = 'relay.1') {
     assert.equal(store.write(write(store, first)).code, 'load_error');
     load(JSON.stringify(first));
     assert.deepEqual(save(), first, 'a later valid load recovers from the error');
+}
+
+{
+    const {store, save, load} = setup();
+    load(JSON.stringify(first));
+    const stale = write(store, second);
+    assert.equal(stale.save_epoch, 0);
+    assert.deepEqual(save(), first);
+    const rejected = store.write(stale);
+    assert.deepEqual(rejected, {ok: false, code: 'save_epoch_changed', generation: stale.generation,
+        revision: 0, save_epoch: 1});
+    assert.deepEqual(store.read().snapshot, first);
+    assert.equal(store.write({...stale, save_epoch: undefined}).code, 'invalid_request');
+    assert.equal(store.write(write(store, second)).save_epoch, 1, 'a fresh request can use the same sequence');
+
+    load(JSON.stringify(first));
+    assert.equal(store.read().save_epoch, 0);
+    assert.equal(store.write(stale).code, 'stale_generation');
 }
 
 {

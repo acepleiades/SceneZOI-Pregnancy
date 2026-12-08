@@ -65,6 +65,7 @@
 
         let loadNumber = 0;
         let revision = 0;
+        let saveEpoch = 0;
         let snapshot = null;
         let status = 'awaiting_load';
         const sequences = new Map();
@@ -74,7 +75,7 @@
         }
 
         function result(code, ok, request) {
-            const response = {ok, code, generation: currentGeneration(), revision};
+            const response = {ok, code, generation: currentGeneration(), revision, save_epoch: saveEpoch};
             if (request) {
                 response.sender = request.sender;
                 response.sequence = request.sequence;
@@ -86,6 +87,7 @@
             if (status === 'sdk_unavailable') return;
             loadNumber += 1;
             revision = 0;
+            saveEpoch = 0;
             sequences.clear();
             snapshot = validateSnapshot(value);
             status = snapshot ? 'ready' : 'load_error';
@@ -93,7 +95,10 @@
 
         if (sdk && typeof sdk.register === 'function' && typeof sdk.onLoad === 'function') {
             try {
-                sdk.register(() => snapshot && copy(snapshot));
+                sdk.register(() => {
+                    saveEpoch += 1;
+                    return snapshot && copy(snapshot);
+                });
                 sdk.onLoad(load);
             } catch (_) {
                 snapshot = null;
@@ -105,7 +110,8 @@
 
         return {
             read() {
-                return {generation: currentGeneration(), revision, status, snapshot: snapshot && copy(snapshot)};
+                return {generation: currentGeneration(), revision, save_epoch: saveEpoch, status,
+                    snapshot: snapshot && copy(snapshot)};
             },
 
             confirmMissing(expectedGeneration) {
@@ -119,9 +125,11 @@
             write(request) {
                 if (!request || request.generation !== currentGeneration()) return result('stale_generation', false);
                 if (status !== 'ready') return result(status, false);
-                if (!validIdentifier(request.sender) || !Number.isSafeInteger(request.sequence) || request.sequence < 1) {
+                if (!validIdentifier(request.sender) || !Number.isSafeInteger(request.sequence) || request.sequence < 1 ||
+                    !Number.isSafeInteger(request.save_epoch) || request.save_epoch < 0) {
                     return result('invalid_request', false);
                 }
+                if (request.save_epoch !== saveEpoch) return result('save_epoch_changed', false);
                 const previous = sequences.get(request.sender);
                 if (previous !== undefined && request.sequence <= previous) return result('stale_sequence', false);
                 if (request.revision !== revision) return result('stale_revision', false);

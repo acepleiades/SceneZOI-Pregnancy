@@ -34,6 +34,7 @@ function AttemptQueue.new(options)
     local journal = options.journal or Journal.new()
     if not options.journal then journal:reset() end
     local hosts = {}
+    local lifecycle = {}
     local queue = {}
 
     local function encounter(host, session)
@@ -86,31 +87,62 @@ function AttemptQueue.new(options)
         emit("attempt_resolved", attempt, status, eligibility, handoff)
     end
 
+    local function beginHandoff(attempt)
+        local activeLifecycle = lifecycle
+        local handoff = nativeResult(begin, attempt, "start_unconfirmed", attempt)
+        if lifecycle == activeLifecycle then resolve(attempt, handoff.status, nil, handoff) end
+    end
+
     local function performHandoff(attempt)
-        local activeHosts = hosts
+        local activeHosts, activeLifecycle = hosts, lifecycle
+        local function stillCurrent()
+            if lifecycle == activeLifecycle then return true end
+            if hosts ~= activeHosts then emit("attempt_resolved", attempt, "journal_unconfirmed") end
+            return false
+        end
+
         if not changeStatus(attempt, "handoff_claimed") then
             emit("attempt_resolved", attempt, "journal_unavailable")
             return
         end
-        if hosts ~= activeHosts then
-            emit("attempt_resolved", attempt, "journal_unconfirmed")
-            return
-        end
-        if authorizeHandoff ~= nil then
-            local claimed, snapshot = journal:find(attempt), journal:snapshot()
-            local ok, confirmed = pcall(authorizeHandoff, claimed, snapshot)
-            if hosts ~= activeHosts then
-                -- A save or world change can invalidate the claim during confirmation.
-                emit("attempt_resolved", attempt, "journal_unconfirmed")
+        if not stillCurrent() then return end
+        if authorizeHandoff == nil then return beginHandoff(attempt) end
+
+        local registering, waiting, earlyConfirmation = true, false, nil
+        local function complete(confirmed)
+            if registering then
+                if earlyConfirmation == nil then earlyConfirmation = confirmed == true end
                 return
             end
-            if not ok or confirmed ~= true then
+            if not waiting then return end
+            waiting = false
+            if lifecycle ~= activeLifecycle then return end
+            if confirmed ~= true then
                 resolve(attempt, "journal_unconfirmed")
                 return
             end
+            local eligibility = nativeResult(inspect, attempt, "native_unavailable")
+            if lifecycle ~= activeLifecycle then return end
+            if eligibility.status ~= "eligible" then
+                resolve(attempt, "eligibility_rejected", eligibility)
+            else
+                beginHandoff(attempt)
+            end
         end
-        local handoff = nativeResult(begin, attempt, "start_unconfirmed", attempt)
-        resolve(attempt, handoff.status, nil, handoff)
+
+        local claimed, snapshot = journal:find(attempt), journal:snapshot()
+        local ok, confirmed = pcall(authorizeHandoff, claimed, snapshot, complete)
+        registering = false
+        if not stillCurrent() then return end
+        if ok and confirmed == "pending" then
+            waiting = true
+            emit("attempt_claimed", attempt, "awaiting_journal")
+            if earlyConfirmation ~= nil then complete(earlyConfirmation) end
+        elseif ok and confirmed == true then
+            beginHandoff(attempt)
+        else
+            resolve(attempt, "journal_unconfirmed")
+        end
     end
 
     function queue:observe(decision, event)
@@ -176,10 +208,10 @@ function AttemptQueue.new(options)
             and facts.cleanup_complete == true and facts.stop_reason == "ok"
             and facts.cleanup_code == "ok" and type(facts.stop_origin) == "table"
             and facts.stop_origin.source == "framework" and positiveIndex(event.event_index)
-        local activeHosts = hosts
+        local activeLifecycle = lifecycle
         local attempted = {}
         for _, attempt in ipairs(session.pending) do
-            if hosts ~= activeHosts then return end
+            if lifecycle ~= activeLifecycle then return end
             if not clean or event.event_index <= attempt.event_index then
                 resolve(attempt, "cleanup_rejected")
             elseif attempted[attempt.target_id] then
@@ -187,6 +219,7 @@ function AttemptQueue.new(options)
             else
                 attempted[attempt.target_id] = true
                 local eligibility = nativeResult(inspect, attempt, "native_unavailable")
+                if lifecycle ~= activeLifecycle then return end
                 if eligibility.status ~= "eligible" then
                     resolve(attempt, "eligibility_rejected", eligibility)
                 elseif not begin then
@@ -198,8 +231,29 @@ function AttemptQueue.new(options)
         end
     end
 
+    function queue:interruptForSave()
+        lifecycle = {}
+        local snapshot = journal:snapshot()
+        if not snapshot then return end
+
+        local interrupted = {}
+        for _, row in ipairs(snapshot.records) do
+            local live = row.status == "pending_cleanup" or row.status == "handoff_claimed"
+            if live and journal:resolve(row, "save_interrupted") then
+                local sessions = hosts[row.instance_id]
+                if sessions then sessions[row.session_id] = false end
+                interrupted[#interrupted + 1] = row
+            end
+        end
+        -- Finish the whole batch before a listener can persist the snapshot.
+        for _, attempt in ipairs(interrupted) do
+            notifyJournalChanged()
+            emit("attempt_resolved", attempt, "save_interrupted")
+        end
+    end
+
     function queue:reset()
-        hosts = {}
+        hosts, lifecycle = {}, {}
         journal:discardLiveAttempts()
     end
 

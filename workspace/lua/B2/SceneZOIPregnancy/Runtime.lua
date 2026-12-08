@@ -21,7 +21,7 @@ function Runtime.new(options)
         inspect = Native.inspect,
         roll = options.roll or math.random,
         begin = options.begin,
-        authorizeHandoff = options.authorizeHandoff or function() return false end,
+        authorizeHandoff = function(_, _, complete) return link:authorize(complete, os.time()) end,
         journal = Journal.new(),
         onJournalChanged = function() link:changed() end,
         report = report,
@@ -30,6 +30,7 @@ function Runtime.new(options)
         send = function(id, kind, payload) return inzoi.message.send_to_client(id, kind, payload) end,
         snapshot = function() return attempts:snapshot() end,
         restore = function(snapshot) return attempts:restore(snapshot) end,
+        interruptForSave = function() attempts:interruptForSave() end,
         report = report,
     })
     local observer = Observer.new(function(decision, event)
@@ -59,6 +60,11 @@ function Runtime.new(options)
         end,
         on_end = function(self)
             if connection.on_end(self) then link:close() end
+        end,
+        on_savegame = function()
+            attempts:interruptForSave()
+            link:interruptForSave()
+            return {}
         end,
     }
 end

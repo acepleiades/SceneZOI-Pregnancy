@@ -242,22 +242,24 @@ conflicting decisions in multi-Zoi scenes.
    The current native condition expects a physical female/male pair. Use
    the game's pair check and the adult eligibility rule for this mod.
    Appearance bodies and attachment slots establish none of those. A native
-   pregnancy that began meanwhile takes priority. Start one pregnancy on
-   the receiver with the correct genetic partner through the tested native
-   route, then confirm state and parent readback before settling the record.
-   If the API returns ambiguously, inspect state before a retry. Defer while
-   a required Zoi is unavailable, within a bounded lifetime. Failed or
-   incomplete restoration must never trigger the same pregnancy again.
+   pregnancy that began meanwhile takes priority. After successful
+   restoration, wait for the active save's journal to acknowledge the
+   attempt. If saving interrupts that wait or a Zoi becomes unavailable,
+   end the attempt. Reloading a pending attempt or an acknowledged claim
+   preserves the record without rolling or trying again. If the claim
+   is still valid, start one pregnancy with the correct genetic partner
+   through the native route and confirm state and parent before settling
+   the record. Handle an ambiguous native result by reading back state.
+   The first playable loop uses no automatic retry.
 
-The first native prototype should compare B2 `FB2BioComponent:Pregnancy`
-with the scripted `Prepare` and `Start` route on a disposable save. The Lua
-method has no success return. `Prepare` stages genetics and `Start` enters
-the native `PregnancyTest` state. Verify hidden-state readback with
-`IsPregnant(false)`, the genetic partner, and native test discovery,
-progression, and reload. A handoff that looks successful in Lua is not enough
-evidence. Save isolation, retry identity, and recovery from a fork or rolled
-back save are release checks. Keep the operational journal private and
-separate from the player's memories. [SceneZOI completion and cleanup](https://github.com/acepleiades/SceneZOI/blob/main/docs/gameplay-mod-ideas.md#identify-the-right-completion) ·
+The retail prototype used native `Prepare` to stage the genetic partner
+and the stock `PregnancyTest_Success` buff to start the hidden test stage.
+It verified `IsPregnant(false)`, the genetic partner, the native toilet
+test, progression, and reload on a disposable save. Save isolation,
+attempt identity, and recovery from a fork or rolled-back save remain
+release checks. Keep the operational journal private and separate from
+the player's memories. [Development results](docs/development.md#native-handoff-checkpoint) ·
+[SceneZOI completion and cleanup](https://github.com/acepleiades/SceneZOI/blob/main/docs/gameplay-mod-ideas.md#identify-the-right-completion) ·
 [Bio component and pregnancy readback](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2biocomponent/) ·
 [Native pregnancy commands](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-pregnancy/)
 
@@ -333,8 +335,10 @@ cleanup. Abortion is outside the scope of this mod.
    to confirm the intended parentage, native test discovery, continued
    pregnancy, and reload. Verify a full household, an existing hidden
    pregnancy, duplicate events, a save fork, and a cleanup or transport
-   failure. Check native and add-on autonomy in the reported roommate case
-   and in an inactive household.
+   failure. Test ordinary Exit with an acknowledged claim and Save
+   interrupting the same Exit path while its claim awaits acknowledgement.
+   Check native and add-on autonomy in the reported roommate case and in
+   an inactive household.
 2. **Build the first playable loop.** Support the reviewed HZoi finish,
    committed protection, and one roll. Add in-scene requests, a small set
    of distinct motives, delayed regret, and bounded relationship changes.
