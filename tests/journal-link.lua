@@ -3,12 +3,13 @@ local Json = require("SceneZOIAddon.Json")
 local JournalLink = require("SceneZOIPregnancy.JournalLink")
 
 local id = {Value = 123}
+local activeId = id
 local sends, reports, restores = {}, {}, {}
 local saves = 0
 local snapshot = {version = 1, records = Json.array()}
 local link = JournalLink.new({
     send = function(carrier, kind, hex)
-        assert(carrier == id and kind == JournalLink.REQUEST)
+        assert(carrier == activeId and kind == JournalLink.REQUEST)
         sends[#sends + 1] = Json.decode((hex:gsub("%x%x", function(pair)
             return string.char(tonumber(pair, 16))
         end)))
@@ -26,7 +27,7 @@ local function accept(request, data, now, carrier)
     data.operation, data.sender, data.sequence = request.operation, request.sender, request.sequence
     if data.save_epoch == nil then data.save_epoch = 0 end
     local hex = Json.encode(data):gsub(".", function(char) return ("%02x"):format(char:byte()) end)
-    link:receive(hex, carrier or id, now)
+    link:receive(hex, carrier or activeId, now)
 end
 
 link:tick(id, 1)
@@ -124,5 +125,56 @@ accept(sends[#sends], {status = "ready", revision = 0, generation = "view.reload
     source = "provisional", snapshot = snapshot}, 34)
 assert(#restores == beforeRemount, "a remount cannot empty a live journal")
 assert(link:authorize(confirm, 34) == false)
+
+local exposure = {
+    instance_id = "host", session_id = "session", actor_id = "1", target_id = "2",
+    completion_index = 1, event_index = 2, status = "exposure_open", draw = 0.05,
+    exposed_at = "10", native_origin = "player",
+}
+local original = {version = 1, records = Json.array({exposure})}
+local cached = {status = "ready", revision = 0, generation = "view.test:0", source = "provisional", snapshot = original}
+link:close()
+link:tick(id, 40)
+accept(sends[#sends], cached, 40)
+assert(not link:hasCachedExposure(exposure), "a provisional view cannot authorize a dose")
+
+cached.generation, cached.source, cached.snapshot = "view.test:1", "restored", snapshot
+link:tick(id, 44)
+accept(sends[#sends], cached, 44)
+snapshot = original
+link:changed()
+link:tick(id, 45)
+local openWrite = sends[#sends]
+assert(openWrite.operation == "write" and not link:hasCachedExposure(exposure))
+
+local edited = {}
+for field, value in pairs(exposure) do edited[field] = value end
+edited.exposed_at = "20"
+snapshot = {version = 1, records = Json.array({edited})}
+link:changed()
+accept(openWrite, {ok = true, revision = 1, generation = cached.generation}, 46)
+assert(link:hasCachedExposure(exposure) and not link:hasCachedExposure(edited), "only the acknowledged write qualifies")
+
+cached.revision, cached.save_epoch, cached.snapshot = 1, 1, original
+link:interruptForSave()
+assert(not link:hasCachedExposure(exposure), "a save fence invalidates the cache until readback")
+link:tick(id, 47)
+accept(sends[#sends], cached, 47)
+assert(link:hasCachedExposure(exposure))
+
+activeId = {Value = 456}
+link:tick(activeId, 48)
+local switched = sends[#sends]
+assert(switched.operation == "read" and not link:hasCachedExposure(exposure))
+accept(switched, cached, 48, id)
+assert(not link:hasCachedExposure(exposure), "the old carrier cannot confirm the cache")
+accept(switched, cached, 48)
+assert(link:hasCachedExposure(exposure))
+
+link:interruptForSave()
+link:tick(activeId, 49)
+cached.snapshot = {version = 1, records = Json.array({false})}
+accept(sends[#sends], cached, 49)
+assert(not link:ready() and not link:hasCachedExposure(exposure), "a malformed same-revision read invalidates authorization")
 
 print("Pregnancy journal relay tests passed")

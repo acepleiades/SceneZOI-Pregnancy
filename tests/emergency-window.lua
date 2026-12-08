@@ -9,6 +9,7 @@ local HOUR = 60 * 600000000
 local function fixture(draw, options)
     options = options or {}
     local state = {time=630000000000000000, draws=0, calls=0, ready=true, native="available", events={}}
+    state.receipts = {}
     local queue = Queue.new({
         inspect=function(a,b,origin)
             assert(a==ACTOR and b==TARGET and origin=="player")
@@ -26,7 +27,18 @@ local function fixture(draw, options)
         mayOpenWindow=function() return true end,
         receiverState=function(id) assert(id==TARGET); return state.native end,
         authorizeHandoff=options.authorizeHandoff,
-        authorizeTreatment=options.authorizeTreatment,
+        cachedExposure=function(row) return row.session_id~=state.uncached end,
+        doseReceipts={
+            stamp=function(row)
+                if state.stampFails then return nil end
+                state.receipts[row.session_id] = row.exposed_at
+                return true
+            end,
+            has=function(row)
+                if state.receiptsUnavailable then return nil end
+                return state.receipts[row.session_id] == row.exposed_at
+            end,
+        },
         report=function(name,row) state.events[#state.events+1]={name=name,row=row} end,
     })
     function state.expose(index)
@@ -94,16 +106,50 @@ do
 end
 
 do
-    local received
-    local queue,state=fixture(0.05,{authorizeTreatment=function(complete)
-        received=complete
-        return "pending"
-    end})
+    local queue,state=fixture(0.05)
     state.expose(1)
-    assert(queue:treat(TARGET)=="treatment_pending")
-    assert(state.events[#state.events].name=="exposure_opened")
-    received(true)
-    assert(state.events[#state.events].name=="exposures_treated")
+    local staleSnapshot=queue:snapshot()
+    state.uncached="session.1"
+    assert(not queue:canTreat(TARGET) and queue:treat(TARGET)=="journal_unconfirmed" and next(state.receipts)==nil)
+    state.uncached=nil
+    state.stampFails=true
+    assert(queue:treat(TARGET)=="treatment_unconfirmed" and not queue:snapshot().records[1].treated)
+    state.stampFails=false
+    assert(queue:treat(TARGET)=="treated" and state.events[#state.events].name=="exposures_treated")
+
+    -- The game saved the native receipt after completion while the UI still
+    -- held the untreated snapshot. The same draw and deadline must apply.
+    assert(queue:restore(staleSnapshot) and not staleSnapshot.records[1].treated)
+    assert(not queue:canTreat(TARGET))
+    state.time=state.time+Journal.WINDOW_TICKS
+    state.receiptsUnavailable=true
+    queue:tickExposures()
+    assert(queue:snapshot().records[1].status=="exposure_open" and state.calls==0)
+    state.receiptsUnavailable=false
+    queue:tickExposures()
+    queue:tickExposures()
+    local row=queue:snapshot().records[1]
+    assert(row.status=="roll_missed" and row.treated and row.draw==0.05)
+    assert(row.exposed_at==staleSnapshot.records[1].exposed_at and state.draws==1 and state.calls==0)
+    assert(state.events[#state.events-1].name=="dose_recovered")
+
+    -- Loading a pre-dose branch has the same journal row but no native receipt.
+    state.receipts={}
+    assert(queue:restore(staleSnapshot))
+    queue:tickExposures()
+    assert(queue:snapshot().records[1].status=="started" and state.calls==1)
+end
+
+do
+    local queue,state=fixture(0.05)
+    state.expose(1)
+    state.expose(2)
+    state.uncached="session.2"
+    assert(not queue:canTreat(TARGET) and queue:treat(TARGET)=="journal_unconfirmed")
+    assert(next(state.receipts)==nil, "The dose waits until all eligible exposures are in the save view")
+    state.uncached=nil
+    assert(queue:canTreat(TARGET) and queue:treat(TARGET)=="treated")
+    for _, row in ipairs(queue:snapshot().records) do assert(row.treated) end
 end
 
 do

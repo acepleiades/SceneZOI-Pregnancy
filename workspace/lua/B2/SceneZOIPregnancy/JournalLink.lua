@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local Json = require("SceneZOIAddon.Json")
+local Journal = require("SceneZOIPregnancy.Journal")
 local JournalLink = {}
 local READ_INTERVAL = 4
 local RESPONSE_TIMEOUT = 6
@@ -28,7 +29,7 @@ local function validRevision(revision)
 end
 
 function JournalLink.new(options)
-    local carrier, sender, generation, remoteRevision, saveEpoch, source, pending
+    local carrier, sender, generation, remoteRevision, saveEpoch, source, pending, cachedSnapshot
     local sequence, localRevision, acknowledged, nextRead = 0, 0, 0, 0
     local nextSend = 0
     local lastError, verifyBeforeWrite
@@ -54,13 +55,13 @@ function JournalLink.new(options)
     end
 
     local function verifyJournal(reason)
-        pending, nextRead, verifyBeforeWrite = nil, 0, true
+        pending, cachedSnapshot, nextRead, verifyBeforeWrite = nil, nil, 0, true
         rejectClaims()
         markWaiting(reason)
     end
 
     local function loseJournal(reason)
-        generation, remoteRevision, saveEpoch, source = nil, nil, nil, nil
+        generation, remoteRevision, saveEpoch, source, cachedSnapshot = nil, nil, nil, nil, nil
         localRevision, acknowledged = 0, 0
         options.restore(nil)
         verifyJournal(reason)
@@ -87,12 +88,10 @@ function JournalLink.new(options)
     local function send(operation, now)
         sequence = sequence + 1
         local request = {operation = operation, sender = sender, sequence = sequence}
-        local count
         if operation == "write" then
             request.snapshot = options.snapshot()
             if not request.snapshot then return end
             request.generation, request.revision, request.save_epoch = generation, remoteRevision, saveEpoch
-            count = #request.snapshot.records
         end
         local payload = encode(request)
         if not payload then
@@ -102,7 +101,8 @@ function JournalLink.new(options)
         end
         local ok, result = pcall(options.send, carrier, JournalLink.REQUEST, payload)
         if ok and result ~= false then
-            pending = {operation = operation, sequence = sequence, sent = now, version = localRevision, count = count}
+            pending = {operation = operation, sequence = sequence, sent = now, version = localRevision,
+                snapshot = request.snapshot}
         else
             verifyJournal("transport_unavailable")
             nextSend = now + READ_INTERVAL
@@ -115,6 +115,20 @@ function JournalLink.new(options)
 
     function link:ready()
         return source == "restored" and generation ~= nil and not verifyBeforeWrite
+    end
+
+    function link:hasCachedExposure(row)
+        if not self:ready() or not cachedSnapshot or row.status ~= "exposure_open" or row.treated then return false end
+        -- A dose receipt can recover only when the UI already has this exposure and its original draw.
+        for _, cached in ipairs(cachedSnapshot.records) do
+            if cached.status == row.status and not cached.treated and cached.instance_id == row.instance_id
+                and cached.session_id == row.session_id and cached.actor_id == row.actor_id
+                and cached.target_id == row.target_id and cached.completion_index == row.completion_index
+                and cached.event_index == row.event_index and cached.draw == row.draw
+                and cached.exposed_at == row.exposed_at and cached.native_origin == row.native_origin
+                and cached.automated == row.automated then return true end
+        end
+        return false
     end
 
     function link:authorize(complete, now)
@@ -136,6 +150,7 @@ function JournalLink.new(options)
 
     function link:tick(id, now)
         if not sender then sender = newSender(now) end
+        if carrier and carrier.Value ~= id.Value then verifyJournal("carrier_changed") end
         carrier = id
         expireClaims(now)
         if pending then
@@ -162,14 +177,15 @@ function JournalLink.new(options)
         expireClaims(now)
         if request.operation == "write" then
             if reply.generation == generation and validRevision(reply.save_epoch) and reply.save_epoch ~= saveEpoch then
+                cachedSnapshot = nil
                 options.interruptForSave()
                 verifyJournal("save_epoch_changed")
             elseif reply.ok ~= true or reply.generation ~= generation or reply.save_epoch ~= saveEpoch
                 or reply.revision ~= remoteRevision + 1 then
                 verifyJournal("write_unconfirmed")
             else
-                remoteRevision, acknowledged = reply.revision, request.version
-                options.report("journal_cached", {record_count = request.count, revision = remoteRevision})
+                remoteRevision, acknowledged, cachedSnapshot = reply.revision, request.version, request.snapshot
+                options.report("journal_cached", {record_count = #cachedSnapshot.records, revision = remoteRevision})
                 confirmClaims()
             end
             return
@@ -192,13 +208,22 @@ function JournalLink.new(options)
             return
         end
         if generation == reply.generation and reply.save_epoch ~= saveEpoch then
+            cachedSnapshot = nil
             options.interruptForSave()
             rejectClaims()
         end
         if generation == reply.generation and remoteRevision == reply.revision then
+            -- Verify the read without replacing live work whose writes are still pending.
+            if not Journal.new():restore(reply.snapshot) then
+                loseJournal("invalid_saved_journal")
+                nextRead = now + READ_INTERVAL
+                return
+            end
+            cachedSnapshot = reply.snapshot
             source, saveEpoch, lastError, verifyBeforeWrite = reply.source, reply.save_epoch, nil, false
             return
         end
+        cachedSnapshot = nil
         if not options.restore(reply.snapshot) then
             loseJournal("invalid_saved_journal")
             nextRead = now + READ_INTERVAL
@@ -206,6 +231,7 @@ function JournalLink.new(options)
         end
         rejectClaims()
         generation, remoteRevision, saveEpoch, source = reply.generation, reply.revision, reply.save_epoch, reply.source
+        cachedSnapshot = reply.snapshot
         localRevision, acknowledged, lastError, verifyBeforeWrite = 0, 0, nil, false
         options.report("journal_ready", {source = reply.source, record_count = #reply.snapshot.records})
     end

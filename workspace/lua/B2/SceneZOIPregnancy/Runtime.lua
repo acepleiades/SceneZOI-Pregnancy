@@ -14,6 +14,7 @@ local NativeConsequences = require("SceneZOIPregnancy.NativeConsequences")
 local AutonomySettings = require("SceneZOIPregnancy.AutonomySettings")
 local StagedProtection = require("SceneZOIPregnancy.StagedProtection")
 local EmergencyKit = require("SceneZOIPregnancy.EmergencyKit")
+local DoseReceipts = require("SceneZOIPregnancy.DoseReceipts")
 
 local Runtime = {}
 
@@ -46,7 +47,8 @@ function Runtime.new(options)
         journalReady = function() return link:ready() end,
         receiverState = Native.receiverState,
         authorizeHandoff = function(_, _, complete) return link:authorize(complete, os.time()) end,
-        authorizeTreatment = function(complete) return link:authorize(complete, os.time()) end,
+        cachedExposure = function(row) return link:hasCachedExposure(row) end,
+        doseReceipts = DoseReceipts,
         journal = Journal.new(),
         onJournalChanged = function() link:changed() end,
         report = report,

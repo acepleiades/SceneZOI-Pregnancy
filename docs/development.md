@@ -463,11 +463,16 @@ retains the same deadline. At the deadline, a passing draw follows the
 existing claim and native eligibility checks. An existing native
 pregnancy closes the pending exposure as ineligible.
 
-A save preserves the journal's acknowledged snapshot. The Lua log records
-`exposures_treated` once the save view acknowledges the dose. A save that
-interrupts that acknowledgement may restore the earlier untreated
-snapshot. The native handoff checks the window again immediately before
-its write in case the simulation clock changed while the claim was pending.
+The kit becomes available once the original exposures are in the save
+view. When the action finishes, Lua stamps a native entity tag on the
+recipient for each treated exposure before marking it treated in the
+journal. The tag travels with the Zoi's saved state and expires after
+seven in-game days. If the save view still holds an untreated row on
+reload, Lua checks for the exact tag before settling the original draw
+and deadline. The Lua log records `exposures_treated` at completion and
+`dose_recovered` when a native tag restores a treatment to a stale journal.
+The native handoff also rechecks the window immediately before its write
+in case the simulation clock changed while the claim was pending.
 
 In retail build `20261208.17895.W-364526`, both kits in the development
 household completed their native action on a disposable copy. The test
@@ -478,9 +483,12 @@ The countertop dose was exercised with the household's 24-hour day
 setting and the wall dose with the 48-minute day setting. The encounter
 tests used fast-forward and advanced the simulation clock past the
 deadline to observe the outcomes directly.
-On the final Lua build, the acknowledged countertop dose was saved while
-the window was still open. Reload restored the treated flag, original
-draw, and exact deadline. The restored draw settled without a pregnancy.
+The immediate-save test blocked the treatment write before it reached
+the journal view and saved as soon as the countertop action finished.
+Reload recovered the dose from native state and kept the original draw
+and deadline. The exposure settled without a pregnancy after the clock
+passed that deadline. The previous build loaded the same save and
+started a native pregnancy test from the original untreated journal row.
 
 At the 96-minute setting, the QA fixture started an independent native
 pregnancy while an exposure was open. Both kits hid and rejected the

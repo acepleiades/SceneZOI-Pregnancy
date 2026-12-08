@@ -32,7 +32,7 @@ end
 function AttemptQueue.new(options)
     local inspect, roll, begin, report = options.inspect, options.roll, options.begin, options.report
     local authorizeHandoff = options.authorizeHandoff
-    local authorizeTreatment = options.authorizeTreatment
+    local cachedExposure, doseReceipts = options.cachedExposure, options.doseReceipts
     local onJournalChanged = options.onJournalChanged
     local nowTicks, mayOpenWindow, journalReady = options.nowTicks, options.mayOpenWindow, options.journalReady
     local receiverState = options.receiverState
@@ -299,14 +299,27 @@ function AttemptQueue.new(options)
         return exposed <= ticks and ticks < exposed + Journal.WINDOW_TICKS
     end
 
+    local function doseStatus(target, ticks)
+        local found = false
+        for _, row in ipairs(journal:exposures() or {}) do
+            if row.target_id == target and not row.treated and isOpen(row, ticks) then
+                local receipt = doseReceipts.has(row)
+                if receipt == nil then return "treatment_unconfirmed" end
+                if not receipt then
+                    -- The native stamp covers the dose. The original exposure
+                    -- still needs to be present in the UI's save snapshot.
+                    if not cachedExposure(row) then return "journal_unconfirmed" end
+                    found = true
+                end
+            end
+        end
+        return found and "available" or "window_closed"
+    end
+
     function queue:canTreat(target)
         if not journalReady or not journalReady() or receiverState(target) ~= "available" then return false end
         local ticks = nowTicks()
-        if not ticks then return false end
-        for _, row in ipairs(journal:exposures() or {}) do
-            if row.target_id == target and not row.treated and isOpen(row, ticks) then return true end
-        end
-        return false
+        return ticks ~= nil and doseStatus(target, ticks) == "available"
     end
 
     function queue:treat(target)
@@ -315,21 +328,20 @@ function AttemptQueue.new(options)
         if state ~= "available" then return state end
         local ticks = nowTicks()
         if not ticks then return "clock_unavailable" end
-        local count = journal:treatExposures(target, ticks)
-        if not count or count == 0 then return "window_closed" end
-        notifyJournalChanged()
-        local function confirm(accepted)
-            report(accepted and "exposures_treated" or "treatment_unconfirmed",
-                {target_id=target, count=count, ticks=tostring(ticks)})
+        local availability = doseStatus(target, ticks)
+        if availability ~= "available" then return availability end
+
+        local stampFailed = false
+        local count = journal:treatExposures(target, ticks, function(row)
+            if doseReceipts.stamp(row) == true then return true end
+            stampFailed = true
+            return false
+        end)
+        if count and count > 0 then
+            notifyJournalChanged()
+            report("exposures_treated", {target_id=target, count=count, ticks=tostring(ticks)})
         end
-        if not authorizeTreatment then
-            confirm(true)
-            return "treated"
-        end
-        local ok, status = pcall(authorizeTreatment, confirm)
-        if ok and status == "pending" then return "treatment_pending" end
-        confirm(ok and status == true)
-        return ok and status == true and "treated" or "treatment_unconfirmed"
+        return not stampFailed and count and count > 0 and "treated" or "treatment_unconfirmed"
     end
 
     function queue:tickExposures()
@@ -348,8 +360,18 @@ function AttemptQueue.new(options)
                     notifyJournalChanged()
                     emit("attempt_resolved", row, "eligibility_rejected", {status=state})
                 end
-            elseif state == "available" and not exposureClaims[row.target_id]
-                and ticks >= tonumber(row.exposed_at) + Journal.WINDOW_TICKS then
+            elseif state == "available" then
+                local receipt = row.treated or doseReceipts.has(row)
+                if receipt and not row.treated then
+                    if not journal:recoverTreatment(row) then goto continue end
+                    row.treated = true
+                    notifyJournalChanged()
+                    emit("dose_recovered", row, "exposure_open")
+                end
+                -- Resolve only after checking the save-backed dose, even when the
+                -- restored journal is stale and the window has already elapsed.
+                if receipt == nil or exposureClaims[row.target_id]
+                    or ticks < tonumber(row.exposed_at) + Journal.WINDOW_TICKS then goto continue end
                 local attempt = {}
                 for key, value in pairs(row) do attempt[key] = value end
                 if row.native_origin == "autonomy" then
@@ -375,6 +397,7 @@ function AttemptQueue.new(options)
                     end
                 end
             end
+            ::continue::
         end
     end
 

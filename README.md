@@ -322,7 +322,8 @@ action within **12 in-game hours** of the encounter. The kit's stock actions
 remain available under their usual conditions. The action is available
 regardless of the hidden draw. A completed dose applies once to all of that
 Zoi's untreated exposures still inside their windows. A later exposure has
-its own deadline and draw.
+its own deadline and draw. You can save as soon as the kit action finishes
+and reload with the dose still counted.
 
 At the deadline, the prototype compares the original draw with **10%**
 untreated or **2.5%** after a dose. These are gameplay values. If inZOI has

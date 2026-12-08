@@ -299,7 +299,7 @@ function Journal:exposures()
     return exposures
 end
 
-function Journal:treatExposures(targetId, now)
+function Journal:treatExposures(targetId, now, stamp)
     if self.blocked then return nil, self.blocked end
     if not validZoi(targetId) or type(now) ~= "number" or not math.tointeger(now) or now < 0 then
         return nil, "invalid"
@@ -308,7 +308,7 @@ function Journal:treatExposures(targetId, now)
     for _, row in ipairs(self.records) do
         if row.status == EXPOSURE and row.target_id == targetId and not row.treated and not self.live[keyFor(row)] then
             local exposed = exposureTick(row.exposed_at)
-            if exposed <= now and now < exposed + WINDOW_TICKS then
+            if exposed <= now and now < exposed + WINDOW_TICKS and stamp(copyRow(row)) then
                 row.treated = true
                 count = count + 1
             end
@@ -326,6 +326,13 @@ local function openExposure(journal, attempt)
         or row.native_origin ~= attempt.native_origin or row.automated ~= attempt.automated
         or row.treated ~= attempt.treated or row.draw ~= attempt.draw then return nil, "invalid" end
     return row, key
+end
+
+function Journal:recoverTreatment(attempt)
+    local row = openExposure(self, attempt)
+    if not row or row.treated then return false end
+    row.treated = true
+    return true
 end
 
 function Journal:grantExposure(attempt, now)
