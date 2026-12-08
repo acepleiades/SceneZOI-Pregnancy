@@ -25,16 +25,16 @@
           "TagIconId": "Buff_Icon_Uneasy"
         },
         "BuffDisplayInfo": {
-          "DisplayTextId": "mod_Buff_BuffDisplayInfo_SceneZOIPregnancy_SecondThoughts_DisplayTextId",
-          "ReasonTextId": "mod_Buff_BuffDisplayInfo_SceneZOIPregnancy_SecondThoughts_ReasonTextId",
+          "DisplayTextId": "mod_Buff_b9e791ef9f6d",
+          "ReasonTextId": "mod_Buff_2319f0a75e47",
           "IconId": "None",
           "EmotionColorId1": "None",
           "EmotionColorId2": "None",
           "HiddenFromUI": false,
           "AlarmIconMaterialId": "None",
           "IsHighlight": false,
-          "EmotionReasonTitleTextId": "mod_Buff_BuffDisplayInfo_SceneZOIPregnancy_SecondThoughts_DisplayTextId",
-          "EmotionReasonDescTextId": "mod_Buff_BuffDisplayInfo_SceneZOIPregnancy_SecondThoughts_ReasonTextId"
+          "EmotionReasonTitleTextId": "mod_Buff_b9e791ef9f6d",
+          "EmotionReasonDescTextId": "mod_Buff_2319f0a75e47"
         },
         "AddScriptIdList": [],
         "CancelScriptIdList": [],

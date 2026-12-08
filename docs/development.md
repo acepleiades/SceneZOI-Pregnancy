@@ -40,11 +40,13 @@ Keep it in sync with a reviewed upstream version.
    folders. The journal relay targets the project ID
    `SceneZOIPregnancy_77FD0233`. In `Meta/mod_manifest.json` declare dependencies
    `SceneZOI_93C44199`, `SceneZOIBarrierProtection_3548FC0E` and `HZoi_660649D8`.
-2. Copy `workspace/Content/JsonPatch/Buff_patch.json` into the project.
-   In the ModKit Buff StringTable for the project, import
-   `workspace/localization/moodlet-text.csv` as the English source. Cook the
-   StringTable with the package and verify its keys and the Buff patch
-   are included. Install with the three dependencies enabled. The observer
+2. Copy `workspace/Content/JsonPatch/Buff_patch.json` and
+   `workspace/Content/StringTableExport/RuntimeText_Buff.json` into the
+   project's matching Content subfolders. The native export supplies
+   the moodlet's English text. Use ModKit's assetless PackageUGC path to
+   prepare protected Lua, the encoded UI manifest, and both native JSON
+   files. Check that the two data files are under `non_ufs` and that the
+   dependency IDs are present in the packaged manifest. The observer
    uses a B2 Stat binding. The journal also needs the B1 appearance binding
    and the always-on transparent UI app.
 3. Load **Pregnancy dev - After deaths**. Keep **Pregnancy dev - Before
@@ -325,6 +327,32 @@ outcomes on demand. A confirmed removal followed by clean Exit before
 any finish gave only the respondent the native **Second Thoughts**
 moodlet after the clock advanced. A refusal kept protection on and
 lowered both Romance values. A second refusal followed by accepted
-reassurance kept protection on and raised both values. The tests used a
-runtime Buff patch with the same data and English text as the native
-authoring sources. The cooked package remains to be verified.
+reassurance kept protection on and raised both values. That first test
+used a runtime Buff patch.
+
+## Packaged gameplay and wearer compatibility
+
+On a fresh retail launch, the native package connected the B2 observer
+and the journal view. The game loaded the **Second Thoughts** Buff row
+and both English strings from the packaged native string export.
+Standing Rear Sex offered the protection question and committed the
+confirmed switch. In a second run, the receiver was set to Worried after
+Exit to exercise the delayed branch. **Second Thoughts** appeared in
+their native buff component after advancing the game clock by eleven
+minutes. The encounter ended before any finish.
+
+For the skeleton test, the Barrier Protection variant was pointed at a
+mesh with a different skeleton. SceneZOI kept the original HZoi
+attachment and reported `skeleton_mismatch`. With the wearer's policy
+ON, Pregnancy classified the reviewed finish as protected and skipped
+the roll. Switching that same wearer's policy OFF made the next finish a
+candidate while the original mesh stayed in place.
+
+A three-Zoi stand-in with two adult wearers exposed two independent
+Barrier Protection controls. Turning one wearer OFF left the other ON.
+Pregnancy's conversation still requires a pair while protection is
+committed per wearer for the session. Offline completion fixtures
+verified independent wearers, rejected ambiguous recipients and replayed
+events, and allowed at most one native handoff for the same receiver per
+encounter. The live tests discarded all gameplay state on Exit to Lobby
+and verified the development save's original checksum.

@@ -1,0 +1,15 @@
+{
+  "TableId": "ST_Buff_A8F5B022",
+  "Entries": {
+    "mod_Buff_b9e791ef9f6d": "Second Thoughts",
+    "mod_Buff_2319f0a75e47": "I wish I’d left protection on."
+  },
+  "Texts": {
+    "mod_Buff_b9e791ef9f6d": {
+      "en": "Second Thoughts"
+    },
+    "mod_Buff_2319f0a75e47": {
+      "en": "I wish I’d left protection on."
+    }
+  }
+}

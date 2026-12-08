@@ -24,11 +24,23 @@ local function protection(event, actor)
     return "unknown_protection", visualStatus
 end
 
+local function finishTarget(actions, actor)
+    local target
+    for _, action in ipairs(actions) do
+        local recipient = action.target
+        if action.type == "vaginal_sex" and action.actor == actor and validId(recipient) and recipient ~= actor then
+            if target and target ~= recipient then return nil, true end
+            target = recipient
+        end
+    end
+    return target, false
+end
+
 local Observer = {}
 
 function Observer.new(report)
     -- Completion indices increase per participant and task for the entire session.
-    -- Retain only the newest reported index for each pair while this client lives.
+    -- A completion belongs to its actor and task, even if a replay changes the action list.
     local lastCompletion = {}
     local observer = {}
 
@@ -48,32 +60,28 @@ function Observer.new(report)
             return
         end
 
-        local actor = event.participant_id
-        local completion = task.completion_index
-        for _, action in ipairs(Client.actions(event, actor)) do
-            local target = action.target
-            if action.type == "vaginal_sex" and action.actor == actor and validId(target) and target ~= actor then
-                local key = table.concat({instance, event.session_id, actor, task.id, target}, "\0")
-                if completion > (lastCompletion[key] or 0) then
-                    lastCompletion[key] = completion
-                    local status, visualStatus = SceneTrust.finish(event), nil
-                    if status == "reviewed" then
-                        status, visualStatus = protection(event, actor)
-                    end
-                    report({
-                        status = status,
-                        instance_id = instance,
-                        session_id = event.session_id,
-                        node_id = event.node_id,
-                        actor_id = actor,
-                        target_id = target,
-                        completion_index = completion,
-                        origin = SceneTrust.origin(event),
-                        visual_status = visualStatus,
-                    }, event)
-                end
-            end
+        local actor, completion = event.participant_id, task.completion_index
+        local key = table.concat({instance, event.session_id, actor, task.id}, "\0")
+        if completion <= (lastCompletion[key] or 0) then return end
+        lastCompletion[key] = completion
+
+        local target, ambiguous = finishTarget(Client.actions(event, actor), actor)
+        if not target and not ambiguous then return end
+        local status, visualStatus = ambiguous and "ambiguous_finish" or SceneTrust.finish(event)
+        if status == "reviewed" then
+            status, visualStatus = protection(event, actor)
         end
+        report({
+            status = status,
+            instance_id = instance,
+            session_id = event.session_id,
+            node_id = event.node_id,
+            actor_id = actor,
+            target_id = target,
+            completion_index = completion,
+            origin = SceneTrust.origin(event),
+            visual_status = visualStatus,
+        }, event)
     end
 
     return observer
