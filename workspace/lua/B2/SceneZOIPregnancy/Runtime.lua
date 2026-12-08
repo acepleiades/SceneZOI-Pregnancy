@@ -15,6 +15,7 @@ local AutonomySettings = require("SceneZOIPregnancy.AutonomySettings")
 local StagedProtection = require("SceneZOIPregnancy.StagedProtection")
 local EmergencyKit = require("SceneZOIPregnancy.EmergencyKit")
 local DoseReceipts = require("SceneZOIPregnancy.DoseReceipts")
+local PregnancyNews = require("SceneZOIPregnancy.PregnancyNews")
 
 local Runtime = {}
 
@@ -64,6 +65,11 @@ function Runtime.new(options)
         supported = function() return settings:kitSupported(os.time()) end,
         available = function(actor) return attempts:canTreat(actor) end,
         completed = function(actor) return attempts:treat(actor) end,
+        report = report,
+    })
+    local news = PregnancyNews.new({
+        pregnancy = Native.discoveryState,
+        disclosure = Native.disclosureState,
         report = report,
     })
     local connection
@@ -149,6 +155,7 @@ function Runtime.new(options)
                 attempts:tickExposures()
             end
             kit:tick()
+            news:tick(now)
             if not kitPresent and kit:supported() then kitPresent = true end
             panel:tick(now)
             aftermath:tick()
@@ -173,6 +180,7 @@ function Runtime.new(options)
         on_end = function(self)
             if connection.on_end(self) then
                 kit:close()
+                news:close()
                 kitPresent = false
                 link:close()
             end

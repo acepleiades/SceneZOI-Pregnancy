@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local TEST_SUCCESS = "PregnancyTest_Success"
 local TEST_STAGE = "PregnancyTest"
+local HEARD_NEWS = "Pregnancy_HeardFromPartner"
 
 local NativePregnancy = {}
 local uncertainStarts = {}
@@ -43,6 +44,41 @@ local function readState(bio, buffs)
         visible = visible,
         test_ready = testReady,
     }
+end
+
+local function findLivingAdult(zoiId)
+    local number = numericId(zoiId)
+    local manager = number and inzoi.getB2Manager("FB2EntityManager")
+    local person = manager and manager:FindCharacter(entityId(number))
+    local bio = person and person:GetComponent(inzoi.EB2ComponentType.Bio)
+    if bio and person:IsDeath() == false and isAdult(bio) then
+        return bio, person:GetComponent(inzoi.EB2ComponentType.Buff)
+    end
+end
+
+function NativePregnancy.discoveryState(receiverId)
+    local ok, state = pcall(function()
+        local bio, buffs = findLivingAdult(receiverId)
+        if bio and buffs then return readState(bio, buffs) end
+    end)
+    if ok then return state end
+end
+
+function NativePregnancy.disclosureState(partnerId)
+    local ok, state = pcall(function()
+        local _, buffs = findLivingAdult(partnerId)
+        if not buffs then return end
+        local heard = buffs:HasBuff(HEARD_NEWS)
+        if heard == false then return false end
+        if heard ~= true then return end
+        local buff = buffs:GetBuff(HEARD_NEWS)
+        if not buff then return end
+        local detail = buff.Detail
+        local from = detail and detail.Initiator
+        local value = from and from.Value
+        return {from = type(value) == "number" and value > 0 and tostring(value) or nil}
+    end)
+    if ok then return state end
 end
 
 local function evaluate(actorId, targetId, origin, automated)

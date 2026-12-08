@@ -495,3 +495,32 @@ pregnancy while an exposure was open. Both kits hid and rejected the
 action. The exposure closed as already pregnant and the native stage and
 genetic parent stayed the same. The QA restored the user's day-length
 setting after the tests.
+
+## Native discovery and partner disclosure
+
+The native handoff leaves the pregnancy in `PregnancyTest` with the
+success-test action ready. Use `Bio:IsPregnant(true)` to check whether the
+pregnancy is visible to the receiver. The unfiltered Bio flag already
+reports the hidden pregnancy at handoff and is only useful for simulation
+checks.
+
+The B2 observer pairs the stock test's start and finish by bag, actor,
+target, and queue ID when available. It reports `pregnancy_discovered`
+when the successful toilet test changes the receiver's native visibility
+and preserves parentage. It confirms the stock share-news action only
+when the speaker already knows and the actual recipient is the genetic
+partner. The observer checks the partner's native
+`Pregnancy_HeardFromPartner` buff and its initiator before reporting
+`pregnancy_disclosed`. The game can apply the buff during the conversation
+and then report a canceled queue action. The buff records that the line
+was delivered in that case. The observer adds no moodlet, text, or knowledge
+entry of its own. Native disclosure eligibility and reactions apply.
+
+The retail test used a reviewed SceneZOI encounter and a fixed passing
+draw. The receiver's pregnancy was hidden, **Share News of Your
+Pregnancy** was unavailable, and the partner had no heard-news buff.
+The stock `Toilet04_Use_CheckPregnant_Success` moved the receiver into
+`PregnancyEarly` without telling the partner. That split survived
+saving and reloading. The native friend conversation then added the
+heard-news buff to the unmarried genetic partner with the pregnant
+Zoi as its initiator. A third Zoi remained uninformed.

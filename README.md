@@ -281,14 +281,18 @@ the player's memories. [Development results](docs/development.md#native-handoff-
 
 ## Use the game's presentation where it works
 
-The installed ModKit data already contains native pregnancy test and
-in-person disclosure interactions, including family, friend, and partner
-branches. Start with the native test and those disclosure scenes. Check
-which moodlets, memories, and milestones they already give both Zois.
-Add the mod's own feedback where it expresses something the game missed,
-such as how a conversation about protection went. Discovery belongs to
-the Zoi who tests. The partner gets news after disclosure, through a
-conversation or a message chosen by the Zoi who knows.
+Use the toilet's stock pregnancy test to discover a pregnancy. Until the
+test reveals the result, the pregnancy stays hidden and the game's
+**Share News of Your Pregnancy** action stays unavailable. After discovery,
+the pregnant Zoi can use that action to tell their partner. An eligible
+spouse uses the native partner conversation. An unmarried partner can use
+the native friend conversation when the pregnant Zoi's Friendship toward
+them is at least 1.
+
+SceneZOI Pregnancy confirms discovery from the native test and confirms
+partner disclosure after that specific Zoi receives the news. The game's
+own results, reactions, and presentation carry the scene. A later text or
+memory can use the same confirmed events.
 
 | Feature | How it could play | ModKit route and evidence |
 | --- | --- | --- |
