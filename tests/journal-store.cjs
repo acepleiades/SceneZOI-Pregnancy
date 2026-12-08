@@ -133,6 +133,30 @@ function write(store, snapshot, sequence = 1, sender = 'relay.1') {
 }
 
 {
+    const {store, save, load} = setup();
+    load(JSON.stringify(first));
+    const exposure = {...row, status: 'exposure_open', native_origin: 'autonomy', automated: 'both',
+        exposed_at: '638400000000000001', treated: true};
+    const later = {...exposure, completion_index: 2, status: 'handoff_claimed', native_origin: 'player',
+        exposed_at: '9223371604854775807'};
+    delete later.automated;
+    const snapshot = {version: 1, records: [exposure, later]};
+    assert.equal(store.write(write(store, snapshot)).ok, true);
+    assert.deepEqual(save(), snapshot);
+    load(JSON.stringify(snapshot));
+    assert.deepEqual(store.read().snapshot, snapshot);
+
+    for (const change of [
+        {exposed_at: 638400000000000000}, {exposed_at: '9223371604854775808'}, {exposed_at: '01'},
+        {exposed_at: undefined}, {draw: undefined}, {native_origin: undefined}, {treated: 'true'},
+        {native_origin: 'player'}, {automated: 'performer'}, {automated: undefined},
+    ]) {
+        assert.equal(store.write(write(store, {version: 1, records: [{...exposure, ...change}]})).code, 'invalid_snapshot');
+    }
+    assert.deepEqual(save(), snapshot);
+}
+
+{
     const store = create(null, 'view.1');
     assert.equal(store.read().status, 'sdk_unavailable');
     assert.equal(store.confirmMissing(store.read().generation).ok, false);

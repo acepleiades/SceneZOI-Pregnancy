@@ -4,6 +4,10 @@ local Relay = dofile("workspace/lua/B1/SceneZOIPregnancy/SettingsRelay.lua")
 
 local first, other = {Value = 101}, {Value = 202}
 local now, raw, cliReads = 20, nil, 0
+local kitRows = {}
+local dataReads = 0
+local bag = "SceneZOIPregnancy_TakeEmergencyContraception"
+local buff = "SceneZOIPregnancy_EmergencyContraceptionAvailable"
 local storedOnRelay = true
 local carrier = first
 local component = {GetOwner = function()
@@ -12,6 +16,12 @@ end}
 local settings, lastRequest
 inzoi = {
     cli = {execute = function(command)
+        local alias, row = command:match("^data%.table_get alias=(%w+) row=([%w_]+)$")
+        if alias then
+            dataReads = dataReads + 1
+            local response = kitRows[row]
+            return response ~= nil, "", response
+        end
         assert(command == "uimod.cfg_load mod_id=SceneZOIPregnancy_77FD0233 section=pregnancy_settings key=autonomy_mode")
         cliReads = cliReads + 1
         return raw ~= nil, "", raw
@@ -31,6 +41,7 @@ settings = Settings.new({send = function(id, kind, payload)
 end})
 
 assert(settings:mode(now) == "off")
+assert(not settings:kitSupported(now))
 settings:tick(first, now)
 assert(settings:mode(now) == "off" and cliReads == 1)
 settings:tick(first, now)
@@ -72,5 +83,31 @@ assert(settings:mode(now) == "off")
 now, raw = 30, nil
 settings:tick(other, now)
 assert(settings:mode(now) == "off", "A missing preference after remount stays off")
+
+local function row(id, supplement)
+    return '{"_row_name":"' .. id .. '"' .. (supplement or "") .. "}"
+end
+kitRows[bag] = row(bag)
+kitRows[buff] = row(buff)
+kitRows.MedicalKit01 = row("MedicalKit01", ',"interactionBagList":["' .. bag .. '"]')
+kitRows.MedicalKit02 = row("MedicalKit02", ',"interactionBagList":["Object_MedicalKit01"]')
+Relay = dofile("workspace/lua/B1/SceneZOIPregnancy/SettingsRelay.lua")
+now = 31
+settings:tick(other, now)
+assert(not settings:kitSupported(now), "A kit selector left unpatched cannot activate the exposure delay")
+kitRows.MedicalKit02 = row("MedicalKit02", ',"interactionBagList":["' .. bag .. '"]')
+Relay = dofile("workspace/lua/B1/SceneZOIPregnancy/SettingsRelay.lua")
+now, raw = 32, "full"
+settings:tick(other, now)
+assert(settings:kitSupported(now) and settings:mode(now) == "full")
+assert(not settings:kitSupported(now + 3), "Capability is valid only while the matching relay is fresh")
+assert(dataReads >= 8)
+
+storedOnRelay = false
+now = 33
+settings:tick(other, now)
+settings:receive(lastRequest .. "|npc_only", other, now)
+assert(settings:mode(now) == "npc_only" and not settings:kitSupported(now),
+    "An older relay maintains the preference but does not claim kit capability")
 
 print("Pregnancy autonomy preference tests passed")

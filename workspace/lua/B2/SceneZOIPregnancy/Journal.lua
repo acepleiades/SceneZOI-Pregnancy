@@ -9,7 +9,12 @@ local MAX_RECORDS = 128
 local MAX_INDEX = 2147483647
 local PENDING = "pending_cleanup"
 local CLAIMED = "handoff_claimed"
+local EXPOSURE = "exposure_open"
+local WINDOW_TICKS = 720 * 600000000
+Journal.WINDOW_TICKS = WINDOW_TICKS
 local reclaimableStatuses = {
+    clock_rewound = true,
+    clock_unavailable = true,
     cleanup_rejected = true,
     eligibility_rejected = true,
     invalid_draw = true,
@@ -31,6 +36,10 @@ local rowFields = {
     event_index = true,
     status = true,
     draw = true,
+    exposed_at = true,
+    native_origin = true,
+    automated = true,
+    treated = true,
 }
 
 local function validToken(value)
@@ -51,9 +60,26 @@ end
 
 local function validDraw(status, value)
     if value == nil then
-        return status ~= PENDING and status ~= CLAIMED and status ~= "roll_missed"
+        return status ~= PENDING and status ~= CLAIMED and status ~= EXPOSURE and status ~= "roll_missed"
     end
     return type(value) == "number" and value >= 0 and value < 1
+end
+
+local function exposureTick(value)
+    if type(value) ~= "string" or #value > 19 or (value ~= "0" and not value:match("^[1-9]%d*$")) then return end
+    local tick = math.tointeger(tonumber(value))
+    if tick and tick >= 0 and tick <= math.maxinteger - WINDOW_TICKS then return tick end
+end
+
+local function validExposure(row)
+    if row.exposed_at == nil then
+        return row.status ~= EXPOSURE and row.native_origin == nil and row.automated == nil and row.treated == nil
+    end
+    if not exposureTick(row.exposed_at) or not validDraw(EXPOSURE, row.draw)
+        or (row.treated ~= nil and type(row.treated) ~= "boolean") then return false end
+    if row.native_origin == "player" then return row.automated == nil end
+    return row.native_origin == "autonomy"
+        and (row.automated == "actor" or row.automated == "target" or row.automated == "both")
 end
 
 local function keyFor(attempt)
@@ -120,7 +146,7 @@ local function readSnapshot(snapshot)
         end
         local key = keyFor(row)
         if not key or byKey[key] or not validIndex(row.event_index) or not validStatus(row.status)
-            or not validDraw(row.status, row.draw) then
+            or not validDraw(row.status, row.draw) or not validExposure(row) then
             return nil
         end
         for field in pairs(row) do
@@ -197,7 +223,7 @@ function Journal:record(attempt, status, draw)
         return false, self.blocked
     end
     local key = keyFor(attempt)
-    if not key or not validIndex(attempt.event_index) or not validStatus(status) or status == CLAIMED
+    if not key or not validIndex(attempt.event_index) or not validStatus(status) or status == CLAIMED or status == EXPOSURE
         or not validDraw(status, draw) then
         return false, "invalid"
     end
@@ -215,6 +241,7 @@ function Journal:record(attempt, status, draw)
 
     local row = copyRow(attempt)
     row.status, row.draw = status, draw
+    row.exposed_at, row.native_origin, row.automated, row.treated = nil, nil, nil, nil
     self.records[#self.records + 1] = row
     self.byKey[key] = row
     if status == PENDING then
@@ -243,10 +270,78 @@ function Journal:resolve(attempt, status)
         return false, "invalid"
     end
 
+    if status == EXPOSURE then
+        -- A finish becomes eligible for treatment or delayed settlement only
+        -- after its current scene has completed normal cleanup.
+        local timed = {
+            status = EXPOSURE,
+            exposed_at = attempt.exposed_at,
+            native_origin = attempt.native_origin,
+            automated = attempt.automated,
+            draw = row.draw,
+        }
+        if row.status ~= PENDING or not validExposure(timed) then return false, "invalid" end
+        row.exposed_at, row.native_origin, row.automated = timed.exposed_at, timed.native_origin, timed.automated
+    end
     row.status = status
     if status ~= CLAIMED then
         self.live[key] = nil
     end
+    return true
+end
+
+function Journal:exposures()
+    if self.blocked then return nil, self.blocked end
+    local exposures = {}
+    for _, row in ipairs(self.records) do
+        if row.status == EXPOSURE then exposures[#exposures + 1] = copyRow(row) end
+    end
+    return exposures
+end
+
+function Journal:treatExposures(targetId, now)
+    if self.blocked then return nil, self.blocked end
+    if not validZoi(targetId) or type(now) ~= "number" or not math.tointeger(now) or now < 0 then
+        return nil, "invalid"
+    end
+    local count = 0
+    for _, row in ipairs(self.records) do
+        if row.status == EXPOSURE and row.target_id == targetId and not row.treated and not self.live[keyFor(row)] then
+            local exposed = exposureTick(row.exposed_at)
+            if exposed <= now and now < exposed + WINDOW_TICKS then
+                row.treated = true
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+
+local function openExposure(journal, attempt)
+    if journal.blocked then return nil, journal.blocked end
+    local key = keyFor(attempt)
+    local row = key and journal.byKey[key]
+    if not row or row.status ~= EXPOSURE or journal.live[key] then return nil, "not_pending" end
+    if row.event_index ~= attempt.event_index or row.exposed_at ~= attempt.exposed_at
+        or row.native_origin ~= attempt.native_origin or row.automated ~= attempt.automated
+        or row.treated ~= attempt.treated or row.draw ~= attempt.draw then return nil, "invalid" end
+    return row, key
+end
+
+function Journal:grantExposure(attempt, now)
+    local row, key = openExposure(self, attempt)
+    if not row then return false, key end
+    if type(now) ~= "number" or not math.tointeger(now) or now < exposureTick(row.exposed_at) + WINDOW_TICKS then
+        return false, "not_due"
+    end
+    self.live[key] = true
+    return true
+end
+
+function Journal:closeExposure(attempt)
+    local row, key = openExposure(self, attempt)
+    if not row then return false, key end
+    row.status = "eligibility_rejected"
     return true
 end
 

@@ -4,6 +4,7 @@ local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local AttemptQueue = {}
 
 local CHANCE_PER_FINISH = 0.10
+local TREATED_CHANCE = 0.25 * CHANCE_PER_FINISH
 
 local function nonempty(value)
     return type(value) == "string" and value ~= ""
@@ -31,12 +32,16 @@ end
 function AttemptQueue.new(options)
     local inspect, roll, begin, report = options.inspect, options.roll, options.begin, options.report
     local authorizeHandoff = options.authorizeHandoff
+    local authorizeTreatment = options.authorizeTreatment
     local onJournalChanged = options.onJournalChanged
+    local nowTicks, mayOpenWindow, journalReady = options.nowTicks, options.mayOpenWindow, options.journalReady
+    local receiverState = options.receiverState
     local journal = options.journal or Journal.new()
     if not options.journal then journal:reset() end
     local hosts = {}
     local activeHost
     local lifecycle = {}
+    local exposureClaims = {}
     local queue = {}
 
     local function encounter(host, session)
@@ -67,6 +72,8 @@ function AttemptQueue.new(options)
             draw = attempt.draw,
             eligibility = eligibility,
             handoff = handoff,
+            exposed_at = attempt.exposed_at,
+            treated = attempt.treated,
         })
     end
 
@@ -92,11 +99,19 @@ function AttemptQueue.new(options)
     end
 
     local function resolve(attempt, status, eligibility, handoff)
+        if exposureClaims[attempt.target_id] == attempt then exposureClaims[attempt.target_id] = nil end
         if not changeStatus(attempt, status) then status = "journal_unavailable" end
         emit("attempt_resolved", attempt, status, eligibility, handoff)
     end
 
     local function beginHandoff(attempt)
+        if attempt.exposed_at then
+            local ticks = nowTicks()
+            if not ticks or ticks < tonumber(attempt.exposed_at) + Journal.WINDOW_TICKS then
+                resolve(attempt, "clock_rewound")
+                return
+            end
+        end
         local activeLifecycle = lifecycle
         local handoff = nativeResult(begin, attempt, "start_unconfirmed")
         if lifecycle == activeLifecycle then resolve(attempt, handoff.status, nil, handoff) end
@@ -206,7 +221,15 @@ function AttemptQueue.new(options)
             return
         end
         attempt.draw = draw
-        if draw >= CHANCE_PER_FINISH then
+        if mayOpenWindow and mayOpenWindow() then
+            local ticks = nowTicks()
+            if type(ticks) ~= "number" or not math.tointeger(ticks) or ticks < 0
+                or ticks > math.maxinteger - Journal.WINDOW_TICKS then
+                remember(attempt, "clock_unavailable")
+                return
+            end
+            attempt.exposed_at = tostring(math.tointeger(ticks))
+        elseif draw >= CHANCE_PER_FINISH then
             remember(attempt, "roll_missed")
             return
         end
@@ -235,14 +258,33 @@ function AttemptQueue.new(options)
             if lifecycle ~= activeLifecycle then return end
             if not clean or origin ~= attempt.origin or event.event_index <= attempt.event_index then
                 resolve(attempt, "cleanup_rejected")
-            elseif attempted[attempt.target_id] then
+            elseif not attempt.exposed_at and attempted[attempt.target_id] then
                 resolve(attempt, "superseded")
             else
-                attempted[attempt.target_id] = true
+                if not attempt.exposed_at then attempted[attempt.target_id] = true end
                 local eligibility = nativeResult(inspect, attempt, "native_unavailable")
                 if lifecycle ~= activeLifecycle then return end
                 if eligibility.status ~= "eligible" then
                     resolve(attempt, "eligibility_rejected", eligibility)
+                elseif attempt.exposed_at then
+                    local actorDecided, targetDecided
+                    for _, id in ipairs(attempt.automated or {}) do
+                        if id == attempt.actor_id then actorDecided = true end
+                        if id == attempt.target_id then targetDecided = true end
+                    end
+                    local exposure = {
+                        instance_id = attempt.instance_id, session_id = attempt.session_id,
+                        actor_id = attempt.actor_id, target_id = attempt.target_id,
+                        completion_index = attempt.completion_index, event_index = attempt.event_index,
+                        exposed_at = attempt.exposed_at, native_origin = attempt.native_origin,
+                        automated = actorDecided and (targetDecided and "both" or "actor")
+                            or (targetDecided and "target" or nil),
+                    }
+                    if changeStatus(exposure, "exposure_open") then
+                        emit("exposure_opened", attempt, "exposure_open")
+                    else
+                        resolve(attempt, "journal_unavailable")
+                    end
                 elseif not begin then
                     resolve(attempt, "would_start")
                 else
@@ -252,8 +294,93 @@ function AttemptQueue.new(options)
         end
     end
 
+    local function isOpen(row, ticks)
+        local exposed = tonumber(row.exposed_at)
+        return exposed <= ticks and ticks < exposed + Journal.WINDOW_TICKS
+    end
+
+    function queue:canTreat(target)
+        if not journalReady or not journalReady() or receiverState(target) ~= "available" then return false end
+        local ticks = nowTicks()
+        if not ticks then return false end
+        for _, row in ipairs(journal:exposures() or {}) do
+            if row.target_id == target and not row.treated and isOpen(row, ticks) then return true end
+        end
+        return false
+    end
+
+    function queue:treat(target)
+        if not journalReady or not journalReady() then return "journal_unavailable" end
+        local state = receiverState(target)
+        if state ~= "available" then return state end
+        local ticks = nowTicks()
+        if not ticks then return "clock_unavailable" end
+        local count = journal:treatExposures(target, ticks)
+        if not count or count == 0 then return "window_closed" end
+        notifyJournalChanged()
+        local function confirm(accepted)
+            report(accepted and "exposures_treated" or "treatment_unconfirmed",
+                {target_id=target, count=count, ticks=tostring(ticks)})
+        end
+        if not authorizeTreatment then
+            confirm(true)
+            return "treated"
+        end
+        local ok, status = pcall(authorizeTreatment, confirm)
+        if ok and status == "pending" then return "treatment_pending" end
+        confirm(ok and status == true)
+        return ok and status == true and "treated" or "treatment_unconfirmed"
+    end
+
+    function queue:tickExposures()
+        if not journalReady or not journalReady() then return end
+        local ticks = nowTicks()
+        if not ticks then return end
+        local states = {}
+        for _, row in ipairs(journal:exposures() or {}) do
+            local state = states[row.target_id]
+            if not state then
+                state = receiverState(row.target_id)
+                states[row.target_id] = state
+            end
+            if state == "already_pregnant" or state == "ineligible_receiver" then
+                if journal:closeExposure(row) then
+                    notifyJournalChanged()
+                    emit("attempt_resolved", row, "eligibility_rejected", {status=state})
+                end
+            elseif state == "available" and not exposureClaims[row.target_id]
+                and ticks >= tonumber(row.exposed_at) + Journal.WINDOW_TICKS then
+                local attempt = {}
+                for key, value in pairs(row) do attempt[key] = value end
+                if row.native_origin == "autonomy" then
+                    attempt.automated = {}
+                    if row.automated ~= "target" then attempt.automated[1] = row.actor_id end
+                    if row.automated ~= "actor" then attempt.automated[#attempt.automated + 1] = row.target_id end
+                end
+                local threshold = row.treated and TREATED_CHANCE or CHANCE_PER_FINISH
+                if row.draw >= threshold then
+                    if journal:grantExposure(row, ticks) then resolve(attempt, "roll_missed") end
+                else
+                    local eligibility = nativeResult(inspect, attempt, "native_unavailable")
+                    if eligibility.status ~= "participant_unavailable" and journal:grantExposure(row, ticks) then
+                        if eligibility.status ~= "eligible" then
+                            resolve(attempt, "eligibility_rejected", eligibility)
+                        elseif not begin then
+                            resolve(attempt, "would_start")
+                        else
+                            exposureClaims[row.target_id] = attempt
+                            performHandoff(attempt)
+                            states[row.target_id] = receiverState(row.target_id)
+                        end
+                    end
+                end
+            end
+        end
+    end
+
     function queue:interruptForSave()
         lifecycle = {}
+        exposureClaims = {}
         local snapshot = journal:snapshot()
         if not snapshot then return end
 
@@ -275,6 +402,7 @@ function AttemptQueue.new(options)
 
     function queue:reset()
         hosts, lifecycle = {}, {}
+        exposureClaims = {}
         activeHost = nil
         journal:discardLiveAttempts()
     end

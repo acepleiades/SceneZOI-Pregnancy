@@ -1,0 +1,22 @@
+{
+  "Struct": "Interaction",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "Interaction",
+      "Value": {
+        "ID": "SceneZOIPregnancy_TakeEmergencyContraception",
+        "InteractionSlotUsage": "Single",
+        "EnableSlotTags": ["None"],
+        "ObjectSlotUsage": "None",
+        "bCheckCanMoveToSlot": true,
+        "ActionIdList": ["MoveRotate", "SceneZOIPregnancy_TakeEmergencyContraception"],
+        "PostureId": ["Stand"],
+        "BodyParts": ["RightHand"]
+      },
+      "Enabled": true
+    }
+  ]
+}

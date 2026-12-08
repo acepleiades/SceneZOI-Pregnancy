@@ -1,0 +1,32 @@
+{
+  "Struct": "Condition",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "Condition_Interaction_Talk",
+      "Value": {
+        "Id": "SceneZOIPregnancy_EmergencyContraceptionEligible",
+        "AndConditionsList": [
+          {
+            "Conditions": [
+              {
+                "BaseObject": "Self",
+                "Command": "Buff",
+                "CompareType": "Equal",
+                "UseHand": "Default",
+                "S1": "SceneZOIPregnancy_EmergencyContraceptionAvailable",
+                "S2": "None",
+                "F1": 0,
+                "F2": 0
+              }
+            ]
+          }
+        ],
+        "OrConditionsList": []
+      },
+      "Enabled": true
+    }
+  ]
+}

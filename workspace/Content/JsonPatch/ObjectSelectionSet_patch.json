@@ -1,0 +1,19 @@
+{
+  "Struct": "ObjectSelectionSet",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "ObjectSelectionSet[Id=MedicalKit01].SelectionSets[StateGroupId=Normal].InteractionBagList",
+      "Value": ["SceneZOIPregnancy_TakeEmergencyContraception"],
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "ObjectSelectionSet[Id=MedicalKit02].SelectionSets[StateGroupId=Normal].InteractionBagList",
+      "Value": ["SceneZOIPregnancy_TakeEmergencyContraception"],
+      "Enabled": true
+    }
+  ]
+}

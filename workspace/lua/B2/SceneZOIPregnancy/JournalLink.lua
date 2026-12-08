@@ -113,6 +113,10 @@ function JournalLink.new(options)
         localRevision = localRevision + 1
     end
 
+    function link:ready()
+        return source == "restored" and generation ~= nil and not verifyBeforeWrite
+    end
+
     function link:authorize(complete, now)
         if source ~= "restored" or verifyBeforeWrite or localRevision <= acknowledged then return false end
         waiting[#waiting + 1] = {

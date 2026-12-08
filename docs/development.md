@@ -442,3 +442,48 @@ writer once, and read back the same expected genetic parent and hidden
 `PregnancyTest` state, ready for the stock test.
 Saving and reloading the Full run preserved that state, genetic parent
 and settled journal record without another handoff.
+
+## First Aid Kit prototype
+
+The countertop `MedicalKit01` and wall-mounted `MedicalKit02` each append
+the same adult player action to their native selection set. The action
+plays a stock animation with its medicine scripts omitted. The stock
+inspection and illness actions keep their usual conditions. Retail
+reports the actor, bag and target on interaction events. The Lua binding
+resolves the queue identity and the player play reason from the native
+interaction before accepting its completion.
+
+After a reviewed finish and clean cleanup, the save journal opens an
+exposure with one draw and its original simulation tick. The window ends
+720 in-game minutes after the finish, regardless of pause, fast-forward,
+or day length. A finished dose marks prior untreated exposures still
+inside their windows and reduces their passing threshold from 10% to
+2.5%. A draw that would already miss still offers the kit action and
+retains the same deadline. At the deadline, a passing draw follows the
+existing claim and native eligibility checks. An existing native
+pregnancy closes the pending exposure as ineligible.
+
+A save preserves the journal's acknowledged snapshot. The Lua log records
+`exposures_treated` once the save view acknowledges the dose. A save that
+interrupts that acknowledgement may restore the earlier untreated
+snapshot. The native handoff checks the window again immediately before
+its write in case the simulation clock changed while the claim was pending.
+
+In retail build `20261208.17895.W-364526`, both kits in the development
+household completed their native action on a disposable copy. The test
+used the reviewed Standing Rear Sex finish and a fixed draw of 0.05.
+Either kit kept the receiver unpregnant at expiry. The untreated control
+started the hidden native test state with the expected genetic parent.
+The countertop dose was exercised with the household's 24-hour day
+setting and the wall dose with the 48-minute day setting. The encounter
+tests used fast-forward and advanced the simulation clock past the
+deadline to observe the outcomes directly.
+On the final Lua build, the acknowledged countertop dose was saved while
+the window was still open. Reload restored the treated flag, original
+draw, and exact deadline. The restored draw settled without a pregnancy.
+
+At the 96-minute setting, the QA fixture started an independent native
+pregnancy while an exposure was open. Both kits hid and rejected the
+action. The exposure closed as already pregnant and the native stage and
+genetic parent stayed the same. The QA restored the user's day-length
+setting after the tests.

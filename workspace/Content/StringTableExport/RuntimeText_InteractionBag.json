@@ -1,0 +1,15 @@
+{
+  "TableId": "ST_InteractionBag_77FD0233",
+  "Entries": {
+    "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraception": "Take Emergency Contraception",
+    "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraceptionHint": "Take within 12 in-game hours of the encounter."
+  },
+  "Texts": {
+    "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraception": {
+      "en": "Take Emergency Contraception"
+    },
+    "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraceptionHint": {
+      "en": "Take within 12 in-game hours of the encounter."
+    }
+  }
+}

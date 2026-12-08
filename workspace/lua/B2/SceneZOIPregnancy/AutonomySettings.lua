@@ -11,18 +11,26 @@ function AutonomySettings.new(options)
     local send = options.send or function(id, kind, content)
         return inzoi.message.send_to_client(id, kind, content)
     end
-    local carrier, sender, expected, requestedAt, selected, readAt
+    local carrier, sender, expected, requestedAt, selected, kitReady, readAt
     local sequence, nextRead = 0, 0
     local settings = {}
 
     function settings:reset()
-        carrier, sender, expected, requestedAt, selected, readAt = nil, nil, nil, nil, nil, nil
+        carrier, sender, expected, requestedAt, selected, kitReady, readAt = nil, nil, nil, nil, nil, nil, nil
         nextRead = 0
     end
 
+    local function fresh(now)
+        return readAt ~= nil and now >= readAt and now - readAt < FRESH_SECONDS
+    end
+
     function settings:mode(now)
-        if readAt and now >= readAt and now - readAt < FRESH_SECONDS then return selected end
+        if fresh(now) then return selected end
         return "off"
+    end
+
+    function settings:kitSupported(now)
+        return fresh(now) and kitReady == true
     end
 
     function settings:tick(id, now)
@@ -38,17 +46,20 @@ function AutonomySettings.new(options)
         expected, requestedAt, nextRead = sender .. "." .. sequence, now, now + READ_INTERVAL
         local ok, sent = pcall(send, id, REQUEST, expected)
         if not ok or sent == false then
-            expected, selected, readAt = nil, nil, nil
+            expected, selected, kitReady, readAt = nil, nil, nil, nil
         end
     end
 
     function settings:receive(content, id, now)
         if not expected or not id or id.Value ~= carrier or type(content) ~= "string" or #content > 112 then return end
-        local token, mode = content:match("^([^|]+)|([^|]*)$")
+        local token, mode, kit = content:match("^([^|]+)|([^|]*)|([01])$")
+        -- Older presentation relays supply the autonomy preference only.
+        if not token then token, mode = content:match("^([^|]+)|([^|]*)$") end
         if token ~= expected then return end
         expected = nil
         if now < requestedAt or now - requestedAt >= FRESH_SECONDS then return end
         selected = (mode == "npc_only" or mode == "full") and mode or "off"
+        kitReady = kit == "1"
         readAt = requestedAt
     end
 

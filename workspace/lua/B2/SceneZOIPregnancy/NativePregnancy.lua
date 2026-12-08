@@ -181,6 +181,29 @@ function NativePregnancy.inspect(actorId, targetId, origin, attempt, beforeClean
     return result
 end
 
+function NativePregnancy.receiverState(targetId)
+    local ok, state = pcall(function()
+        local number = numericId(targetId)
+        if not number then return "ineligible_receiver" end
+        local manager = inzoi.getB2Manager("FB2EntityManager")
+        local receiver = manager and manager:FindCharacter(entityId(number))
+        if not receiver then return "participant_unavailable" end
+        local components = inzoi.EB2ComponentType
+        local bio = receiver:GetComponent(components.Bio)
+        local dead = receiver:IsDeath()
+        local female = inzoi.EB1GenderType.Female
+        if not bio or type(dead) ~= "boolean" or female == nil then return "native_unavailable" end
+        if dead or not isAdult(bio) or bio:GetGenderType() ~= female then
+            return "ineligible_receiver"
+        end
+        local pregnancy, stage = bio:IsPregnant(false), bio:GetCurrentPregnancyState()
+        if type(pregnancy) ~= "boolean" or type(stage) ~= "string" then return "native_unavailable" end
+        if pregnancy or (stage ~= "None" and stage ~= "") then return "already_pregnant" end
+        return "available"
+    end)
+    return ok and state or "native_unavailable"
+end
+
 local function prepareArguments(native)
     local command = inzoi.FB1Execute()
     command.BaseObject = inzoi.EB1BaseObject.Self

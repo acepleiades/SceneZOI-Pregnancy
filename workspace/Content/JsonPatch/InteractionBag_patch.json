@@ -1,0 +1,56 @@
+{
+  "Struct": "InteractionBag",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "InteractionBag",
+      "Value": {
+        "Id": "SceneZOIPregnancy_TakeEmergencyContraception",
+        "AddOnAnimId": "Default",
+        "PostureGroupId": "StandGroup",
+        "AgingConditionFlags": 480,
+        "AutonomyAgingConditionFlags": 0,
+        "bAlwaysExposeToSLM": false,
+        "bGhostAvailable": false,
+        "bUniqueInQueue": true,
+        "RepeatCount": 1,
+        "EnqueueConditionIds": ["SceneZOIPregnancy_EmergencyContraceptionEnqueue"],
+        "InteractionVisibleConditionIds": ["SceneZOIPregnancy_EmergencyContraceptionEligible"],
+        "InteractionEnableConditionIds": ["SceneZOIPregnancy_EmergencyContraceptionEligible"],
+        "InteractionSequence": [
+          {
+            "Id": "None",
+            "Probability": 1,
+            "bSequencial": false,
+            "EnableConditionId": "None",
+            "MainInteractionId": "None",
+            "InteractionInfos": [
+              {
+                "InteractionId": "SceneZOIPregnancy_TakeEmergencyContraception",
+                "Label": "B",
+                "SuccessNextLabel": "None",
+                "FailNextLabel": "None",
+                "bIsOptional": false
+              }
+            ],
+            "CoopId": "None",
+            "bIsTalk": false,
+            "NextInteractionBagId": "None"
+          }
+        ],
+        "DisplayInfo": {
+          "DisplayCategoryTextId": "",
+          "DisplayTextId": "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraception",
+          "OverrideQueueTextId": "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraception",
+          "bHideUI": false
+        },
+        "ActionHintText": "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraceptionHint",
+        "StartScriptIds": [],
+        "FinishScriptIds": []
+      },
+      "Enabled": true
+    }
+  ]
+}

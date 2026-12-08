@@ -9,6 +9,9 @@
     const journalId = /^[A-Za-z0-9_.-]{1,64}$/;
     const participantId = /^[1-9][0-9]{0,19}$/;
     const attemptStatus = /^[a-z][a-z0-9_]{0,63}$/;
+    const maxExposureTick = '9223371604854775807';
+    const recordFields = new Set(['instance_id', 'session_id', 'actor_id', 'target_id', 'completion_index',
+        'event_index', 'status', 'draw', 'exposed_at', 'native_origin', 'automated', 'treated']);
 
     function validIdentifier(value) {
         return typeof value === 'string' && identifier.test(value);
@@ -22,17 +25,29 @@
         return Number.isInteger(value) && value > 0 && value <= 2147483647;
     }
 
+    function validExposure(row) {
+        const {status, draw, exposed_at, native_origin, automated, treated} = row;
+        if (exposed_at === undefined) {
+            return status !== 'exposure_open' && native_origin === undefined && automated === undefined && treated === undefined;
+        }
+        if (typeof exposed_at !== 'string' || !/^(?:0|[1-9][0-9]{0,18})$/.test(exposed_at) ||
+            (exposed_at.length === maxExposureTick.length && exposed_at > maxExposureTick) ||
+            draw === undefined || (treated !== undefined && typeof treated !== 'boolean')) return false;
+        if (native_origin === 'player') return automated === undefined;
+        return native_origin === 'autonomy' && (automated === 'actor' || automated === 'target' || automated === 'both');
+    }
+
     function validRecord(row, seen) {
         if (!row || typeof row !== 'object' || Array.isArray(row)) return false;
         const {instance_id, session_id, actor_id, target_id, completion_index, event_index, status, draw} = row;
         const hasDraw = Object.prototype.hasOwnProperty.call(row, 'draw');
-        if (Object.keys(row).length !== (hasDraw ? 8 : 7) ||
+        if (Object.keys(row).some(field => !recordFields.has(field)) ||
             typeof instance_id !== 'string' || !journalId.test(instance_id) ||
             typeof session_id !== 'string' || !journalId.test(session_id) ||
             typeof actor_id !== 'string' || !participantId.test(actor_id) ||
             typeof target_id !== 'string' || !participantId.test(target_id) || actor_id === target_id ||
             !validIndex(completion_index) || !validIndex(event_index) ||
-            typeof status !== 'string' || !attemptStatus.test(status)) return false;
+            typeof status !== 'string' || !attemptStatus.test(status) || !validExposure(row)) return false;
 
         if (hasDraw && (typeof draw !== 'number' || !(draw >= 0 && draw < 1))) return false;
         if (!hasDraw && (status === 'pending_cleanup' || status === 'handoff_claimed' || status === 'roll_missed')) {

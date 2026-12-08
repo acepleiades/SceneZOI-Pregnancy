@@ -43,6 +43,35 @@
         "IntervalScriptIdList": []
       },
       "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "Buff",
+      "Value": {
+        "Id": "SceneZOIPregnancy_EmergencyContraceptionAvailable",
+        "BuffBasicInfo": {
+          "IsEssential": false,
+          "Duration": 720,
+          "ExpireTime": {
+            "AfterDay": -1,
+            "TargetHour": -1,
+            "TargetMinute": -1
+          },
+          "TickInterval": 0,
+          "ScriptInterval": 0,
+          "EmotionId": "None",
+          "EmotionValue": 0
+        },
+        "BuffDisplayInfo": {
+          "HiddenFromUI": true
+        },
+        "AddScriptIdList": [],
+        "CancelScriptIdList": [],
+        "FinishScriptIdList": [],
+        "TickScriptIdList": [],
+        "IntervalScriptIdList": []
+      },
+      "Enabled": true
     }
   ]
 }

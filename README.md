@@ -265,6 +265,8 @@ conflicting decisions in multi-Zoi scenes.
    The staged protection path uses native Autonomy and rechecks the
    game's Allow Pregnancy option for both Zois and effective autonomy for
    anyone who made an autonomous decision.
+   Builds with the First Aid Kit action open the treatment window after
+   clean scene exit and settle the attempt when its deadline arrives.
 
 The retail prototype used native `Prepare` to stage the genetic partner
 and the stock `PregnancyTest_Success` buff to start the hidden test stage.
@@ -314,33 +316,20 @@ switch. Keep pregnancy duration and testing on the game's own schedule.
 [Default day length](https://playinzoi.com/en/news/9309) ·
 [B2 simulation clock](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/systems/fb2timemanager/)
 
-**Emergency contraception is a follow-up feature.** Prototype **Take
-Emergency Contraception** on the vanilla First Aid Kit. KRAFTON documents
-the kit as an interactable Build Mode object. Its usual medicine actions are
-disease-gated, so add a distinct adult self-use option for a recent eligible
-exposure. Exported retail data points to `MedicalKit01` and `MedicalKit02`,
-the countertop and wall kits. Prototype appending a namespaced interaction
-to each normal `ObjectSelectionSet`, following HZoi Gameplay's append
-pattern. Use the B2 `interaction.finished` callback to confirm the queued
-action and recheck the Zoi, kit, and deadline before settling it. Verify
-ordinary medicine and compatible kit add-ons still work. A
-native self-interaction or inventory item is a fallback if adding an option
-to the existing kit is incompatible. Display a practical in-game deadline
-to the Zoi who can act, without revealing whether the encounter would have
-led to pregnancy. Test the window against sleep, speed changes, and access
-to a kit in ordinary play. [Vanilla First Aid Kit](https://playinzoi.com/en/news/11172) ·
-[Selection-set schema](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b1/structs/fb1objectselectionsettablerow/) ·
-[Existing append example](https://github.com/acepleiades/HZoi-Gameplay/blob/main/prototype/queen-bed/HZoiGameplay_4BD2AC16/Content/JsonPatch/ObjectSelectionSet_patch.json)
+**Take Emergency Contraception** appears on the countertop and wall-mounted
+First Aid Kits for a controlled adult Zoi with an eligible exposure. Finish the
+action within **12 in-game hours** of the encounter. The kit's stock actions
+remain available under their usual conditions. The action is available
+regardless of the hidden draw. A completed dose applies once to all of that
+Zoi's untreated exposures still inside their windows. A later exposure has
+its own deadline and draw.
 
-This feature requires a **pending pre-pregnancy exposure** before native
-handoff. Resolve one recorded exposure or its draw through the configured
-prevention rule during that window. Taking the pill consumes the action once
-and affects only eligible prior exposures. A later encounter is separate.
-Its availability must be independent of the hidden draw. Never cancel or
-modify an existing native pregnancy, including one started by vanilla or
-another mod. Prototype the delayed handoff before committing to this
-feature. The initial version can hand off immediately after successful
-cleanup. Abortion is outside the scope of this mod.
+At the deadline, the prototype compares the original draw with **10%**
+untreated or **2.5%** after a dose. These are gameplay values. If inZOI has
+already started a pregnancy, including its hidden test stage, the exposure
+closes and the native pregnancy continues. The game runs the usual discovery
+and pregnancy stages after a successful conception.
+[Vanilla First Aid Kit](https://playinzoi.com/en/news/11172) ·
 [Emergency contraception and established pregnancy](https://www.who.int/news-room/fact-sheets/detail/emergency-contraception)
 
 ## First protection conversation prototype

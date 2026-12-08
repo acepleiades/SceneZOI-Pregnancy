@@ -154,3 +154,68 @@ assert(restored:snapshot().records[5].instance_id == "host.current")
 failure("full", restored:find(nextAttempt(131)))
 failure("full", restored:record(nextAttempt(131), "roll_missed", 0.9))
 assert(restored:find(nextAttempt(7)).draw == 0.01, "Current-host receipts remain even at capacity")
+
+assert(journal:reset())
+local ticks = 638400000000000000
+local window = Journal.WINDOW_TICKS
+local function exposure(index, tick, target, mode, automated)
+    local row = attempt(index)
+    row.target_id = target
+    row.exposed_at = tostring(tick)
+    row.native_origin, row.automated = mode, automated
+    assert(journal:record(row, "pending_cleanup", 0.05))
+    assert(journal:find(row).exposed_at == nil, "Only a clean exit publishes a timed exposure")
+    assert(journal:resolve(row, "exposure_open"))
+    return row
+end
+
+local first = exposure(1, ticks, "202", "autonomy", "target")
+local second = exposure(2, ticks + 1, "202", "player")
+local later = exposure(3, ticks + 6, "202", "player")
+local unrelated = exposure(4, ticks, "303", "player")
+local interrupted = attempt(5)
+assert(journal:record(interrupted, "pending_cleanup", 0.01))
+failure("invalid", journal:resolve(interrupted, "exposure_open"))
+failure("invalid", journal:record(attempt(6), "exposure_open", 0.01))
+assert(#journal:exposures() == 4)
+
+assert(journal:treatExposures("202", ticks - 1) == 0)
+assert(journal:treatExposures("202", ticks + 1) == 2)
+assert(journal:treatExposures("202", ticks + 1) == 0)
+assert(not journal:find(later).treated and not journal:find(unrelated).treated)
+assert(journal:find(first).draw == 0.05 and journal:find(second).draw == 0.05)
+assert(journal:treatExposures("303", ticks + window) == 0, "Expiry takes priority over treatment at the same tick")
+assert(journal:treatExposures("303", ticks + window - 1) == 1)
+
+assert(restored:restore(Json.decode(Json.encode(journal:snapshot()))))
+local open = restored:exposures()
+assert(#open == 4 and open[1].treated == true and open[1].native_origin == "autonomy"
+    and open[1].automated == "target" and open[1].exposed_at == tostring(ticks))
+failure("not_pending", restored:resolve(open[1], "handoff_claimed"))
+failure("not_due", restored:grantExposure(open[1], ticks + window - 1))
+local stale = restored:find(first)
+stale.treated = nil
+failure("invalid", restored:grantExposure(stale, ticks + window))
+assert(restored:grantExposure(open[1], ticks + window))
+failure("not_pending", restored:grantExposure(open[1], ticks + window))
+assert(restored:resolve(open[1], "handoff_claimed"))
+assert(restored:closeExposure(open[3]))
+assert(restored:find(later).status == "eligibility_rejected")
+failure("not_pending", restored:grantExposure(open[3], ticks + window + 50))
+assert(journal:restore(restored:snapshot()))
+assert(#journal:exposures() == 2)
+local claimed = journal:find(first)
+assert(claimed.status == "handoff_claimed" and claimed.treated == true and claimed.draw == 0.05)
+failure("not_pending", journal:grantExposure(claimed, ticks + window + 50))
+failure("not_pending", journal:resolve(claimed, "started"))
+failure("not_pending", journal:resolve(interrupted, "exposure_open"))
+
+for _, invalidTick in ipairs({ticks, "01", "-1", "9e8", "", "9223371604854775808"}) do
+    local snapshotWithOverflow = restored:snapshot()
+    snapshotWithOverflow.records[2].exposed_at = invalidTick
+    failure("corrupt", journal:restore(snapshotWithOverflow))
+end
+local max = restored:snapshot()
+max.records[2].exposed_at = "9223371604854775807"
+assert(journal:restore(max))
+assert(journal:grantExposure(journal:find(second), math.maxinteger))

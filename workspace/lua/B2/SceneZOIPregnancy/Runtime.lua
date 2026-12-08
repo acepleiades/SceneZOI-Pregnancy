@@ -13,6 +13,7 @@ local Aftermath = require("SceneZOIPregnancy.Aftermath")
 local NativeConsequences = require("SceneZOIPregnancy.NativeConsequences")
 local AutonomySettings = require("SceneZOIPregnancy.AutonomySettings")
 local StagedProtection = require("SceneZOIPregnancy.StagedProtection")
+local EmergencyKit = require("SceneZOIPregnancy.EmergencyKit")
 
 local Runtime = {}
 
@@ -29,12 +30,23 @@ end
 function Runtime.new(options)
     options = options or {}
     local report = options.report or log
-    local link
+    local link, kit
+    local kitPresent = false
+    local nextExposureCheck = 0
+    local settings, manual = AutonomySettings.new(), {}
     local attempts = AttemptQueue.new({
         inspect = Native.inspect,
         roll = options.roll or math.random,
         begin = options.begin,
+        nowTicks = function()
+            local ticks = inzoi.FB2TimeManager.StaticGetCurrentTicks()
+            if type(ticks) == "number" then return math.tointeger(ticks) end
+        end,
+        mayOpenWindow = function() return kitPresent end,
+        journalReady = function() return link:ready() end,
+        receiverState = Native.receiverState,
         authorizeHandoff = function(_, _, complete) return link:authorize(complete, os.time()) end,
+        authorizeTreatment = function(complete) return link:authorize(complete, os.time()) end,
         journal = Journal.new(),
         onJournalChanged = function() link:changed() end,
         report = report,
@@ -46,8 +58,13 @@ function Runtime.new(options)
         interruptForSave = function() attempts:interruptForSave() end,
         report = report,
     })
+    kit = EmergencyKit.new({
+        supported = function() return settings:kitSupported(os.time()) end,
+        available = function(actor) return attempts:canTreat(actor) end,
+        completed = function(actor) return attempts:treat(actor) end,
+        report = report,
+    })
     local connection
-    local settings, manual = AutonomySettings.new(), {}
     local addonId = options.addonId or "scenezoi.pregnancy"
     local function controlled()
         local id = inzoi.FB2ControllerSystem.GetPossessEntityId()
@@ -118,11 +135,19 @@ function Runtime.new(options)
             aftermath:reset()
             staged:reset()
             settings:reset()
+            kit:reset()
+            nextExposureCheck = 0
             manual = {}
         end,
         function(id, now)
             link:tick(id, now)
             settings:tick(id, now)
+            if now >= nextExposureCheck then
+                nextExposureCheck = now + 1
+                attempts:tickExposures()
+            end
+            kit:tick()
+            if not kitPresent and kit:supported() then kitPresent = true end
             panel:tick(now)
             aftermath:tick()
             staged:tick(now)
@@ -144,7 +169,11 @@ function Runtime.new(options)
             end
         end,
         on_end = function(self)
-            if connection.on_end(self) then link:close() end
+            if connection.on_end(self) then
+                kit:close()
+                kitPresent = false
+                link:close()
+            end
         end,
         on_savegame = function()
             attempts:interruptForSave()

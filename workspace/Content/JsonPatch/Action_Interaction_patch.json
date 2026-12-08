@@ -1,0 +1,31 @@
+{
+  "Struct": "Action",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "Action_Interaction",
+      "Value": {
+        "id": "SceneZOIPregnancy_TakeEmergencyContraception",
+        "actions": [
+          {
+            "conditionId": "None",
+            "duration": 0,
+            "isWaitFinishAction": true,
+            "baseObject": "Self",
+            "command": "PlayAnim",
+            "s1": "Object_WallMedicalKit_Drink",
+            "s2": "None",
+            "startScriptIdList": [],
+            "finishScriptIdList": [],
+            "cancelScriptIdList": [],
+            "notifyScriptIds": []
+          }
+        ],
+        "actionTags": ["HideMouthWearables"]
+      },
+      "Enabled": true
+    }
+  ]
+}
