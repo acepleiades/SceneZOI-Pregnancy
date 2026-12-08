@@ -59,4 +59,74 @@ for _, call in ipairs(calls) do
     assert(call.operation ~= "set_participant_policy", "the panel must leave control with the barrier owner")
 end
 
+for _, commit in ipairs({"ours", "barrier", "navigated", "rejected"}) do
+    local mutation, respond, committed, label
+    local widgets = {}
+    local ui = Panel.new({
+        addonId = "scenezoi.pregnancy",
+        canDelegate = function() return true end,
+        controlled = function() return TARGET end,
+        adults = function() return true end,
+        profile = function()
+            return {available = true, traits = {Romantic = true}, closeness = 2, own_high = true}
+        end,
+        report = function(kind, data)
+            if kind == "protection_change" and data.status == "committed" then committed = data end
+        end,
+        request = function(operation, args, callback)
+            if operation == "set_participant_policy" then
+                assert(not mutation, "the same agreement must not be sent twice")
+                mutation, respond = args, callback
+                return "set_participant_policy.9"
+            end
+            if operation == "clear_panel_action" then widgets[args.action_id] = nil end
+            if operation == "set_panel_action" then widgets[args.action_id], label = args.enabled, args.label end
+            if callback then callback({ok = true}) end
+            return operation .. ".1"
+        end,
+    })
+    local policy = snapshot.participant_policies["barrier_protection.external"]
+    local live = {on = true, auto = true, policy_revision = 1}
+    policy.delegates, policy.participants[ACTOR] = {"scenezoi.pregnancy"}, live
+    snapshot.revision, snapshot.phase, snapshot.name = 1, "playing", "node_entered"
+    ui:onEvent(snapshot, HOST)
+    assert(widgets["protection.conversation"])
+    snapshot.name = "panel_action_clicked"
+    snapshot.panel_action.action_id = "protection.conversation"
+    ui:onEvent(snapshot, HOST)
+    assert(widgets["protection.conversation"] == nil and widgets["protection.confirm"] and not mutation)
+    ui:onEvent(snapshot, HOST)
+    assert(not mutation, "a queued second Ask click cannot confirm removal")
+
+    snapshot.panel_action.action_id = "protection.confirm"
+    ui:onEvent(snapshot, HOST)
+    ui:onEvent(snapshot, HOST)
+    assert(mutation.mode == "off" and mutation.policy_id == "barrier_protection.external"
+        and mutation.participant_id == ACTOR and mutation.expected_revision == 1
+        and mutation.expected_policy_revision == 1 and mutation.expected_on and mutation.expected_auto)
+    assert(widgets["protection.confirm"] == false and label == "Removing protection…")
+    respond({ok = commit ~= "rejected", result = {accepted = true, phase = "pending"},
+        code = "participant_policy_conflict", request_id = "set_participant_policy.9"})
+    assert(not committed, "an accepted request is not a committed change")
+    if commit == "rejected" then
+        assert(label == "They agreed. Use the barrier toggle if you choose.")
+    else
+        snapshot.name, snapshot.revision, snapshot.phase = "appearance_changing", 2, "preparing"
+        if commit == "navigated" then snapshot.name = "node_leaving" end
+        ui:onEvent(snapshot, HOST)
+        live.on, live.auto, live.policy_revision = false, false, 2
+        live.change = {addon_id = "scenezoi.pregnancy", request_id = "set_participant_policy.9"}
+        if commit == "barrier" then live.change = nil end
+        snapshot.name, snapshot.phase = "appearance_changed", "playing"
+        ui:onEvent(snapshot, HOST)
+        if commit == "ours" then
+            assert(committed and committed.decision_origin == "player" and committed.encounter_origin == "manual_picker")
+            assert(committed.wearer_id == ACTOR and committed.decision_maker_id == TARGET)
+            assert(label == "Protection removed" and widgets["protection.confirm"] == false)
+        else
+            assert(not committed and widgets["protection.confirm"] == nil)
+        end
+    end
+end
+
 print("Pregnancy conversation panel tests passed")

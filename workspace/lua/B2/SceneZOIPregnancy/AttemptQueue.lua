@@ -165,6 +165,7 @@ function AttemptQueue.new(options)
             target_id = decision.target_id,
             completion_index = decision.completion_index,
             event_index = event.event_index,
+            origin = SceneTrust.origin(event),
         }
         local existing, errorCode = journal:find(attempt)
         if existing then return end
@@ -172,7 +173,7 @@ function AttemptQueue.new(options)
             emit("attempt_evaluated", attempt, "journal_unavailable")
             return
         end
-        if SceneTrust.origin(event) ~= "manual_picker" then
+        if not SceneTrust.playerOrigin(attempt.origin) then
             remember(attempt, "origin_unverified")
             return
         end
@@ -205,7 +206,8 @@ function AttemptQueue.new(options)
         sessions[event.session_id] = false
 
         local facts = event.result_facts
-        local clean = event.phase == "ended" and SceneTrust.origin(event) == "manual_picker" and type(facts) == "table"
+        local origin = SceneTrust.origin(event)
+        local clean = event.phase == "ended" and SceneTrust.playerOrigin(origin) and type(facts) == "table"
             and facts.cleanup_complete == true and facts.stop_reason == "ok"
             and facts.cleanup_code == "ok" and type(facts.stop_origin) == "table"
             and facts.stop_origin.source == "framework" and positiveIndex(event.event_index)
@@ -213,7 +215,7 @@ function AttemptQueue.new(options)
         local attempted = {}
         for _, attempt in ipairs(session.pending) do
             if lifecycle ~= activeLifecycle then return end
-            if not clean or event.event_index <= attempt.event_index then
+            if not clean or origin ~= attempt.origin or event.event_index <= attempt.event_index then
                 resolve(attempt, "cleanup_rejected")
             elseif attempted[attempt.target_id] then
                 resolve(attempt, "superseded")

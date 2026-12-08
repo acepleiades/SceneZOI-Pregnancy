@@ -8,6 +8,7 @@ local JournalLink = require("SceneZOIPregnancy.JournalLink")
 local Native = require("SceneZOIPregnancy.NativePregnancy")
 local ConversationPanel = require("SceneZOIPregnancy.ConversationPanel")
 local Profiles = require("SceneZOIPregnancy.ConversationProfiles")
+local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 
 local Runtime = {}
 
@@ -46,7 +47,10 @@ function Runtime.new(options)
     end)
 
     local connection
+    local addonId = options.addonId or "scenezoi.pregnancy"
     local panel = ConversationPanel.new({
+        addonId = addonId,
+        canDelegate = function() return connection.supports("participant_policy_delegation") == 1 end,
         profile = Profiles.read,
         adults = Profiles.adults,
         controlled = function()
@@ -56,7 +60,7 @@ function Runtime.new(options)
         report = report,
         request = function(...) return connection.request(...) end,
     })
-    connection = Connection.new(options.addonId or "scenezoi.pregnancy", EVENTS, report,
+    connection = Connection.new(addonId, EVENTS, report,
         function(event, instance)
             if event.name == "session_ended" then
                 attempts:finish(event, instance)
@@ -67,7 +71,7 @@ function Runtime.new(options)
                 report("encounter_observed", {
                     event = event.name, session_id = event.session_id, node_id = event.node_id,
                     addon_id = event.addon_id, request_id = event.request_id, start_origin = event.start_origin,
-                    scene_identity = event.scene_identity,
+                    scene_identity = event.scene_identity, encounter_origin = SceneTrust.origin(event),
                 })
             end
             panel:onEvent(event, instance)

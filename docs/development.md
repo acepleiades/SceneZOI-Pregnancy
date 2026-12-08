@@ -99,9 +99,9 @@ An eligible, reviewed finish with committed protection OFF gets one draw.
 The current development threshold is 10% per eligible finish. A winning
 attempt waits for a later `session_ended` from the same SceneZOI host and
 session. It requires successful framework cleanup and rechecks native
-eligibility before handing off. Saving, aborted cleanup, addon-launched
-sessions, and replayed completions cannot start a pregnancy through this
-path. The included add-on runs in dry-run mode and logs `would_start`
+eligibility before handing off. Saving, aborted cleanup,
+unverified launch sources, and replayed completions block the handoff.
+The included add-on runs in dry-run mode and logs `would_start`
 without calling the native writer.
 
 In retail, a temporary test add-on used the same queue and native checks
@@ -233,25 +233,55 @@ Queuing HZoi Gameplay's native Romance invitation for the same pair
 recorded acceptance and arrival at the venue. Its actual session had
 owner `hzoi.gameplay`, source `addon`, operation
 `start_autonomous_scene`, and the host's planned and background flags.
-The producer shares this operation for player and NPC invitations.
-Pregnancy requires a separate producer signal of the original choice
-before enabling conception on that route. Current focus and playback
-Auto are independent of the recorded origin.
+The producer shares this operation for player and NPC invitations. HZoi
+Gameplay now attaches the original inviter and invitation source to that
+request. Pregnancy checks the annotation against the host-owned session
+metadata before classifying the launch as `hzoi_player` or `hzoi_npc`.
+Unknown versions, missing evidence, and mismatched initiators keep the
+generic `addon` classification. Current focus and playback Auto are
+independent of the recorded origin.
+
+The dry-run queue can evaluate a reviewed finish from a verified player
+invitation when the session reaches ordinary framework cleanup. NPC
+invitation starts remain observation-only for conception while the
+native autonomous pregnancy context is being verified.
+
+In retail, a native Romance invitation completed the acceptance and
+venue arrival path. Pregnancy logged `hzoi_player` at SceneZOI session
+start and kept that origin as the plan changed stages. The protection
+question appeared in the coital stage. That particular HZoi scene's
+finish is outside the reviewed conception set. The NPC launch annotation
+and the comparison against the host were exercised in Lua fixtures.
 
 ## First protection conversation
 
-The panel appears beside a ready, foreground manual scene when the
-two adult participants have one directed coital action and committed
-protection is ON. Either participant can ask when controlled. The
+The panel appears beside a ready, foreground manual or verified
+HZoi Gameplay scene when the two adult participants have one directed
+coital action and committed protection is ON. Either participant can ask when controlled. The
 partner's own native traits, relationship, mood and excitement shape
 the response. A hesitation opens a later approach only after a change
 in intensity and a gap of four seconds of active playback. The model
 allows up to three approaches and closes on refusal or agreement.
 
 In retail, each member of the same pair asked while controlled and the
-other answered from their own profile. The panel displayed the reply and
-kept the barrier ON until the existing Barrier Protection toggle was
-used. This first slice uses the panel for dialogue and leaves the policy
-change with the player. Automatic agreement handoff, speech,
-relationship consequences and staged NPC conversations remain follow-up
-work. Conception continues to run in dry-run mode.
+other answered from their own profile. An agreement leaves protection ON
+and offers a separate **Remove protection** confirmation when the
+installed Barrier Protection declaration delegates that action. With older
+dependencies the agreement points the player to the existing Barrier
+Protection switch.
+
+Confirmation checks the current scene, wearer, possession and committed
+policy revision. The panel reports success only after SceneZOI publishes
+the exact request as a committed change. Navigating away, switching control,
+or changing Barrier Protection directly clears the earlier confirmation.
+The log records the player decision and encounter origin separately.
+Automatic protection decisions, native speech and relationship fallout
+remain follow-up work. Conception continues to run in dry-run mode.
+
+In the same retail build, an agreement on Standing Rear Sex kept
+protection ON. Confirmation switched the wearer's committed state OFF,
+and the native finish reached `would_start` after normal Exit. In a
+second session, turning AUTO off between agreement and confirmation
+retired the old button ticket. Replaying that ticket left protection ON.
+The test left the receiver unpregnant and the original save checksum
+matched its starting value.

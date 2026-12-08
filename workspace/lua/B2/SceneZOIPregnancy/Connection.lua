@@ -17,7 +17,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
     end
 
     local function fail(state, code)
-        state.verifiedHost, state.subscribedHost = nil, nil
+        state.verifiedHost, state.subscribedHost, state.features = nil, nil, nil
         state.exchanges = {}
         state.nextCheck = os.time() + RETRY_INTERVAL
         onReset()
@@ -50,7 +50,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
                 fail(state, "unsupported_scenezoi_api")
                 return
             end
-            state.verifiedHost = reply.instance_id
+            state.verifiedHost, state.features = reply.instance_id, features
             state.nextCheck = os.time() + CHECK_INTERVAL
         elseif type(result) == "table" and result.subscribed == true and result.scope == "all"
             and reply.instance_id == state.verifiedHost then
@@ -79,7 +79,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
                 if state == run and host == state.subscribedHost then onEvent(event, host) end
             end,
             instance_changed = function()
-                state.verifiedHost, state.subscribedHost = nil, nil
+                state.verifiedHost, state.subscribedHost, state.features = nil, nil, nil
                 state.exchanges = {}
                 state.nextCheck = os.time()
                 onReset()
@@ -99,10 +99,14 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
         local state = run
         if not state or not state.subscribedHost then return false end
         state.serial = state.serial + 1
-        local id = operation .. "." .. state.serial
+        local id = state.client.client_id .. "." .. state.serial
         state.exchanges[id] = callback
         state.client:request(state.owner, id, operation, arguments)
-        return true
+        return id
+    end
+
+    function M.supports(feature)
+        return run and run.features and run.features[feature]
     end
 
     function M.on_tick(self, component)

@@ -18,13 +18,27 @@ end
 function SceneTrust.origin(event)
     local origin = event.start_origin
     if type(origin) ~= "table" then return "unknown" end
+    local hasInitiator = type(origin.initiator_id) == "string" and origin.initiator_id:match("^[1-9]%d*$")
     if origin.source == "manual_picker" and origin.operation == "start" and origin.background == false
-        and origin.planned == false and event.addon_id == nil
-        and type(origin.initiator_id) == "string" and origin.initiator_id:match("^[1-9]%d*$") then
+        and origin.planned == false and event.addon_id == nil and hasInitiator then
         return "manual_picker"
     end
-    if origin.source == "addon" and type(event.addon_id) == "string" then return "addon" end
+    if origin.source == "addon" and type(event.addon_id) == "string" then
+        if event.addon_id == "hzoi.gameplay" and origin.operation == "start_autonomous_scene"
+            and origin.background == true and origin.planned == true and hasInitiator then
+            local context = type(event.addon_context) == "table" and event.addon_context["hzoi.gameplay"]
+            if type(context) == "table" and context.version == 1 and context.initiator_id == origin.initiator_id then
+                if context.invitation_origin == "player" then return "hzoi_player" end
+                if context.invitation_origin == "npc" then return "hzoi_npc" end
+            end
+        end
+        return "addon"
+    end
     return "unknown"
+end
+
+function SceneTrust.playerOrigin(origin)
+    return origin == "manual_picker" or origin == "hzoi_player"
 end
 
 return SceneTrust

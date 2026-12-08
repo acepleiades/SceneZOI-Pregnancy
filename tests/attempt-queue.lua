@@ -81,6 +81,46 @@ local function reported(calls, kind, status)
     return record.result
 end
 
+local function planned(event, origin)
+    event.addon_id = "hzoi.gameplay"
+    event.start_origin = {source = "addon", operation = "start_autonomous_scene", background = true,
+        planned = true, initiator_id = ACTOR}
+    event.addon_context = {["hzoi.gameplay"] = {version = 1, invitation_origin = origin, initiator_id = ACTOR}}
+    return event
+end
+
+do
+    local queue, calls = fixture(false)
+    local decision, start = candidate()
+    queue:observe(decision, planned(start, "player"))
+    reported(calls, "attempt_evaluated", "pending_cleanup")
+    queue:finish(planned(finishEvent(), "player"), HOST)
+    reported(calls, "attempt_resolved", "would_start")
+end
+
+for _, invalidate in ipairs({
+    function(event) planned(event, "npc") end,
+    function(event) planned(event, "player").addon_id = "other.addon" end,
+    function(event) planned(event, "player").addon_context["hzoi.gameplay"].initiator_id = TARGET end,
+    function(event) planned(event, "player").addon_context = nil end,
+}) do
+    local queue, calls = fixture(true)
+    local decision, event = candidate()
+    invalidate(event)
+    queue:observe(decision, event)
+    reported(calls, "attempt_evaluated", "origin_unverified")
+    assert(calls.inspections == 0 and calls.rolls == 0)
+end
+
+do
+    local queue, calls = fixture(true)
+    local decision, event = candidate()
+    queue:observe(decision, planned(event, "player"))
+    queue:finish(finishEvent(), HOST)
+    reported(calls, "attempt_resolved", "cleanup_rejected")
+    assert(#calls.starts == 0)
+end
+
 do
     local queue, calls = fixture(false)
     queue:observe(candidate())

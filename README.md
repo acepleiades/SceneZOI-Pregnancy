@@ -50,7 +50,9 @@ ever a roll.
   content pack with a verified conception-capable finish. HZoi supplies the
   first supported scene. The current development build also needs
   SceneZOI's `scene_identity` and `session_start_origin` API features.
-  Barrier Protection 1.0.0 requires HZoi for its attachment assets.
+  The confirmation button also uses `participant_policy_delegation` and
+  a Barrier Protection build that delegates its protection policy to
+  Pregnancy. Barrier Protection 1.0.0 requires HZoi for its attachment assets.
   [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.8.5) ·
   [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.0.0)
 - **Optional.** HZoi Gameplay is an example of a launcher that fits intimate
@@ -332,15 +334,15 @@ cleanup. Abortion is outside the scope of this mod.
 
 ## First protection conversation prototype
 
-Either adult in a foreground SceneZOI picker encounter can ask once the
-directed coital loop is ready and the wearer has protection on. The panel
+Either adult in a foreground picker or verified HZoi Gameplay encounter can
+ask once the directed coital loop is ready and the wearer has protection on. The panel
 answers using the partner's own native traits, directed relationship,
 mood, and current excitement. A later beat can reopen a hesitation within
-the three-approach limit. A firm refusal ends the exchange. In this
-prototype the player uses the existing Barrier Protection toggle after
-agreement. A change of scene or a manual change to protection cancels any
-pending approval. Applying an accepted decision through the policy owner
-is the next integration.
+the three-approach limit. A firm refusal ends the exchange. An agreement
+offers a separate confirmation that applies the decision through Barrier
+Protection's policy. A change of scene, possession, or protection cancels
+any pending approval. With older dependencies, the player can use the
+ordinary Barrier Protection toggle after an agreement.
 
 ## Build and verify in this order
 
