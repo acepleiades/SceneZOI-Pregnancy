@@ -16,145 +16,192 @@ sequence is abstracted behind a heart. SceneZOI and a pack like HZoi let the
 player see and influence the encounter itself. This mod makes that additional
 detail matter. Two Zois might agree to try for a child, stop to discuss
 protection, go ahead despite uncertainty, or learn later that an encounter
-changed their plans. The choices should be interesting for players directing
-a household and for players who prefer to watch its relationships develop.
+changed their plans. The choice can be reasoned, impulsive, or made for different reasons on
+each side. The player may direct it, witness it, or learn about it later.
 [Native romance and conception study](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/inzoi-romance.md#having-children) ·
 [SceneZOI pregnancy Q&A](https://github.com/acepleiades/SceneZOI/blob/main/docs/gameplay-mod-ideas.md#how-would-you-create-a-pregnancy-mod-for-scenezoi)
 
 ## What one encounter could feel like
 
-Two uncommitted lovers have strong Romance and share a home. One is ready to
-try for a child. The other is fond of their partner and wants to wait. If
-someone asks about removing protection, the other Zoi may decline. Keeping
-it on can be a reassuring ending. Switching to an activity without conception
-risk or ending the encounter are also valid outcomes. A Zoi can feel relieved,
-disappointed, or closer to their partner after that choice, even when there
-is no conception attempt.
+Two uncommitted lovers have a strong Romance score and live together. At the
+last lead-in to a staged encounter, one asks whether they can go without
+protection. She is thinking about having a child. He hears a chance to be
+closer and says yes. They start the coital scene without a barrier. To the
+player it looks like one shared decision, with two different reasons.
+Later he asks what she meant. By then she may be less sure herself.
 
-In a different encounter, neither Zoi is actively trying, but they agree to
-continue without a barrier. One takes the risk lightly and the other later
-second-guesses it. An unexpected pregnancy is possible, including one the
-receiving Zoi did not want. The result can prompt a private conversation,
-time to think, or a request for support. The mod keeps that decision open.
-It does not assign a relationship reward just because conception happened.
+A Rulebreaker with a less familiar partner leaves protection on at first.
+Late in the encounter, the Rulebreaker gets carried away and asks to remove
+it. The partner has been enjoying the moment and gives a hesitant yes.
+They can still end the encounter without a pregnancy. Either Zoi can wake up
+feeling that they took a risk they did not mean to take. If a pregnancy
+follows, discovering it and deciding whom to tell are separate moments.
+
+Another pair makes the same choice and feels closer afterward. A third pair
+ends the scene after a refusal. Their reaction can be awkward, resentful,
+relieved, or affectionate. A memorable encounter can end before there is
+ever a roll.
 
 ## How it fits into inZOI
 
-- **Required.** [SceneZOI 1.8.5 or newer](https://github.com/acepleiades/SceneZOI/releases/tag/v1.8.5),
-  [SceneZOI Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.0.0),
-  and a content pack with a verified conception-capable finish. HZoi supplies
-  the first supported scene. Barrier Protection 1.0.0 also requires HZoi for
-  its attachment assets, even if another pack supplies the current animation.
-- **Optional.** [HZoi Gameplay](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/encounter-design.md)
-  supplies native invitations, venue selection, and encounters that fit the
-  Zois' day. Pregnancy also observes manual SceneZOI sessions and sessions
-  started by other compatible add-ons. An invitation to have sex leaves the
-  decision about protection and trying for a child open.
-- **Vanilla remains available.** The first version leaves Suggest Having a
-  Baby, adoption, and medical conception in the game's hands. A later **Try
-  for a Baby Together** interaction could reuse HZoi Gameplay's invitation
-  and venue flow after both agree. It would start one SceneZOI encounter and
-  settle through one conception path.
+- **Required.** SceneZOI 1.8.5 or newer, SceneZOI Barrier Protection, and a
+  content pack with a verified conception-capable finish. HZoi supplies the
+  first supported scene. Barrier Protection 1.0.0 also requires HZoi for
+  its attachment assets.
+  [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.8.5) ·
+  [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.0.0)
+- **Optional.** HZoi Gameplay is an example of a launcher that fits intimate
+  encounters into the ordinary lives of the Zois. Its stages give this mod
+  better places to pick up a conversation. Manual SceneZOI sessions and other
+  compatible launchers can use the same protection decisions in coital
+  scenes. SceneZOI Pregnancy adds its choices to the encounter already
+  under way. Vanilla Suggest Having a Baby, adoption, and medical
+  conception keep their native interactions.
+  [HZoi Gameplay encounter design](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/encounter-design.md)
+- **Relationships inform the desire.** A Zoi can want a child with a partner
+  outside marriage, and a committed partner can be unsure. The native
+  interaction study gives context for willingness to bring up children.
+  Read each Zoi's own Romance or Family score as one influence. An
+  otherwise eligible unplanned conception can happen at a low score.
+  [Native romance and conception study](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/inzoi-romance.md#having-children)
 
-The native study found that unmarried pairs can use the ordinary paired
-route at **Romance 50** without a named lover or engagement. At 60, the
-documented row drops its refusal branch and weights success and an accepted
-attempt without conception 70/30. The spouse rows use **Family 10** to enter
-and **30** for the corresponding 70/30 branches. An NPC-only spouse row has
-different prerequisites. These are interaction routing weights. In this mod,
-Romance and Family help shape whether a Zoi will bring up having a child and
-how they react to their partner. An otherwise eligible unplanned conception
-can happen at a lower score. Marriage is unnecessary.
-[Native relationship rows](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/inzoi-romance.md#having-children)
+### Autonomy and who decides
 
-The base game exposes **Allow Pregnancy** at individual, household, and
-global autonomy scopes. The effective setting is the proposed gate for
-autonomous attempts. The ModKit also documents a restriction in the native
-`CanPregnancy` *interaction context* for autonomous attempts involving the
-currently played household. The reported save, where an uncommitted lover
-had two pregnancies with roommates following autonomous invitations, is a
-specific case to reproduce. Check the acting household, effective option,
-invitation branch, and whether the attempt was player-directed at handoff.
-Until that distinction is verified, enable player-directed outcomes first
-and leave offscreen conception from this add-on opt-in. Honor an effective
-disabled setting for either participant in autonomous play. A player-directed
-qualifying encounter can still carry risk with autonomy turned off.
-Use verified start provenance for that distinction. Switching control to a
-Zoi mid-session does not change how the encounter started. If a launcher
-cannot identify an autonomous start reliably, defer that path until it can.
-[Autonomy options](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b1/structs/fb1autonomyoption/) ·
+With **Autonomous Protection Decisions** on, eligible NPCs can initiate or
+answer requests during a scene. The mod reads the effective native
+autonomy option for the acting Zoi. If either participant has native
+**Allow Pregnancy** disabled, an autonomous decision cannot authorize
+removal for conception-capable activity. A verified player choice can still
+carry risk. Track who authorized the change separately from who launched the
+encounter. HZoi Gameplay's stage automation tells us how the playback is
+directed. The launcher still needs to identify a player start or NPC start.
+
+The setting has three modes. **Off** leaves requests to the player. An
+NPC can still respond when the player asks. **NPC Only** lets unpossessed Zois decide for themselves and gives the
+player the answer for a controlled Zoi. **Full**, which the player must
+enable, can also let the currently controlled Zoi ask and answer on their
+own. A manual choice takes precedence over a pending autonomous one. Keep
+the Barrier Protection switch for directly controlling the wearer. Either
+partner can ask. Let two autonomous Zois complete the exchange without a
+panel prompt.
+
+The native `CanPregnancy` condition documents an additional restriction for
+autonomous interactions involving the played household. Reproduce the
+reported uncommitted-roommate pregnancies and check the native interaction
+path and effective option before enabling autonomous handoffs. Keep
+unverified starts in observer mode for conception. Switching control
+mid-scene does not change how the encounter began.
 [Effective autonomy resolver](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/systems/fb2autonomyoptionmanager/) ·
 [Native pregnancy condition](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-condition/cond-canpregnancy/)
 
-## Protection choices and personality
+## Why a Zoi might ask
 
-Use the existing Barrier Protection switch for direct player control. When
-the player turns OFF the barrier on the Zoi they control, treat it as that
-wearer taking the initiative. When the player toggles a different wearer's
-button, treat it as directing that wearer. The receiving Zoi's preference
-still matters. A change caused by Auto as the session moves between activities
-is a change of scene context. A scene that begins unprotected can invite a
-reaction of its own, even if nobody touched the switch.
+Calculate **each Zoi's motive** from existing traits, characteristics,
+ambitions, mood, their view of the relationship, and how the encounter is
+going. A single request may carry several motives. A reply may be driven by
+something else entirely. Use the leading motive in a speech bubble or
+later thought if it fits what the Zoi is willing to say aloud.
 
-For negotiated and autonomous play, let either of the two Zois involved in
-the directed action **ask to use a barrier**, **ask to remove it**, or
-**object to continuing without it**. Give requests one response at a natural
-break or shortly after a coital scene starts. Skip routine exchanges when the
-current protection suits both. Use **Keep it on**, **Continue without it**,
-or **Stop** when a decision needs a player. Offer a different activity only
-if the current session has an appropriate route. If the partner declines an
-unprotected encounter, the choices are to restore protection, change the
-activity, or stop. NPCs never remove a barrier on behalf of a controlled Zoi
-or overturn a manual setting through a silent roll. Limit prompts per pair
-and session. A later attempt needs a changed situation, such as a new
-encounter or an explicit request by the player.
+- **Want a child now.** A Zoi explicitly trying with this partner is more
+  likely to ask. An active, verified Parenting ambition step and strong
+  directed closeness can make the idea feel timely even when the player
+  has set no explicit intention. Low familiarity makes this less common.
+- **Want the experience without it.** An Adventurer or a Zoi with the
+  Flirt characteristic can value the sensation, especially late in an
+  encounter. Either partner can have this reason.
+- **Want the thrill.** A Rulebreaker can be drawn to a choice precisely
+  because it feels risky. A rising level of excitement can make this
+  overtake an earlier preference to be careful.
+- **Want to feel close or wanted.** A Charmer or a Zoi with the Needy
+  characteristic can read the change as a sign of closeness. Their
+  partner might read it very differently.
+- **Get swept up.** A Zoi can act on a rising impulse in the final stage.
+  When they feel differently afterward, the earlier choice remains real.
 
-Use **existing traits, characteristics, ambitions, and current context** as
-soft weights. Read both directions of Romance or Family where relevant, plus
-current emotion, privacy, and fatigue. Let the player express **Avoiding**,
-**Open to it**, or **Trying** with this partner when that distinction matters.
-An unexpressed preference stays uncertain. For example, a Rulebreaker might
-be more willing to ask when the mood and relationship are favorable. The
-same Zoi might keep protection on with a new partner. A Perfectionist with
-an Avoiding preference might want to talk immediately, while a Recluse could
-prefer to talk about it in private later. Verify any specific family-related
-ambition in the game data before using it as a signal. The stock **Family
-Happiness** label is a starting point. Read the active ambition item and
-step before deciding whether it speaks to this situation. Traits and ambitions
-can affect proposals, reactions, and timing. They leave reproductive odds
-alone and never substitute for another Zoi's answer. We add no traits or
-ambitions. [Native traits](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2traitcomponent/) ·
+An individual can be **Avoiding**, **Open to it**, or **Trying** with a
+partner. Those are standing intentions. An Avoiding Zoi can agree in a
+charged moment and regret taking the chance. An explicit refusal in this
+encounter stays in effect until that Zoi clearly reopens the decision.
+High Romance or a pregnancy-related goal does not stand in for an answer.
+Traits shape the decision and the reaction. The probability for a given
+eligible finish is configured separately.
+[Native traits and characteristics](https://playinzoi.com/en/guide/cheats) ·
 [Native ambitions](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2ambitioncomponent/) ·
-[Active ambition query](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/cli/ambition/ambition-get/) ·
-[HZoi Gameplay personality reactions](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/encounter-design.md#outcome-moodlets-and-personality)
+[Exact scores and examples](docs/gameplay-and-algorithms.md#native-personality-inputs-and-decision-rules)
 
-**What needs a new integration.** Barrier Protection owns its policy.
-SceneZOI's `set_participant_policy` accepts writes from the declared owner.
-Pregnancy can read confirmed `on` and `auto` values now. Those snapshots
-alone cannot reliably identify who requested a manual change or why. Start
-with reactions to the observable state and neutral wording about its cause.
-For negotiation, propose a narrow interface in which Pregnancy asks the
-Barrier Protection owner to apply an agreed change. Tie the request to the
-session, revision, wearer, participants, and a unique request ID. The owner
-checks manual precedence and rejects stale requests. Continue on a confirmed
-state change. A pending mesh swap or optimistic button repaint is still
-pending. Cancel a request on Exit, navigation, loss of its participants, or
-timeout. Bound controls do not emit the ordinary `panel_action_clicked`
-callback, so source attribution needs to be supplied by the owner or host.
-The first playable version can react to intentional changes where we can
-identify them. Enforcing a partner's boundary needs a decision that can
-take effect before the next qualifying finish.
+## When the conversation happens
 
-Start autonomous negotiation in a ready scene. A guaranteed agreement before
-the first coital scene needs a pre-entry hook or a cooperation point in the
-launcher and Barrier Protection. Once playback is ready, SceneZOI's existing
-`completion_hold` is a candidate for a brief pending decision or swap. Release
-it after confirmation, rejection, timeout, or departure, and cap its duration
-so a missed reply cannot stall an encounter. A deliberate decision to stop can
-use the existing `interrupt` capability and `request_stop`. SceneZOI does the
-normal cleanup. Start with a compact Scene Mode prompt or a pre-encounter
-native conversation. Running a full vanilla conversation during a montage
-needs its own test.
+- **Beginning of the coital scene.** Ask during its first ready loop, or
+  reveal a choice both made during the last lead-in stage. A short
+  exchange can show that both said yes for different reasons. A staged
+  encounter may start unprotected when the decision and actual policy
+  have already been confirmed. A generic Auto change supplies the scene
+  state independently and carries no invented agreement.
+  If the scene happened away from the player, leave the conversation
+  there. The player can learn about a pregnancy through inZOI when
+  they later control the Zoi, as in the five-roommate save.
+- **A change in the moment.** An actual change of stage or an increase in
+  excitement can make a late request feel different from the opening.
+  Allow up to three approaches total, with a new approach only after
+  hesitation or deferral and a genuine change of stage or intensity.
+  Each approach can make a different appeal. A firm no ends the
+  persuasion. A Zoi can withdraw a yes. Offer restore protection, a
+  suitable change of activity, or stop as the situation warrants.
+- **Afterward.** Use one short exchange during playback. Let the deeper
+  conversation happen later, when the Zoi can be excited by what happened,
+  worried, disappointed they were turned down, angry at themself, or
+  surprised by how differently their partner understood it. Regret can
+  arrive after the encounter even if it never produced an eligible
+  finish. Discovery can change how a Zoi feels again.
+
+A planned schedule can advertise which stage is a lead-in or a late beat.
+Check actual scene actions when opening a decision. HZoi Gameplay runs four
+playback stages and can stay in the same scene or take a fallback route.
+Use `plan_stage_changed` to mark timing and a ready scene snapshot to
+confirm coitus. For manual sessions, use first ready entry and one later
+rise of the relevant `excitement` task if available. Scene progression
+chooses when to talk. A verified finish is still needed to record exposure.
+[HZoi Gameplay stage builder](https://github.com/acepleiades/HZoi-Gameplay/blob/main/prototype/queen-bed/HZoiGameplay_4BD2AC16/lua/B2/EncounterArguments.lua) ·
+[SceneZOI plans and events](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md)
+
+### Dramatic tone and consequences
+
+Aim for a tone about three quarters of the way toward messy emergent
+stories. Give impulsive agreements and motives that pull in different
+directions enough room to happen. Many encounters should still pass
+without a discussion. Among encounters with a consequential decision,
+complications should be common. The target is a tone for the stories
+players remember, with a separate probability for pregnancy. A joint yes
+can lead to regret on one side, relief on the other, and an outcome
+neither expected. A pregnancy can be wanted by one Zoi and unwanted by
+the other. The first playable version includes a few small Romance or
+Friendship changes. A respectful refusal can sting if the suggestion
+meant a lot to one Zoi and the reply leaves an awkward moment between
+them. An honest reassurance can bring them closer even if they keep
+protection on. Private disappointment and regret can differ between the
+two Zois. Use their own moodlets for those reactions and apply relationship
+changes to exchanges they both experienced.
+
+### What needs a new integration
+
+Barrier Protection owns its policy. SceneZOI's `set_participant_policy`
+accepts writes from the declared owner. Pregnancy can read committed
+`on` and `auto` today. Source attribution, applying an agreed change,
+and holding a planned choice across stage entry need a small owner
+interface. Send the session, revision, directed pair, wearer, expected state,
+and unique request ID. Validate both answers and ownership before applying,
+then confirm from the committed row. A pending mesh swap or optimistic
+button repaint has no authority over the simulated state.
+
+Enter a planned coital scene unprotected only after the launcher and owner
+can confirm the decision before entry. Once playback is ready in an
+ordinary encounter, test a brief `completion_hold` while a request is
+actually pending. Release it on confirmation, rejection, timeout, Exit,
+navigation, or loss of participants. Show a short localized speech bubble
+on each Zoi during the scene. Use an owned panel choice for the player
+and as a fallback if bubbles interfere. A stop can use `request_stop` and
+normal SceneZOI cleanup. Protect each wearer's shared policy against
+conflicting decisions in multi-Zoi scenes.
 [Participant policy API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md#participant-action-policies) ·
 [Bound controls and task holds](https://github.com/acepleiades/SceneZOI/blob/main/docs/addon-controls.md) ·
 [Barrier Protection integration](https://github.com/acepleiades/SceneZOI-Barrier-Protection/blob/v1.0.0/README.md#integration)
@@ -286,27 +333,29 @@ cleanup. Abortion is outside the scope of this mod.
    pregnancy, duplicate events, a save fork, and a cleanup or transport
    failure. Check native and add-on autonomy in the reported roommate case
    and in an inactive household.
-2. **Make the first playable loop.** Support the reviewed HZoi finish,
-   committed protection, and one roll. Add a small set of outcome-neutral
-   protection reactions and trait-sensitive discovery moodlets. Test manual
-   and HZoi Gameplay starts, protected and unprotected finishes, a skeleton
-   mismatch, a non-coital finish after coitus, and more than one potential
-   partner. Tune rates against what happens across several household days.
-3. **Add decisions the characters can initiate.** Prototype the negotiated
-   barrier bridge and test two NPCs, a player participant, incompatible
-   preferences, early Exit, manual overrides, and an autonomy toggle change
-   mid-session. Use one traceable signal per choice. Expand to phone and
-   memory surfaces only after the native presentation works.
+2. **Build the first playable loop.** Support the reviewed HZoi finish,
+   committed protection, and one roll. Add in-scene requests, a small set
+   of distinct motives, delayed regret, and bounded relationship changes.
+   Test a protected encounter that still matters, a hesitant yes that
+   leads to regret without a finish, an unwanted pregnancy, and a warmly
+   resolved refusal. Test skeleton mismatch and multi-Zoi decisions.
+3. **Prove autonomy and staged timing.** Prototype the barrier-owner bridge
+   and a confirmed decision in an HZoi Gameplay lead-in. Test a late
+   request, the three-approach limit, firm refusal, manual override in
+   Full mode, an offscreen start in the roommate household, a switch of
+   control, and a setting change mid-session. Expand to phone and memory
+   surfaces after the native presentation works.
 4. **Add the First Aid Kit option if it holds up in play.** Verify one dose
    per completed action, expired windows, concurrent exposure and queued
    actions, and native pregnancy occurring during the window. Test the
    window at the default day length, a longer day, and with fast-forward.
 
 In playtests, ask what players decided, how the other Zoi responded, and
-what they did afterward. Watch a planned attempt, an unplanned outcome,
-and a protected encounter that still mattered. If participants only
-remember rerolling, reading a popup, or racing the clock to clear a task,
-revise that part of the design.
+what they did afterward. Watch a shared plan with different motives, an
+offscreen surprise, and a protected encounter that still mattered. Review
+how often the interesting decisions are complicated and whether ordinary
+encounters can still pass quietly. If people mostly remember rerolling,
+repeated prompts, or a countdown, revise that part of the design.
 
 ## License
 
