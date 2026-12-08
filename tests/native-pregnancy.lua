@@ -35,7 +35,7 @@ local function character(id, sex, age)
         if world.outcome == "changed_before_error" then error("Applied before error") end
     end
 
-    local zoi = {bio = bio, buffs = buffs, permitsPregnancy = true, isDead = false}
+    local zoi = {bio = bio, buffs = buffs, permitsPregnancy = true, isDead = false, autonomy = true}
     function zoi:GetComponent(name) return name == "Bio" and self.bio or self.buffs end
     function zoi:IsDeath() return self.isDead end
     all[tonumber(id)] = zoi
@@ -47,9 +47,12 @@ function entityManager:FindCharacter(id) return all[id.Value] end
 
 local autonomyManager = {}
 function autonomyManager:ResolveToggleOption(zoi, option)
+    if option == "AutonomyEnable" then return zoi.autonomy end
     assert(option == "AllowPregnancy")
     return zoi.permitsPregnancy
 end
+function autonomyManager:IsFollowGlobalAutonomyEnabled() return world.followGlobal == true end
+function autonomyManager:GetGlobalOption() return {AutonomyEnable = {Value = world.globalAutonomy}} end
 
 inzoi = {
     getB2Manager = function(name)
@@ -71,7 +74,7 @@ inzoi = {
     EB2ComponentType = {Bio = "Bio", Buff = "Buff"},
     EB1ScriptReason = {Coop = "Coop"},
     EB1InteractionPlayReason = {User = USER, Autonomy = AUTONOMY},
-    EB1AutonomyOptionType = {AllowPregnancy = "AllowPregnancy"},
+    EB1AutonomyOptionType = {AllowPregnancy = "AllowPregnancy", AutonomyEnable = "AutonomyEnable"},
     EB1BaseObject = {Self = "Self"},
     EB1ConditionType = {CanPregnancy = "CanPregnancy"},
     EB1CompareType = {Equal = "Equal"},
@@ -134,19 +137,35 @@ end
 
 local source
 source, receiver = reset()
+local authority = {automated = {SOURCE, RECEIVER}}
 world.expectedReason, world.allowNative = AUTONOMY, false
-assert(expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy"), "native_disallowed").native_allowed == false)
+assert(expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy", authority), "native_disallowed").native_allowed == false)
 world.allowNative = true
 receiver.permitsPregnancy = false
-assert(expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy"), "autonomy_disabled").native_allowed)
+assert(expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy", authority), "autonomy_disabled").native_allowed)
 receiver.permitsPregnancy, source.permitsPregnancy = true, false
-expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy"), "autonomy_disabled")
+expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy", authority), "autonomy_disabled")
 source.permitsPregnancy = true
-assert(expect(NativePregnancy.inspect(SOURCE, RECEIVER, "autonomy"), "autonomy_unverified").native_allowed)
 expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy"), "autonomy_unverified")
+receiver.autonomy = false
+expect(NativePregnancy.inspect(SOURCE, RECEIVER, "autonomy", authority, true), "eligible")
+expect(NativePregnancy.inspect(SOURCE, RECEIVER, "autonomy", authority), "autonomy_disabled")
+expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy", authority), "autonomy_disabled")
+local playerReplied = {automated = {SOURCE}}
+expect(NativePregnancy.inspect(SOURCE, RECEIVER, "autonomy", playerReplied), "eligible")
+world.followGlobal, world.globalAutonomy = true, false
+expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy", playerReplied), "autonomy_disabled")
+world.followGlobal = false
 world.expectedReason, world.omitAutonomyManager = USER, true
 expect(NativePregnancy.inspect(SOURCE, RECEIVER, "player"), "eligible")
 assert(#effects == 0)
+
+reset()
+world.expectedReason = AUTONOMY
+local autonomousStart = expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy", authority), "started")
+assert(autonomousStart.father_id == SOURCE and autonomousStart.test_ready and not autonomousStart.visible)
+expect(NativePregnancy.begin(SOURCE, RECEIVER, "autonomy", authority), "already_pregnant")
+assert(table.concat(effects, ",") == "prepare,stock_test")
 
 _, receiver = reset()
 receiver.bio.capacity = false

@@ -124,11 +124,19 @@ function StagedProtection.new(options)
         }
     end
 
-    local function observeCommit(state, ctx, row)
+    local function committedChange(state, ctx, row)
         local change = state.change
-        if not change or not row or not row.scope or not row.change
-            or row.scope.action ~= ACTION or row.scope.other_id ~= change.context.target_id
+        if not change or not change.request_id or not row or not row.scope or not row.change
+            or row.scope.action ~= ACTION or row.scope.other_id ~= ctx.target_id
+            or change.context.actor_id ~= ctx.actor_id or change.context.target_id ~= ctx.target_id
+            or change.context.origin ~= ctx.origin or change.context.instance_id ~= ctx.instance_id
             or row.change.addon_id ~= options.addonId or row.change.request_id ~= change.request_id then return end
+        return change
+    end
+
+    local function observeCommit(state, ctx, row)
+        local change = committedChange(state, ctx, row)
+        if not change then return end
         if not change.received then
             change.received = true
             report("staged_protection_committed", change.context, change.result, change.request_id)
@@ -137,6 +145,23 @@ function StagedProtection.new(options)
             change.active = true
             report("staged_protection_active", ctx, change.result, change.request_id)
         end
+    end
+
+    function self:conceptionAuthority(snapshot, host, actor, target)
+        local state = sessions[snapshot.session_id]
+        if not state then return end
+        local ctx, row = context(snapshot, host, options.addonId)
+        if not ctx or ctx.lead_in or ctx.actor_id ~= actor or ctx.target_id ~= target
+            or row.on ~= false or row.auto ~= false then return end
+        local change = committedChange(state, ctx, row)
+        local result = change and change.result
+        if not result or result.status ~= "yes" or result.request_origin ~= "autonomy" then return end
+        local automated = {result.asker_id}
+        if result.answer_origin == "autonomy" then automated[2] = result.responder_id end
+        for _, id in ipairs(automated) do
+            if options.authority(id, ctx.before_lease[id]).autonomy_enabled ~= true then return end
+        end
+        return automated
     end
 
     local function refresh(snapshot, host, click)

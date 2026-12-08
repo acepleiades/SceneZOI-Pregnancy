@@ -95,14 +95,14 @@ the Barrier Protection switch for directly controlling the wearer. Either
 partner can ask. Let two autonomous Zois complete the exchange without a
 panel prompt.
 
-The native `CanPregnancy` condition documents an additional restriction for
-autonomous interactions involving the played household. Reproduce the
-reported uncommitted-roommate pregnancies and check the native interaction
-path and effective option before enabling autonomous handoffs. Keep
-unverified starts in observer mode for conception. Switching control
-mid-scene does not change how the encounter began.
+The mod asks inZOI's native `CanPregnancy` condition about the actual pair.
+The retail build accepted the staged handoff both with a controlled
+participant and with the pair in an inactive household. Starts without
+verified provenance stay in observer mode for conception. Switching
+control mid-scene does not change how the encounter began.
 [Effective autonomy resolver](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/systems/fb2autonomyoptionmanager/) ·
-[Native pregnancy condition](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-condition/cond-canpregnancy/)
+[Native pregnancy condition](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-condition/cond-canpregnancy/) ·
+[Retail handoff checks](docs/development.md#staged-autonomous-conception)
 
 ## Why a Zoi might ask
 
@@ -237,6 +237,9 @@ conflicting decisions in multi-Zoi scenes.
    moment. The earlier log-only in-game test observed one qualifying OFF
    completion and one protected ON completion and recorded the two different
    decisions without creating a pregnancy.
+   For a staged HZoi Gameplay decision, the OFF receipt must match a
+   confirmed agreement for that exact pair and action. A verified finish
+   can qualify in the foreground or offscreen.
 3. **Record one decision.** Check native reproductive eligibility and store
    the result keyed by host instance, session, completing actor, task,
    completion index, and distinct receiving Zoi. A scene can describe the
@@ -259,6 +262,9 @@ conflicting decisions in multi-Zoi scenes.
    through the native route and confirm state and parent before settling
    the record. Handle an ambiguous native result by reading back state.
    The first playable loop uses no automatic retry.
+   The staged protection path uses native Autonomy and rechecks the
+   game's Allow Pregnancy option for both Zois and effective autonomy for
+   anyone who made an autonomous decision.
 
 The retail prototype used native `Prepare` to stage the genetic partner
 and the stock `PregnancyTest_Success` buff to start the hidden test stage.

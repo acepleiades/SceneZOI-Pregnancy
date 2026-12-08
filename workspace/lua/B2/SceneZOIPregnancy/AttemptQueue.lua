@@ -22,8 +22,8 @@ local function eventMatches(event, name, host, session)
         and (event.instance_id == nil or event.instance_id == host)
 end
 
-local function nativeResult(operation, attempt, fallback, ...)
-    local ok, result = pcall(operation, attempt.actor_id, attempt.target_id, "player", ...)
+local function nativeResult(operation, attempt, fallback, beforeCleanup)
+    local ok, result = pcall(operation, attempt.actor_id, attempt.target_id, attempt.native_origin, attempt, beforeCleanup)
     if ok and type(result) == "table" and nonempty(result.status) then return result end
     return {status = fallback}
 end
@@ -62,6 +62,7 @@ function AttemptQueue.new(options)
             completion_index = attempt.completion_index,
             event_index = attempt.event_index,
             origin = attempt.origin,
+            native_origin = attempt.native_origin,
             status = status,
             draw = attempt.draw,
             eligibility = eligibility,
@@ -97,7 +98,7 @@ function AttemptQueue.new(options)
 
     local function beginHandoff(attempt)
         local activeLifecycle = lifecycle
-        local handoff = nativeResult(begin, attempt, "start_unconfirmed", attempt)
+        local handoff = nativeResult(begin, attempt, "start_unconfirmed")
         if lifecycle == activeLifecycle then resolve(attempt, handoff.status, nil, handoff) end
     end
 
@@ -153,8 +154,9 @@ function AttemptQueue.new(options)
         end
     end
 
-    function queue:observe(decision, event)
-        if type(decision) ~= "table" or decision.status ~= "unprotected_candidate"
+    function queue:observe(decision, event, automated)
+        if type(decision) ~= "table"
+            or (decision.status ~= "unprotected_candidate" and decision.status ~= "autonomous_unprotected")
             or not nonempty(decision.instance_id) or not nonempty(decision.session_id)
             or not participantId(decision.actor_id) or not participantId(decision.target_id)
             or decision.actor_id == decision.target_id or not positiveIndex(decision.completion_index)
@@ -176,7 +178,12 @@ function AttemptQueue.new(options)
         }
         local pair = attempt.actor_id .. ":" .. attempt.target_id
         if session.unverified and (session.unverified[pair] or 0) >= attempt.completion_index then return end
-        if not SceneTrust.playerOrigin(attempt.origin) then
+        if decision.status == "autonomous_unprotected" and type(automated) == "table" and #automated > 0
+            and (attempt.origin == "hzoi_npc" or attempt.origin == "hzoi_player") then
+            attempt.native_origin, attempt.automated = "autonomy", automated
+        elseif decision.status == "unprotected_candidate" and SceneTrust.playerOrigin(attempt.origin) then
+            attempt.native_origin = "player"
+        else
             session.unverified = session.unverified or {}
             session.unverified[pair] = attempt.completion_index
             emit("attempt_evaluated", attempt, "origin_unverified")
@@ -188,7 +195,7 @@ function AttemptQueue.new(options)
             emit("attempt_evaluated", attempt, errorCode == "full" and "journal_full" or "journal_unavailable")
             return
         end
-        local eligibility = nativeResult(inspect, attempt, "native_unavailable")
+        local eligibility = nativeResult(inspect, attempt, "native_unavailable", true)
         if eligibility.status ~= "eligible" then
             remember(attempt, "eligibility_rejected", eligibility)
             return
@@ -218,7 +225,7 @@ function AttemptQueue.new(options)
 
         local facts = event.result_facts
         local origin = SceneTrust.origin(event)
-        local clean = event.phase == "ended" and SceneTrust.playerOrigin(origin) and type(facts) == "table"
+        local clean = event.phase == "ended" and type(facts) == "table"
             and facts.cleanup_complete == true and facts.stop_reason == "ok"
             and facts.cleanup_code == "ok" and type(facts.stop_origin) == "table"
             and facts.stop_origin.source == "framework" and positiveIndex(event.event_index)

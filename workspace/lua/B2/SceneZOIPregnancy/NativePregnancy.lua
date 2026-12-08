@@ -45,7 +45,7 @@ local function readState(bio, buffs)
     }
 end
 
-local function evaluate(actorId, targetId, origin)
+local function evaluate(actorId, targetId, origin, automated)
     local actorNumber, targetNumber = numericId(actorId), numericId(targetId)
     if not actorNumber or not targetNumber or actorNumber == targetNumber then
         return {status = "invalid_pair"}
@@ -126,7 +126,8 @@ local function evaluate(actorId, targetId, origin)
 
     if origin == "autonomy" then
         local options = inzoi.getB2Manager("FB2AutonomyOptionManager")
-        local allowPregnancy = inzoi.EB1AutonomyOptionType.AllowPregnancy
+        local kinds = inzoi.EB1AutonomyOptionType
+        local allowPregnancy = kinds.AllowPregnancy
         if not options or allowPregnancy == nil then
             result.status = "native_unavailable"
             return result
@@ -136,10 +137,25 @@ local function evaluate(actorId, targetId, origin)
             result.status = "autonomy_disabled"
             return result
         end
-        -- A standalone context can pass even for the played household in retail.
-        -- Require a verified native autonomy context before opening this write path.
-        result.status = "autonomy_unverified"
-        return result
+        if automated then
+            local enable = kinds.AutonomyEnable
+            if enable == nil then
+                result.status = "native_unavailable"
+                return result
+            end
+            local followGlobal = options:IsFollowGlobalAutonomyEnabled()
+            if followGlobal and options:GetGlobalOption().AutonomyEnable.Value ~= true then
+                result.status = "autonomy_disabled"
+                return result
+            end
+            for _, participant in ipairs(automated) do
+                local person = participant == actorId and source or participant == targetId and receiver
+                if not person or options:ResolveToggleOption(person, enable) ~= true then
+                    result.status = "autonomy_disabled"
+                    return result
+                end
+            end
+        end
     end
 
     result.status = "eligible"
@@ -152,14 +168,16 @@ local function evaluate(actorId, targetId, origin)
     }
 end
 
-local function assess(actorId, targetId, origin)
-    local ok, result, native = pcall(evaluate, actorId, targetId, origin)
+local function assess(actorId, targetId, origin, automated)
+    local ok, result, native = pcall(evaluate, actorId, targetId, origin, automated)
     if not ok then return {status = "native_unavailable", error = tostring(result)} end
     return result, native
 end
 
-function NativePregnancy.inspect(actorId, targetId, origin)
-    local result = assess(actorId, targetId, origin)
+function NativePregnancy.inspect(actorId, targetId, origin, attempt, beforeCleanup)
+    -- SceneZOI suspends the Zois' free will while playing. Their live toggles
+    -- can be checked again after SceneZOI restores them.
+    local result = assess(actorId, targetId, origin, not beforeCleanup and attempt and attempt.automated)
     return result
 end
 
@@ -175,8 +193,11 @@ local function prepareArguments(native)
     return command, detail
 end
 
-function NativePregnancy.begin(actorId, targetId, origin)
-    local result, native = assess(actorId, targetId, origin)
+function NativePregnancy.begin(actorId, targetId, origin, attempt)
+    if origin == "autonomy" and not (attempt and attempt.automated and #attempt.automated > 0) then
+        return {status = "autonomy_unverified"}
+    end
+    local result, native = assess(actorId, targetId, origin, attempt and attempt.automated)
     if result.status ~= "eligible" then return result end
     if uncertainStarts[targetId] then
         result.status = "start_unconfirmed"

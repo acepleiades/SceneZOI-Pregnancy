@@ -41,7 +41,7 @@ end
 
 local Observer = {}
 
-function Observer.new(report)
+function Observer.new(report, conceptionAuthority)
     -- Completion indices increase per participant and task for the entire session.
     -- A completion belongs to its actor and task, even if a replay changes the action list.
     local lastCompletion = {}
@@ -74,6 +74,10 @@ function Observer.new(report)
         if status == "reviewed" then
             status, visualStatus = protection(event, actor)
         end
+        local automated
+        if status == "autonomous_unprotected" and conceptionAuthority then
+            automated = conceptionAuthority(event, instance, actor, target)
+        end
         report({
             status = status,
             instance_id = instance,
@@ -84,7 +88,7 @@ function Observer.new(report)
             completion_index = completion,
             origin = SceneTrust.origin(event),
             visual_status = visualStatus,
-        }, event)
+        }, event, automated)
     end
 
     return observer

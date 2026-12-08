@@ -43,8 +43,9 @@ local function fixture(allowWrite, authorize, onJournalChanged)
     local calls = {inspections = 0, rolls = 0, starts = {}, reports = {}, authorizations = 0}
     local options = {
         onJournalChanged = onJournalChanged,
-        inspect = function(_, _, origin)
-            assert(origin == "player")
+        inspect = function(_, _, origin, attempt, beforeCleanup)
+            assert(origin == (calls.nativeOrigin or "player"))
+            if calls.inspectAttempt then calls.inspectAttempt(attempt, beforeCleanup) end
             calls.inspections = calls.inspections + 1
             return {status = calls.eligibility or "eligible"}
         end,
@@ -59,7 +60,7 @@ local function fixture(allowWrite, authorize, onJournalChanged)
     }
     if allowWrite then
         options.begin = function(actor, target, origin, attempt)
-            assert(origin == "player" and actor == attempt.actor_id and target == attempt.target_id)
+            assert(origin == (calls.nativeOrigin or "player") and actor == attempt.actor_id and target == attempt.target_id)
             calls.starts[#calls.starts + 1] = attempt
             if calls.failStart then error("injected native failure") end
             return {status = "started"}
@@ -87,6 +88,32 @@ local function planned(event, origin)
         planned = true, initiator_id = ACTOR}
     event.addon_context = {["hzoi.gameplay"] = {version = 1, invitation_origin = origin, initiator_id = ACTOR}}
     return event
+end
+
+for _, invite in ipairs({"npc", "player"}) do
+    local queue, calls = fixture(true)
+    calls.nativeOrigin = "autonomy"
+    local decision, event = candidate()
+    decision.status = "autonomous_unprotected"
+    local phases = {}
+    calls.inspectAttempt = function(attempt, beforeCleanup)
+        assert(attempt.automated[1] == TARGET)
+        phases[#phases + 1] = beforeCleanup and "exposure" or "cleanup"
+    end
+    queue:observe(decision, planned(event, invite), {TARGET})
+    assert(reported(calls, "attempt_evaluated", "pending_cleanup").native_origin == "autonomy")
+    queue:finish(planned(finishEvent(), invite), HOST)
+    assert(reported(calls, "attempt_resolved", "started").origin == "hzoi_" .. invite)
+    assert(table.concat(phases, ",") == "exposure,cleanup" and #calls.starts == 1)
+end
+
+do
+    local queue, calls = fixture(true)
+    local decision, event = candidate()
+    decision.status = "autonomous_unprotected"
+    queue:observe(decision, planned(event, "npc"))
+    reported(calls, "attempt_evaluated", "origin_unverified")
+    assert(calls.inspections == 0 and calls.rolls == 0 and #calls.starts == 0)
 end
 
 do

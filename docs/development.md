@@ -92,8 +92,9 @@ After saving and reloading the QA result, the receiver was still in
 A synthetic `Autonomy` context returned `true` for the played household
 in this build even though the documented interaction condition can reject
 that case. The helper records the native result and effective settings for
-diagnostics. Autonomous writes stay disabled until a real interaction
-context can distinguish the cases reliably.
+diagnostics. The writer was restricted to player-directed starts at this
+checkpoint. See [Staged autonomous conception](#staged-autonomous-conception)
+for the later retail checks.
 [Native pregnancy condition](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-condition/cond-canpregnancy/) ·
 [Native pregnancy execution](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-pregnancy/)
 
@@ -294,8 +295,8 @@ matched its starting value.
 
 ## First playable handoff and conversation outcomes
 
-The normal Stat binding now enables the native pregnancy writer for verified
-player starts. An existing save without a Pregnancy journal first opens in
+The normal Stat binding enabled the native pregnancy writer for verified
+player starts at this checkpoint. An existing save without a Pregnancy journal first opens in
 provisional mode. Save normally once with the mod enabled, then reload that
 save and check that `journal_ready` reports `source=restored`. A provisional
 journal can record attempts but cannot authorize a native write. The normal
@@ -384,11 +385,9 @@ Repeated approaches follow the existing hesitation limits and a firm
 no closes the conversation. Scope is supported by
 `features.participant_policy_action_scope`.
 
-The protection decision, player answer or autonomous answer, and
-encounter origin are recorded independently. A finish with an active
-scoped OFF decision is logged as `autonomous_unprotected`. Bringing
-that outcome into the native pregnancy handoff requires separate
-verification of inZOI's autonomous conception context.
+The protection decision, player answer or autonomous answer, and encounter
+origin are recorded independently. A reviewed finish with an active scoped
+OFF decision is logged as `autonomous_unprotected`.
 
 Retail checks used the existing development save with autosave disabled
 and fixture personality scores to make the decision repeatable. A
@@ -403,3 +402,43 @@ controlled, the pair committed in stage 2 and activated the same scoped
 decision in stage 3. The settings shortcut opened the panel in-game, and
 choosing Off saved the setting only after Apply. The temporary mod was
 removed and the development save's checksum was verified.
+
+## Staged autonomous conception
+
+The retail probe queued the stock **Suggest Having a Baby** interaction
+with native `Autonomy` while a member of the pair was controlled. The
+engine accepted and ran it and selected the unsuccessful attempt branch.
+Separately, the native `Prepare` command and stock pregnancy-test buff
+produced a hidden `PregnancyTest` with the expected genetic parent in two
+fresh runs. One had a controlled participant. In the other, neither Zoi
+was controlled and their household differed from the possessed household.
+These were in-memory runs of the same build. The game's pregnancy
+condition ran in the autonomous context in both.
+
+Pregnancy accepts staged OFF only when SceneZOI's live policy receipt
+matches this mod's accepted request for the exact action and pair.
+The finish still requires the reviewed scene identity and completing
+actor. The same 10% draw and save-scoped claim apply as for the player
+route. Staged agreements retain native `Autonomy` even when a player
+supplied the answer. Once SceneZOI restores the Zois, eligibility checks
+the native options again, including effective free will for the Zois who
+decided autonomously. The native handoff happens after the journal
+acknowledges the claim.
+
+The integrated retail test used one disposable Save As slot with an
+initialized journal. The fixture fixed the personality inputs and the
+0.01 draw, nominated the pair, and steered venue selection to the reviewed
+Standing Rear Sex route. Both cases used HZoi Gameplay's native
+autonomous invitation, response, walk and normal plan cleanup.
+
+- In **Full**, a controlled participant agreed in stage 2. The same
+  scoped receipt applied in stage 3. The receiver stayed unpregnant while
+  the passing roll was waiting for scene cleanup.
+- In **NPC Only**, the pair agreed in stage 4 while the player controlled
+  a different household. The finish matched the active scoped receipt.
+
+Each run acknowledged one journal claim, called the native Autonomy
+writer once, and read back the same expected genetic parent and hidden
+`PregnancyTest` state, ready for the stock test.
+Saving and reloading the Full run preserved that state, genetic parent
+and settled journal record without another handoff.

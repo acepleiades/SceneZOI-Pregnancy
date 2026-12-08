@@ -46,11 +46,6 @@ function Runtime.new(options)
         interruptForSave = function() attempts:interruptForSave() end,
         report = report,
     })
-    local observer = Observer.new(function(decision, event)
-        report("finish_observed", decision)
-        attempts:observe(decision, event)
-    end)
-
     local connection
     local settings, manual = AutonomySettings.new(), {}
     local addonId = options.addonId or "scenezoi.pregnancy"
@@ -92,6 +87,12 @@ function Runtime.new(options)
         request = function(...) return connection.request(...) end,
         report = report,
     })
+    local observer = Observer.new(function(decision, event, automated)
+        report("finish_observed", decision)
+        attempts:observe(decision, event, automated)
+    end, function(event, instance, actor, target)
+        return staged:conceptionAuthority(event, instance, actor, target)
+    end)
     connection = Connection.new(addonId, EVENTS, report,
         function(event, instance)
             if event.name == "session_ended" then

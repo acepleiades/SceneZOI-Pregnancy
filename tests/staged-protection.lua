@@ -10,7 +10,7 @@ local function fixture(mode, controlled, origin)
         adults=function() return true end, controlled=function() return data.controlled end,
         jitter=function() return 0 end, mode=function() return data.mode end,
         manuallyAsked=function() return data.manual == true end, yieldPanel=function() end,
-        authority=function() return {autonomy_enabled=true, allow_pregnancy=data.allow} end,
+        authority=function(id) return {autonomy_enabled=id~=data.disabledZoi, allow_pregnancy=data.allow} end,
         profile=function() return {available=true,traits={Romantic=true,Needy=true},closeness=2,positive=true} end,
         request=function(op,args)
             data.calls[#data.calls+1] = {op=op,args=args}
@@ -26,7 +26,7 @@ local function fixture(mode, controlled, origin)
     local row = {on=false,auto=true,policy_revision=0}
     local snap = {
         name="node_entered", phase="playing", node_kind="loop", content_rating="EXPLICIT",
-        id=SESSION, node_id="test.opening", revision=1, focused=controlled=="101" or controlled=="202",
+        id=SESSION, session_id=SESSION, node_id="test.opening", revision=1, focused=controlled=="101" or controlled=="202",
         addon_id="hzoi.gameplay",
         start_origin={source="addon",operation="start_autonomous_scene",background=true,planned=true,initiator_id="101"},
         addon_context={["hzoi.gameplay"]={version=1,invitation_origin=origin,initiator_id="101",
@@ -37,6 +37,9 @@ local function fixture(mode, controlled, origin)
         participant_policies={[POLICY]={visible=true,participants={["101"]=row},delegates={ADDON}}},
     }
     data.event = function() staged:onEvent(snap,HOST) end
+    data.authority = function(host, actor, target)
+        return staged:conceptionAuthority(snap, host or HOST, actor or "101", target or "202")
+    end
     data.snapshot, data.row = snap, row
     return data
 end
@@ -65,12 +68,23 @@ full.row.policy_revision=1
 full.snapshot.name="addon_control_changed"
 full.event()
 assert(full.records[2].kind=="staged_protection_committed" and full.records[2].payload.stage==2)
+assert(not full.authority(), "A dormant lead-in receipt must not authorize conception")
 full.snapshot.node_id, full.snapshot.plan.stage, full.snapshot.revision = "test.contact",3,2
 full.snapshot.actions={{type="vaginal_sex",actor="a",target="b"}}
 full.row.auto=false
 full.snapshot.name="node_entered"
 full.event()
 assert(full.records[3].kind=="staged_protection_active" and full.records[3].payload.stage==3)
+assert(#full.authority()==2)
+assert(not full.authority("other-host") and not full.authority(HOST,"101","303"))
+full.disabledZoi="202"
+assert(not full.authority())
+full.disabledZoi=nil
+full.row.change.request_id="foreign"
+assert(not full.authority(), "Only the mod's exact accepted request confers authority")
+full.row.change.request_id="client.1.2"
+full.row.scope.other_id="303"
+assert(not full.authority())
 
 local npc = fixture("npc_only","101","player")
 npc.event()
@@ -79,6 +93,12 @@ npc.snapshot.name="panel_action_clicked"
 npc.snapshot.panel_action={action_id="protection.autonomy.accept"}
 npc.event()
 assert(npc.change and npc.records[2].payload.answer_origin=="player")
+npc.snapshot.node_id, npc.snapshot.plan.stage, npc.snapshot.revision = "test.contact",3,2
+npc.snapshot.actions={{type="vaginal_sex",actor="a",target="b"}}
+npc.row.auto=false
+npc.row.scope={action="vaginal_sex",other_id="202"}
+npc.row.change={addon_id=ADDON,request_id="client.1.2"}
+assert(#npc.authority()==1 and npc.authority()[1]=="202", "A player's answer is not an autonomous decision by that Zoi")
 
 local changed = fixture("npc_only","101","player")
 changed.event()
