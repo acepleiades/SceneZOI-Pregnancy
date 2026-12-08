@@ -18,7 +18,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
 
     local function fail(state, code)
         state.verifiedHost, state.subscribedHost, state.features = nil, nil, nil
-        state.exchanges = {}
+        state.exchanges, state.registering = {}, nil
         state.nextCheck = os.time() + RETRY_INTERVAL
         onReset()
         if state.lastError ~= code then
@@ -80,7 +80,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
             end,
             instance_changed = function()
                 state.verifiedHost, state.subscribedHost, state.features = nil, nil, nil
-                state.exchanges = {}
+                state.exchanges, state.registering = {}, nil
                 state.nextCheck = os.time()
                 onReset()
             end,
@@ -98,6 +98,22 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
     function M.request(operation, arguments, callback)
         local state = run
         if not state or not state.subscribedHost then return false end
+        if operation == "register_integration" then
+            if state.client.integration then
+                if callback then callback({ok = true}) end
+                return true
+            end
+            if state.registering then
+                if callback then state.registering[#state.registering + 1] = callback end
+                return true
+            end
+            local waiting = callback and {callback} or {}
+            state.registering = waiting
+            callback = function(reply)
+                state.registering = nil
+                for _, listener in ipairs(waiting) do listener(reply) end
+            end
+        end
         state.serial = state.serial + 1
         local id = state.client.client_id .. "." .. state.serial
         state.exchanges[id] = callback
@@ -107,6 +123,10 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
 
     function M.supports(feature)
         return run and run.features and run.features[feature]
+    end
+
+    function M.registered()
+        return run and run.client.integration ~= nil
     end
 
     function M.on_tick(self, component)

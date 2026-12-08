@@ -274,6 +274,11 @@ function ConversationPanel.new(options)
         model:reset()
     end
 
+    function panel:yieldToAutonomy(session)
+        if current and current.context.session_id == session then clear("autonomous_exchange") end
+        closed[session] = true
+    end
+
     return panel
 end
 

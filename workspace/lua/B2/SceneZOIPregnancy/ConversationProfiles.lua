@@ -30,6 +30,25 @@ function Profiles.findAdult(id)
     if ok then return zoi end
 end
 
+function Profiles.authority(id, autonomyAtEntry)
+    local zoi = Profiles.findAdult(id)
+    local ok, result = pcall(function()
+        local manager = inzoi.getB2Manager("FB2AutonomyOptionManager")
+        local kinds = inzoi.EB1AutonomyOptionType
+        if not zoi or not manager or not kinds then return end
+        local autonomyEnabled = autonomyAtEntry
+        if autonomyEnabled == nil then autonomyEnabled = manager:ResolveToggleOption(zoi, kinds.AutonomyEnable) == true end
+        if autonomyEnabled and manager:IsFollowGlobalAutonomyEnabled() then
+            autonomyEnabled = manager:GetGlobalOption().AutonomyEnable.Value == true
+        end
+        return {
+            autonomy_enabled = autonomyEnabled,
+            allow_pregnancy = manager:ResolveToggleOption(zoi, kinds.AllowPregnancy) == true,
+        }
+    end)
+    return ok and result or {}
+end
+
 local function optional(read)
     local ok, value = pcall(read)
     if ok then return value end

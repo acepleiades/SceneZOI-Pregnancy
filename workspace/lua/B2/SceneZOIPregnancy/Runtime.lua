@@ -11,12 +11,15 @@ local Profiles = require("SceneZOIPregnancy.ConversationProfiles")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local Aftermath = require("SceneZOIPregnancy.Aftermath")
 local NativeConsequences = require("SceneZOIPregnancy.NativeConsequences")
+local AutonomySettings = require("SceneZOIPregnancy.AutonomySettings")
+local StagedProtection = require("SceneZOIPregnancy.StagedProtection")
 
 local Runtime = {}
 
 local EVENTS = {
     "session_started", "session_ending", "session_ended", "node_entered", "node_leaving",
     "appearance_changed", "addon_control_changed", "task_completed", "panel_action_clicked",
+    "plan_stage_changed", "plan_auto_mode_changed",
 }
 
 local function log(kind, data)
@@ -49,7 +52,12 @@ function Runtime.new(options)
     end)
 
     local connection
+    local settings, manual = AutonomySettings.new(), {}
     local addonId = options.addonId or "scenezoi.pregnancy"
+    local function controlled()
+        local id = inzoi.FB2ControllerSystem.GetPossessEntityId()
+        return id and id.Value > 0 and tostring(id.Value) or nil
+    end
     local aftermath = Aftermath.new({
         profile = Profiles.read,
         minutes = NativeConsequences.minutes,
@@ -62,15 +70,27 @@ function Runtime.new(options)
         canDelegate = function() return connection.supports("participant_policy_delegation") == 1 end,
         profile = Profiles.read,
         adults = Profiles.adults,
-        controlled = function()
-            local id = inzoi.FB2ControllerSystem.GetPossessEntityId()
-            return id and tostring(id.Value)
-        end,
+        controlled = controlled,
         report = report,
-        exchanged = function(...) aftermath:exchanged(...) end,
+        exchanged = function(context, ...)
+            manual[context.session_id] = true
+            aftermath:exchanged(context, ...)
+        end,
         confirmed = function(...) aftermath:confirmed(...) end,
         reassured = function(...) aftermath:reassured(...) end,
         request = function(...) return connection.request(...) end,
+    })
+    local staged = StagedProtection.new({
+        addonId = addonId,
+        profile = Profiles.read, authority = Profiles.authority, adults = Profiles.adults, controlled = controlled,
+        jitter = options.autonomyJitter or function() return math.random(-1, 1) end,
+        mode = function() return settings:mode(os.time()) end,
+        supports = function() return connection.supports("participant_policy_action_scope") == 1 end,
+        registered = function() return connection.registered() end,
+        manuallyAsked = function(id) return manual[id] == true end,
+        yieldPanel = function(id) panel:yieldToAutonomy(id) end,
+        request = function(...) return connection.request(...) end,
+        report = report,
     })
     connection = Connection.new(addonId, EVENTS, report,
         function(event, instance)
@@ -88,24 +108,36 @@ function Runtime.new(options)
                 })
             end
             panel:onEvent(event, instance)
+            staged:onEvent(event, instance)
+            if event.name == "session_ended" and event.session_id then manual[event.session_id] = nil end
         end,
         function()
             attempts:reset()
             panel:reset()
             aftermath:reset()
+            staged:reset()
+            settings:reset()
+            manual = {}
         end,
         function(id, now)
             link:tick(id, now)
+            settings:tick(id, now)
             panel:tick(now)
             aftermath:tick()
+            staged:tick(now)
         end,
-        function(snapshot, instance) panel:onEvent(snapshot, instance) end)
+        function(snapshot, instance)
+            panel:onEvent(snapshot, instance)
+            staged:onEvent(snapshot, instance)
+        end)
 
     return {
         on_tick = connection.on_tick,
         on_lua_message = function(self, component, kind, content)
             if kind == JournalLink.REPLY then
                 link:receive(content, component:GetOwnerEntityId(), os.time())
+            elseif kind == AutonomySettings.REPLY then
+                settings:receive(content, component:GetOwnerEntityId(), os.time())
             else
                 connection.on_lua_message(self, component, kind, content)
             end
@@ -117,6 +149,7 @@ function Runtime.new(options)
             attempts:interruptForSave()
             link:interruptForSave()
             aftermath:reset()
+            staged:reset()
             return {}
         end,
     }

@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
+local SettingsRelay = require("SceneZOIPregnancy.SettingsRelay")
 local M = {}
 local CONFIG = " mod_id=SceneZOIPregnancy_77FD0233 section=pregnancy_journal key="
 local REQUEST = "SceneZOIPregnancy.Journal.Request"
@@ -18,7 +19,8 @@ local function replyValue(raw)
 end
 
 function M.on_lua_message(self, component, kind, content)
-    if kind ~= REQUEST or not safePacket(content) then return end
+    if kind ~= REQUEST then return SettingsRelay.receive(component, kind, content) end
+    if not safePacket(content) then return end
     local called, ok = pcall(inzoi.cli.execute, "uimod.cfg_save" .. CONFIG .. "request value=" .. content)
     if called and ok then
         local now = os.time()

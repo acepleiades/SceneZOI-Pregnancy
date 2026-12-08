@@ -20,7 +20,10 @@ local function protection(event, actor)
     if type(row) ~= "table" then return "unknown_protection" end
     local visualStatus = type(row.visual_status) == "string" and row.visual_status or nil
     if row.on == true then return "protected", visualStatus end
-    if row.on == false then return "unprotected_candidate", visualStatus end
+    if row.on == false then
+        if row.scope and row.auto == false then return "autonomous_unprotected", visualStatus end
+        return "unprotected_candidate", visualStatus
+    end
     return "unknown_protection", visualStatus
 end
 

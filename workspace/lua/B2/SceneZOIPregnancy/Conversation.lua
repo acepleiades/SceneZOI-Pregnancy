@@ -77,6 +77,7 @@ local function score(profile, participant, context)
     local jitter = wholeBetween(profile.jitter, -1, 1)
     return {
         motive = motive,
+        urge = topMotive - riskAverse - perfectionist - worried - avoiding - unfamiliar + late + jitter,
         reply = math.floor(topMotive / 2) + closeness + heat + positive + late + jitter
             - 2 * avoiding - 2 * riskAverse - unfamiliar - worried - perfectionist,
         closeness = closeness,
@@ -87,6 +88,14 @@ local function score(profile, participant, context)
         perfectionist = perfectionist == 1,
         tired = profile.tired == true and late == 0,
     }
+end
+
+function Conversation.proposal(profile, participant, context)
+    if not validContext(context) or (participant ~= context.actor_id and participant ~= context.target_id) then
+        return nil
+    end
+    local response = score(profile, participant, context)
+    if response then return {motive = response.motive, urge = response.urge, tired = response.tired} end
 end
 
 local function concern(response)

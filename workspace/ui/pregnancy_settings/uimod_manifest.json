@@ -1,0 +1,14 @@
+{
+  "name": "SceneZOI Pregnancy Settings",
+  "entry": "index.html",
+  "display": {
+    "width": 1920,
+    "height": 1080,
+    "transparent": true,
+    "input_policy": "overlay"
+  },
+  "triggers": [
+    {"id": "pregnancy_settings_open", "type": "command", "command": "pregnancy.settings"},
+    {"id": "pregnancy_settings_key", "type": "keybind", "key": "P", "modifiers": ["Ctrl", "Alt"]}
+  ]
+}

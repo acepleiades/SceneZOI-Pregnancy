@@ -72,6 +72,11 @@ ever a roll.
 
 ### Autonomy and who decides
 
+Press **Ctrl+Alt+P** in Live Mode or enter `pregnancy.settings` in the
+inZOI command console to open SceneZOI Pregnancy Settings. Choose a mode
+and select **Apply**. The setting starts at
+**Off** and applies across saves. [Opening the inZOI console](https://playinzoi.com/en/guide/cheats)
+
 With **Autonomous Protection Decisions** on, eligible NPCs can initiate or
 answer requests during a scene. The mod reads the effective native
 autonomy option for the acting Zoi. If either participant has native

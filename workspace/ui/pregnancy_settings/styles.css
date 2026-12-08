@@ -1,0 +1,51 @@
+html, body {
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    font: 16px system-ui, sans-serif;
+    color: #222c35;
+}
+
+#settings {
+    box-sizing: border-box;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 400px;
+    max-width: calc(100% - 32px);
+    padding: 20px;
+    border: 1px solid #c5cdd4;
+    border-radius: 14px;
+    background: #f6f8fa;
+    box-shadow: 0 12px 36px #172b3b4d;
+}
+
+h1 { margin: 0 0 18px; font-size: 20px; }
+h2 { margin: 0 0 8px; font-size: 16px; font-weight: 650; }
+#status { min-height: 18px; margin: 12px 0; font-size: 13px; }
+footer { display: flex; justify-content: flex-end; gap: 8px; }
+button {
+    min-width: 72px;
+    padding: 8px 12px;
+    border: 1px solid #becad3;
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+button:not(:disabled):hover { border-color: #347bb0; }
+button:focus-visible { outline: 2px solid #236a9e; outline-offset: 2px; }
+button:disabled { opacity: .5; }
+.mode-option {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    margin: 0 0 6px;
+    text-align: left;
+    white-space: normal;
+}
+.mode-option.is-selected { background: #e0f0fb; border-color: #347bb0; }
+.mode-name { display: block; font-weight: 650; }
+.mode-description { display: block; margin-top: 3px; color: #4c5d6a; font-size: 13px; }
+#apply { background: #cae7fa; border-color: #9dc8e7; }

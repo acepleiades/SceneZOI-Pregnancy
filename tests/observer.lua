@@ -64,6 +64,16 @@ end
 
 do
     local snapshot = event()
+    local wearer = snapshot.participant_policies[POLICY].participants[ACTOR]
+    wearer.auto = false
+    wearer.scope = {action="vaginal_sex",other_id=TARGET}
+    status(snapshot,"autonomous_unprotected")
+    wearer.auto = true
+    status(snapshot,"unprotected_candidate")
+end
+
+do
+    local snapshot = event()
     local policy = snapshot.participant_policies[POLICY].participants
     policy[ACTOR] = { on = true, visual_status = "skeleton_mismatch" }
     policy[TARGET] = { on = false }

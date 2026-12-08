@@ -356,3 +356,50 @@ verified independent wearers, rejected ambiguous recipients and replayed
 events, and allowed at most one native handoff for the same receiver per
 encounter. The live tests discarded all gameplay state on Exit to Lobby
 and verified the development save's original checksum.
+
+## Staged protection decisions
+
+Press **Ctrl+Alt+P** or use `pregnancy.settings` in the inZOI command console to select **Off**,
+**NPC Only**, or **Full**. The setting defaults to Off. Full applies only
+after you choose it and press Apply. The preference is stored with the
+mod installation. A missing or stale read falls back to Off.
+
+The autonomous path consumes HZoi Gameplay's versioned stage intention
+for the original two adult participants. It can record an agreement in
+stage 2 while the wearer's automatic policy is already OFF, then scope the
+change to that pair's vaginal action on a subsequent stage. When the
+lead-in is unavailable it evaluates the first eligible coital loop or a
+later beat. It validates the actual action's roles on entry. Scope stays
+dormant for other activities and the wearer can take over with the
+existing Barrier Protection controls.
+
+The normal SceneZOI scene lease temporarily disables native autonomy to
+keep Zois from interrupting playback. Autonomous decisions therefore
+use SceneZOI's pre-lease autonomy reading, together with current native
+Allow Pregnancy settings and the global autonomy gate. In NPC Only,
+the controlled Zoi sees separate agree and keep-protection actions. Full
+can also decide for the controlled Zoi when the native gates allow it.
+An explicit manual protection choice can supersede the scoped decision.
+Repeated approaches follow the existing hesitation limits and a firm
+no closes the conversation. Scope is supported by
+`features.participant_policy_action_scope`.
+
+The protection decision, player answer or autonomous answer, and
+encounter origin are recorded independently. A finish with an active
+scoped OFF decision is logged as `autonomous_unprotected`. Bringing
+that outcome into the native pregnancy handoff requires separate
+verification of inZOI's autonomous conception context.
+
+Retail checks used the existing development save with autosave disabled
+and fixture personality scores to make the decision repeatable. A
+spontaneous HZoi NPC invitation in Full recorded an agreement in stage 2
+and activated the scoped OFF decision at the start of stage 3 with a
+controlled participant. In NPC Only, a player-started invitation waited
+for the controlled Zoi to answer. **Keep protection on** recorded a
+refusal without applying the scoped decision. A separate run nominated
+an offscreen pair through a temporary fixture and went through the native
+autonomous invitation, acceptance, and venue arrival. With another Zoi
+controlled, the pair committed in stage 2 and activated the same scoped
+decision in stage 3. The settings shortcut opened the panel in-game, and
+choosing Off saved the setting only after Apply. The temporary mod was
+removed and the development save's checksum was verified.
