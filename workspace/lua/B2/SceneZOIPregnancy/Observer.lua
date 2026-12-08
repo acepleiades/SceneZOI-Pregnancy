@@ -69,7 +69,7 @@ function Observer.new(report)
                         target_id = target,
                         completion_index = completion,
                         visual_status = visualStatus,
-                    })
+                    }, event)
                 end
             end
         end

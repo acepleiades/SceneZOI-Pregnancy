@@ -2,16 +2,15 @@
 
 ## First checkpoint
 
-The B2 add-on subscribes to SceneZOI's public completion events for all
-sessions. It follows the directed coital action and reads committed
-protection from the completing actor's row in the original event. It
-writes `finish_observed` to the inZOI Lua log. The result categories are
+The initial B2 add-on subscribed to SceneZOI's public completion events for all
+sessions. It followed the directed coital action, read committed
+protection from the completing actor's row in the original event, and
+wrote `finish_observed` to the inZOI Lua log. The result categories are
 `protected`, `unprotected_candidate`, `unknown_protection`, and
-`unreviewed_finish`. A candidate is an input to a future native eligibility
-check. This build does not roll, modify a Zoi, or write to a save. The
-in-memory completion index prevents repeat observations during the current
-Lua run. Save-scoped idempotency will need a proven native storage path
-before conception can be enabled.
+`unreviewed_finish`. The in-memory completion index prevented repeat
+observations during the Lua run. The latest checkpoint also evaluates
+candidates and reports whether they would start a pregnancy after scene
+cleanup.
 
 The reviewed case is HZoi 1.5.1's Standing Rear Sex loop
 (`hzoi.standing_rear`), with SceneZOI 1.8.6 and Barrier Protection 1.0.0.
@@ -79,9 +78,7 @@ rejected the reversed pair, verified the hidden `PregnancyTest` stage
 and the intended genetic parent, then ran the native toilet test. inZOI
 showed its pregnancy notification and advanced to `PregnancyEarly`.
 After saving and reloading the QA result, the receiver was still in
-`PregnancyEarly` with the same genetic parent. The ordinary observer
-continues to log finish decisions. The handoff helper has no production
-caller yet.
+`PregnancyEarly` with the same genetic parent.
 
 A synthetic `Autonomy` context returned `true` for the played household
 in this build even though the documented interaction condition can reject
@@ -90,3 +87,26 @@ diagnostics. Autonomous writes stay disabled until a real interaction
 context can distinguish the cases reliably.
 [Native pregnancy condition](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-condition/cond-canpregnancy/) ·
 [Native pregnancy execution](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-pregnancy/)
+
+## Scene cleanup checkpoint
+
+An eligible, reviewed finish with committed protection OFF gets one draw.
+The current development threshold is 10% per eligible finish. A winning
+attempt waits for a later `session_ended` from the same SceneZOI host and
+session. It requires successful framework cleanup and rechecks native
+eligibility before handing off. Saving, aborted cleanup, addon-launched
+sessions, and replayed completions cannot start a pregnancy through this
+path. The included add-on runs in dry-run mode and logs `would_start`
+without calling the native writer.
+
+In retail, a temporary test add-on used the same queue and native checks
+on a disposable copy of **Pregnancy dev - After deaths**. With protection
+ON, the Standing Rear Sex finish never reached the queue. After switching
+protection OFF, a forced draw of `0.01` queued one attempt and the receiver
+remained unpregnant until Exit. SceneZOI reported both Zois restored. The
+native call then created exactly one hidden `PregnancyTest`, ready for the
+stock toilet interaction, with the expected genetic parent. The original
+save checksum was unchanged.
+
+Dry-run mode remains the default while save-scoped idempotency and scene
+and encounter origin checks are still being verified.
