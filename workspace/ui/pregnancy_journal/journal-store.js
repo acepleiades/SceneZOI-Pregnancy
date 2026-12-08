@@ -83,6 +83,7 @@
         let saveEpoch = 0;
         let snapshot = null;
         let status = 'awaiting_load';
+        let source = null;
         const sequences = new Map();
 
         function currentGeneration() {
@@ -106,12 +107,15 @@
             sequences.clear();
             snapshot = validateSnapshot(value);
             status = snapshot ? 'ready' : 'load_error';
+            source = snapshot ? 'restored' : null;
         }
 
         if (sdk && typeof sdk.register === 'function' && typeof sdk.onLoad === 'function') {
             try {
                 sdk.register(() => {
                     saveEpoch += 1;
+                    // Native collection establishes save provenance only for a valid current snapshot.
+                    if (source === 'provisional') source = 'collected';
                     return snapshot && copy(snapshot);
                 });
                 sdk.onLoad(load);
@@ -125,7 +129,7 @@
 
         return {
             read() {
-                return {generation: currentGeneration(), revision, save_epoch: saveEpoch, status,
+                return {generation: currentGeneration(), revision, save_epoch: saveEpoch, status, source,
                     snapshot: snapshot && copy(snapshot)};
             },
 
@@ -134,6 +138,7 @@
                 if (status !== 'awaiting_load') return result(status, false);
                 snapshot = {version: 1, records: []};
                 status = 'ready';
+                source = 'provisional';
                 return result('ok', true);
             },
 

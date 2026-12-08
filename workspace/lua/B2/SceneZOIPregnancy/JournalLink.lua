@@ -61,7 +61,7 @@ function JournalLink.new(options)
     end
 
     local function loseJournal(reason)
-        generation, remoteRevision, saveEpoch, source, cachedSnapshot = nil, nil, nil, nil, nil
+        remoteRevision, saveEpoch, source, cachedSnapshot = nil, nil, nil, nil
         localRevision, acknowledged = 0, 0
         options.restore(nil)
         verifyJournal(reason)
@@ -77,10 +77,14 @@ function JournalLink.new(options)
         end
     end
 
+    local function verifiedSource()
+        return source == "restored" or source == "collected"
+    end
+
     local function confirmClaims()
         while waiting[1] and waiting[1].revision <= acknowledged do
             local claim = table.remove(waiting, 1)
-            claim.complete(not verifyBeforeWrite and source == "restored"
+            claim.complete(not verifyBeforeWrite and verifiedSource()
                 and claim.generation == generation and claim.saveEpoch == saveEpoch)
         end
     end
@@ -114,7 +118,7 @@ function JournalLink.new(options)
     end
 
     function link:ready()
-        return source == "restored" and generation ~= nil and not verifyBeforeWrite
+        return generation ~= nil and not verifyBeforeWrite and verifiedSource()
     end
 
     function link:hasCachedExposure(row)
@@ -132,7 +136,7 @@ function JournalLink.new(options)
     end
 
     function link:authorize(complete, now)
-        if source ~= "restored" or verifyBeforeWrite or localRevision <= acknowledged then return false end
+        if not self:ready() or localRevision <= acknowledged then return false end
         waiting[#waiting + 1] = {
             revision = localRevision, generation = generation, saveEpoch = saveEpoch,
             expires = now + RESPONSE_TIMEOUT, complete = complete,
@@ -191,23 +195,30 @@ function JournalLink.new(options)
             return
         end
         nextRead = now + READ_INTERVAL
+        if generation and reply.generation ~= generation and reply.status == "awaiting_load" then
+            verifyJournal("native_restore_required")
+            nextRead = now + READ_INTERVAL
+            return
+        end
         if reply.status ~= "ready" or type(reply.generation) ~= "string"
             or #reply.generation > 140 or not reply.generation:match("^[%w_.%-]+:[0-9]+$")
             or not validRevision(reply.revision) or not validRevision(reply.save_epoch) or type(reply.snapshot) ~= "table"
-            or (reply.source ~= "restored" and reply.source ~= "provisional") then
+            or (reply.source ~= "restored" and reply.source ~= "provisional"
+                and not (reply.source == "collected" and reply.save_epoch > 0)) then
             loseJournal(reply.status == "load_error" and "invalid_saved_journal" or "awaiting_save")
             nextRead = now + READ_INTERVAL
             return
         end
         nativeSaveSeen = false
-        if generation and reply.generation ~= generation and reply.source == "provisional" then
-            -- A view recreated mid-world may receive no native snapshot. Its
-            -- provisional empty state cannot replace a journal we already hold.
+        local newGeneration = generation ~= reply.generation
+        if newGeneration and (reply.source == "collected" or (generation and reply.source == "provisional")) then
+            -- Saving a remounted view cannot replace the journal already held by
+            -- the runtime. A first save only promotes the known generation.
             verifyJournal("native_restore_required")
             nextRead = now + READ_INTERVAL
             return
         end
-        if generation == reply.generation and reply.save_epoch ~= saveEpoch then
+        if generation == reply.generation and saveEpoch ~= nil and reply.save_epoch ~= saveEpoch then
             cachedSnapshot = nil
             options.interruptForSave()
             rejectClaims()
@@ -220,7 +231,11 @@ function JournalLink.new(options)
                 return
             end
             cachedSnapshot = reply.snapshot
+            local promoted = source == "provisional" and reply.source == "collected"
             source, saveEpoch, lastError, verifyBeforeWrite = reply.source, reply.save_epoch, nil, false
+            if promoted then
+                options.report("journal_ready", {source = source, record_count = #cachedSnapshot.records})
+            end
             return
         end
         cachedSnapshot = nil
@@ -238,7 +253,7 @@ function JournalLink.new(options)
 
     function link:close()
         loseJournal("carrier_closed")
-        carrier, sender, nextSend, nativeSaveSeen = nil, nil, 0, false
+        carrier, sender, generation, nextSend, nativeSaveSeen = nil, nil, nil, 0, false
     end
 
     return link

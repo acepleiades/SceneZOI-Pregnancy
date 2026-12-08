@@ -1,0 +1,107 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+local Dialogue = require("SceneZOIPregnancy.StoryDialogue")
+
+local function checkLine(story, index, speakerId, key)
+    local line = assert(story.lines[index])
+    assert(line.speaker_id == speakerId and line.line == key, line.line)
+end
+
+local function exchange(status, motive)
+    return {status = status, asker_id = "101", responder_id = "202", asker_motive = motive,
+        request_origin = "autonomy", decision_origin = "autonomy"}
+end
+
+local pending = exchange("player_reply_required", "conceive_now")
+local story = Dialogue.exchange({}, pending)
+checkLine(story, 1, "101", "ask_conceive")
+assert(#story.lines == 1 and story.motive == "conceive_now" and not story.endEncounter)
+assert(not Dialogue.memory(pending, "asker", story), "An unanswered request made no decision")
+story = Dialogue.exchange({}, pending, {["101"] = {traits = {Arrogant = true}}})
+checkLine(story, 1, "101", "ask_conceive_direct")
+story = Dialogue.exchange({}, pending, {["101"] = {traits = {Romantic = true}}})
+checkLine(story, 1, "101", "ask_conceive_candid")
+assert(story.lines[1].seconds == 2.2)
+
+local player = exchange("yes", "conceive_now")
+player.player_answer, player.decision_origin = true, "player"
+story = Dialogue.exchange({}, player)
+checkLine(story, 1, "202", "yes_player")
+assert(#story.lines == 1 and not story.mutualConception)
+assert(Dialogue.memory(player, "asker", story) == "conceive_agreement_asker")
+assert(Dialogue.memory(player, "responder", story) == "conceive_agreement_responder")
+
+local accepted = exchange("yes", "conceive_now")
+accepted.responder_motive = "conceive_now"
+story = Dialogue.exchange({}, accepted)
+checkLine(story, 2, "202", "yes_conceive")
+assert(Dialogue.memory(accepted, "responder", story) == "mutual_conception")
+accepted.hesitant = true
+story = Dialogue.exchange({}, accepted)
+checkLine(story, 2, "202", "yes_reluctant")
+assert(Dialogue.memory(accepted, "responder", story) == "conceive_agreement_responder")
+
+local affectionate = exchange("yes", "closeness")
+story = Dialogue.exchange({}, affectionate, {["202"] = {worried = true, closeness = 2, traits = {Romantic = true}}})
+checkLine(story, 2, "202", "yes_anxious")
+assert(story.lines[2].seconds == 2.2)
+story = Dialogue.exchange({}, affectionate, {["202"] = {closeness = 2, traits = {Romantic = true}}})
+checkLine(story, 2, "202", "yes_love")
+story = Dialogue.exchange({}, affectionate, {["202"] = {closeness = 1, traits = {Romantic = true}}})
+checkLine(story, 2, "202", "yes_warm")
+story = Dialogue.exchange({}, affectionate, {["202"] = {positive = true, traits = {Adventurer = true}}})
+checkLine(story, 2, "202", "yes_eager")
+story = Dialogue.exchange({}, affectionate, {["202"] = {closeness = 2}})
+checkLine(story, 2, "202", "yes")
+
+local manual = exchange("yes", "conceive_now")
+manual.decision_origin = "player"
+story = Dialogue.exchange({}, manual)
+checkLine(story, 1, "101", "manual_remove")
+assert(story.motive == nil, "A player's motive may not be inferred")
+assert(Dialogue.memory(manual, "asker", story) == "manual_agreement_asker")
+assert(Dialogue.memory(manual, "responder", story) == "manual_agreement_responder")
+manual.status = "hesitate"
+story = Dialogue.exchange({}, manual)
+checkLine(story, 2, "202", "hesitate_manual")
+assert(Dialogue.memory(manual, "responder", story) == "manual_hesitation_responder")
+manual.status = "no"
+local angry = {["202"] = {angry = true}}
+story = Dialogue.exchange({}, manual, angry)
+checkLine(story, 2, "202", "no_manual")
+assert(#story.lines == 2 and not story.endEncounter, "Only the NPC responds to a manual choice")
+local canLeave = {canLeave = function(id) return id == "202" end}
+story = Dialogue.exchange(canLeave, manual, angry)
+checkLine(story, 2, "202", "no_manual_walkout")
+assert(#story.lines == 2 and story.endEncounter == "202")
+assert(Dialogue.memory(manual, "responder", story) == "manual_refusal_responder")
+assert(Dialogue.memory(manual, "asker", story, true) == "walkout_partner")
+assert(Dialogue.memory(manual, "responder", story, true) == "walkout_self")
+
+local refused = exchange("no", "thrill")
+refused.reason = "avoiding"
+local personalities = {["101"] = {angry = true}, ["202"] = {traits = {Helper = true}}}
+story = Dialogue.exchange(canLeave, refused, personalities)
+checkLine(story, 2, "202", "no_risk")
+checkLine(story, 3, "101", "refusal_accept")
+assert(not story.endEncounter and Dialogue.memory(refused, "asker", story) == "protected_refusal")
+local askerMayLeave = {canLeave = function(id) return id == "101" end}
+story = Dialogue.exchange(askerMayLeave, refused, personalities)
+checkLine(story, 3, "101", "refusal_walkout")
+assert(story.endEncounter == "101")
+personalities["101"].traits = {Peacemaker = true}
+story = Dialogue.exchange(askerMayLeave, refused, personalities)
+checkLine(story, 3, "101", "refusal_reassure")
+assert(not story.endEncounter)
+
+for _, motive in ipairs({"sensation", "thrill", "closeness", "swept_up"}) do
+    accepted = exchange("yes", motive)
+    story = Dialogue.exchange({}, accepted)
+    checkLine(story, 1, "101", "ask_" .. motive)
+    assert(Dialogue.memory(accepted, "asker", story) == motive .. "_agreement_asker")
+    assert(Dialogue.memory(accepted, "responder", story) == motive .. "_agreement_responder")
+end
+
+story = {lines = Dialogue.restoration("202", "101")}
+checkLine(story, 1, "202", "manual_restore")
+checkLine(story, 2, "101", "reassure")
+assert(#Dialogue.restoration("202") == 1)

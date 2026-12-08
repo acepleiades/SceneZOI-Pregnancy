@@ -51,9 +51,14 @@ function ManualProtection.new(options)
         local other = chooser == actor and target or actor
         local progress = Client.task(event, actor, "excitement")
         local percent = progress and tonumber(progress.percent) or 0
+        local beforeLease = {}
+        for _, participant in ipairs(event.participants) do
+            beforeLease[participant.id] = participant.autonomy_at_entry
+        end
         local context = {session_id=session, instance_id=host, scene_id=event.node_id, node_id=event.node_id,
             actor_id=actor, target_id=target, revision=event.revision, origin=origin,
             stage=event.plan and event.plan.stage, focused=event.focused == true, protection="on",
+            before_lease=beforeLease, policy_revision=row.policy_revision,
             active_seconds=tonumber((event.result_facts or {}).playing_seconds) or 0,
             beat=percent >= 75 and "late" or percent >= 45 and "middle" or "opening", conception_capable=true}
         if change.mode == "on" and row.on == true and change.previous_on == false then

@@ -177,4 +177,45 @@ cached.snapshot = {version = 1, records = Json.array({false})}
 accept(sends[#sends], cached, 49)
 assert(not link:ready() and not link:hasCachedExposure(exposure), "a malformed same-revision read invalidates authorization")
 
+link:close()
+link:tick(activeId, 50)
+local initiallyCollected = {status = "ready", revision = 0, generation = "view.first:0",
+    source = "collected", snapshot = original, save_epoch = 1}
+accept(sends[#sends], initiallyCollected, 50)
+assert(not link:ready(), "a newly seen collected view cannot authorize without a known generation")
+
+link:tick(activeId, 54)
+local legacy = {status = "ready", revision = 0, generation = "view.legacy:0",
+    source = "provisional", snapshot = original, save_epoch = 0}
+accept(sends[#sends], legacy, 54)
+assert(not link:ready() and not link:hasCachedExposure(exposure))
+
+link:interruptForSave()
+link:tick(activeId, 55)
+legacy.source, legacy.save_epoch = "collected", 1
+accept(sends[#sends], legacy, 55)
+assert(link:ready() and reports[#reports] == "journal_ready")
+assert(link:hasCachedExposure(exposure), "a native collection in a known view unlocks its cached exposure")
+link:changed()
+assert(link:authorize(confirm, 55) == "pending")
+link:tick(activeId, 56)
+local collectedClaim = sends[#sends]
+assert(collectedClaim.operation == "write" and collectedClaim.save_epoch == 1)
+local confirmationCount = #confirmations
+accept(collectedClaim, {ok = true, revision = 1, generation = legacy.generation, save_epoch = 1}, 56)
+assert(#confirmations == confirmationCount + 1 and confirmations[#confirmations] == true)
+
+link:tick(activeId, 59)
+local beforeCollectedRemount = #restores
+accept(sends[#sends], {status = "awaiting_load", generation = initiallyCollected.generation}, 59)
+assert(#restores == beforeCollectedRemount, "a remount awaiting native data cannot discard the live view")
+link:tick(activeId, 63)
+accept(sends[#sends], {status = "ready", revision = 0, generation = initiallyCollected.generation,
+    source = "provisional", snapshot = original}, 63)
+assert(#restores == beforeCollectedRemount, "a provisional remount cannot replace an initialized journal")
+link:tick(activeId, 67)
+accept(sends[#sends], initiallyCollected, 67)
+assert(not link:ready() and not link:hasCachedExposure(exposure))
+assert(#restores == beforeCollectedRemount, "saving a remount cannot overwrite the live view")
+
 print("Pregnancy journal relay tests passed")

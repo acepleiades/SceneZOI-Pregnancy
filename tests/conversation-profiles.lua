@@ -27,11 +27,21 @@ local zoi = {Bio = bio, Ambition = ambition, Relationship = relationship}
 function zoi:IsDeath() return false end
 function zoi:GetComponent(component) return self[component] end
 
+local autonomy = {followGlobal = true, globalEnabled = true, pregnancyAllowed = true}
+function autonomy:IsFollowGlobalAutonomyEnabled() return self.followGlobal end
+function autonomy:GetGlobalOption() return {AutonomyEnable = {Value = self.globalEnabled}} end
+function autonomy:ResolveToggleOption(owner, kind)
+    assert(owner == zoi and kind == "AllowPregnancy", "Never use the lease's live forced disable as permission")
+    return self.pregnancyAllowed
+end
+
 inzoi = {
     FB1EntityId = function() return {} end,
     EB2ComponentType = {Bio = "Bio", Ambition = "Ambition", Relationship = "Relationship"},
     EB1GrowthStep = {Adult = "adult"},
+    EB1AutonomyOptionType = {AutonomyEnable = "AutonomyEnable", AllowPregnancy = "AllowPregnancy"},
     getB2Manager = function(name)
+        if name == "FB2AutonomyOptionManager" then return autonomy end
         assert(name == "FB2EntityManager")
         return {FindCharacter = function(_, id) return id.Value == 101 and zoi or nil end}
     end,
@@ -47,3 +57,13 @@ ambition.completed, ambition.item = false, "Family"
 assert(not Profiles.read("101", "202").family_context, "Family is a category, not the Parenting item")
 zoi.Ambition = nil
 assert(Profiles.read("101", "202").available and not Profiles.read("101", "202").family_context)
+
+local beforeLease = Profiles.authority("101", true)
+assert(beforeLease.autonomy_enabled and beforeLease.allow_pregnancy)
+assert(not Profiles.authority("101", false).autonomy_enabled)
+assert(not Profiles.authority("101", nil).autonomy_enabled)
+autonomy.globalEnabled = false
+assert(not Profiles.authority("101", true).autonomy_enabled)
+autonomy.followGlobal, autonomy.pregnancyAllowed = false, false
+local afterChange = Profiles.authority("101", true)
+assert(afterChange.autonomy_enabled and not afterChange.allow_pregnancy)

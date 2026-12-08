@@ -29,6 +29,14 @@ local cautious = {available = true, intent = "avoiding", traits = {["Risk-averse
 local needsReassurance = {available = true, closeness = 1}
 
 do
+    local calm = {available = true, positive = true}
+    assert(Conversation.proposal(calm, ACTOR, context("late", 6)).motive ~= "swept_up",
+        "A late stage by itself does not make the speaker impulsive")
+    calm.own_high = true
+    assert(Conversation.proposal(calm, ACTOR, context("late", 6)).motive == "swept_up")
+end
+
+do
     local newParent = {available = true, family_context = true, closeness = 2}
     local scene = context()
     local proposal = Conversation.proposal(newParent, ACTOR, scene)

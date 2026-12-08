@@ -43,4 +43,11 @@ function SceneTrust.playerOrigin(origin)
     return origin == "manual_picker" or origin == "hzoi_player"
 end
 
+function SceneTrust.protectionWalkout(event, addonId)
+    local facts = event.result_facts
+    local stop = facts and facts.stop_origin
+    return stop and facts.stop_reason == "addon_requested"
+        and stop.addon_id == (addonId or "scenezoi.pregnancy") and stop.reason == "protection_disagreement"
+end
+
 return SceneTrust

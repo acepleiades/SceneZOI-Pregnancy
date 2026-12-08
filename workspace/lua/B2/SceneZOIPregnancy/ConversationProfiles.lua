@@ -2,7 +2,8 @@
 local Client = require("SceneZOIAddon.Client")
 local Native = require("SceneZOIPregnancy.NativePregnancy")
 local Profiles = {}
-local TRAITS = {"Adventurer", "Artist", "Cooperator", "Flirt", "Needy", "Perfectionist", "Risk-averse", "Romantic"}
+local TRAITS = {"Adventurer", "Arrogant", "Artist", "Cooperator", "Flirt", "Helper", "Needy",
+    "Peacemaker", "Perfectionist", "Risk-averse", "Romantic"}
 local PARENTING = "Parenting"
 
 local function zoiId(value)
@@ -37,8 +38,9 @@ function Profiles.authority(id, autonomyAtEntry)
         local manager = inzoi.getB2Manager("FB2AutonomyOptionManager")
         local kinds = inzoi.EB1AutonomyOptionType
         if not zoi or not manager or not kinds then return end
-        local autonomyEnabled = autonomyAtEntry
-        if autonomyEnabled == nil then autonomyEnabled = manager:ResolveToggleOption(zoi, kinds.AutonomyEnable) == true end
+        -- SceneZOI suppresses live AutonomyEnable for playback. Only the
+        -- pre-suppression observation can grant permission during this lease.
+        local autonomyEnabled = autonomyAtEntry == true
         if autonomyEnabled and manager:IsFollowGlobalAutonomyEnabled() then
             autonomyEnabled = manager:GetGlobalOption().AutonomyEnable.Value == true
         end
@@ -105,6 +107,7 @@ function Profiles.read(who, other, snapshot)
     end)
     local types = inzoi.EB1EmotionType or {}
     profile.tired = mood ~= nil and mood == types.Tired
+    profile.angry = mood ~= nil and mood == types.Irritated
     profile.worried = mood ~= nil and (mood == types.Worried or mood == types.Uneasy)
     profile.touched = mood ~= nil and mood == types.Touched
     profile.positive = optional(function()

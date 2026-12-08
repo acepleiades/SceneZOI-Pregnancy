@@ -49,7 +49,7 @@ local function bestMotive(motives, participant, beat)
     return ties[(seed % #ties) + 1], top
 end
 
-local function score(profile, participant, context)
+local function score(profile, participant, context, proposing)
     if type(profile) ~= "table" or profile.available ~= true then return nil end
     local traits = type(profile.traits) == "table" and profile.traits or {}
     local avoiding, trying = bit(profile.intent == "avoiding"), bit(profile.intent == "trying")
@@ -70,7 +70,7 @@ local function score(profile, participant, context)
             score = 4 * trying + 3 * familyContext + closeness + positive - 3 * avoiding - unfamiliar,
         }
     end
-    if late == 1 then
+    if late == 1 and (not proposing or profile.own_high == true or traits.Adventurer == true or traits.Cooperator == true) then
         motives[#motives + 1] = {name = "swept_up", score = 1 + 2 * late + heat + bit(traits.Artist) + positive}
     end
     local motive, topMotive = bestMotive(motives, participant, context.beat)
@@ -94,7 +94,7 @@ function Conversation.proposal(profile, participant, context)
     if not validContext(context) or (participant ~= context.actor_id and participant ~= context.target_id) then
         return nil
     end
-    local response = score(profile, participant, context)
+    local response = score(profile, participant, context, true)
     if response then return {motive = response.motive, urge = response.urge, tired = response.tired} end
 end
 
@@ -163,8 +163,12 @@ function Conversation.new()
 
     function model:cancel(reason)
         if not current then return end
-        current.approval = nil
+        current.approval, current.pending = nil, nil
         if not current.closed then current.closed = nonempty(reason) and reason or "cancelled" end
+    end
+
+    function model:releasePlayerRequest(result)
+        if current and current.pending == result then current.pending = nil end
     end
 
     function model:allowsRemoval(result, context)
@@ -174,7 +178,7 @@ function Conversation.new()
             and context.active_seconds >= current.last_ask
     end
 
-    function model:ask(context, askerId, askerProfile, responderProfile, appeal)
+    function model:ask(context, askerId, askerProfile, responderProfile, appeal, answerOrigin)
         if not validContext(context) then
             self:cancel("scene_invalidated")
             return outcome("unavailable", "unverified_scene")
@@ -197,6 +201,7 @@ function Conversation.new()
             self:cancel("scene_invalidated")
         end
         if current.closed then return outcome("closed", current.closed, current.count) end
+        if current.pending then return outcome("awaiting_player", "player_answer_pending", current.count) end
 
         local beat = BEATS[context.beat]
         if current.count > 0 and (beat <= current.beat or context.active_seconds - current.last_ask < FOLLOW_UP_SECONDS) then
@@ -204,7 +209,14 @@ function Conversation.new()
         end
 
         local responderId = askerId == context.actor_id and context.target_id or context.actor_id
-        local proposer = score(askerProfile, askerId, context)
+        local proposer = score(askerProfile, askerId, context, true)
+        if answerOrigin == "player" then
+            local result = outcome("player_reply_required", "player_answer_pending", current.count + 1)
+            result.asker_id, result.responder_id = askerId, responderId
+            result.asker_motive = proposer and proposer.motive
+            current.pending = result
+            return result
+        end
         local responder = score(responderProfile, responderId, context)
         local previousConcern = current.asker_id == askerId and current.last_concern or nil
         local status, reason, replyScore = reply(responder, previousConcern, appeal)

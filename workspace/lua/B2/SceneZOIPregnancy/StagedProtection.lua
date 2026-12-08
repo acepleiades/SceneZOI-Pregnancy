@@ -79,9 +79,9 @@ local function context(snapshot, host, addonId)
     end
     local beforeLease = {}
     for _, person in ipairs(people) do
-        beforeLease[person.id] = person.autonomy_at_entry == true
+        if type(person.autonomy_at_entry) ~= "boolean" then return end
+        beforeLease[person.id] = person.autonomy_at_entry
     end
-    if beforeLease[actor] == nil or beforeLease[target] == nil then return end
     return {
         instance_id = host, session_id = session, scene_id = session,
         node_id = snapshot.node_id, revision = snapshot.revision, stage = stageNumber, beat = beat,
@@ -170,15 +170,42 @@ function StagedProtection.new(options)
         if not result or result.status ~= "yes" or result.request_origin ~= "autonomy" then return end
         local automated = {result.asker_id}
         if result.answer_origin == "autonomy" then automated[2] = result.responder_id end
+        local facts = decisionFacts(ctx, row)
+        facts.manual_override = options.manuallyAsked(ctx.session_id)
+        if not facts.participants[actor].allow_pregnancy or not facts.participants[target].allow_pregnancy then return end
         for _, id in ipairs(automated) do
-            if options.authority(id, ctx.before_lease[id]).autonomy_enabled ~= true then return end
+            if not Autonomy.canDecide(options.mode(), facts, id) then return end
         end
         return automated
     end
 
+    function self:takePlayerProposal(ctx, chooser)
+        local state = sessions[ctx.session_id]
+        local pending = state and state.playerProposal
+        local scope = pending and pending.scope
+        if not scope or pending.responder_id ~= chooser or scope.instance_id ~= ctx.instance_id
+            or scope.actor_id ~= ctx.actor_id or scope.target_id ~= ctx.target_id
+            or scope.encounter_origin ~= ctx.origin then return end
+        state.playerProposal, state.stopped = nil, true
+        state.model:cancel("player_answered")
+        return pending
+    end
+
+    local function abandon(state)
+        local exchange = state.conversation
+        if not exchange then return end
+        if exchange.playerRequest and state.playerProposal ~= exchange.playerRequest then
+            state.model:releasePlayerRequest(exchange.playerRequest)
+        elseif exchange.unheardReply then
+            state.stopped = true
+        end
+        state.conversation = nil
+    end
+
     local function converse(state, ctx, row, result, profiles)
         local id = ctx.session_id
-        local exchange = {}
+        local pending = result.status == "player_reply_required"
+        local exchange = {playerRequest = pending and result, unheardReply = result.status == "hesitate"}
         local policyRevision, expectedOn = row.policy_revision, row.on
         state.conversation = exchange
         if result.status == "yes" or result.status == "no" then state.stopped = true end
@@ -186,10 +213,19 @@ function StagedProtection.new(options)
         local function current()
             return sessions[id] == state and state.conversation == exchange
         end
+        local function delivered(index)
+            if not current() then return end
+            if pending and index == 1 then state.playerProposal = result end
+            if index == 2 then exchange.unheardReply = false end
+        end
         local function settle(completed)
             if not current() or exchange.proofRequested then return end
+            if completed == true then
+                if pending then delivered(1) end
+                exchange.unheardReply = false
+            end
             if result.status ~= "yes" or completed ~= true then
-                state.conversation = nil
+                abandon(state)
                 return
             end
             exchange.proofRequested = true
@@ -209,7 +245,7 @@ function StagedProtection.new(options)
                 state.conversation = nil
             end
         end
-        if options.converse(ctx, result, profiles, settle) == false and current() then settle(false) end
+        if options.converse(ctx, result, profiles, settle, delivered) == false and current() then settle(false) end
     end
 
     local function refresh(snapshot, host)
@@ -220,17 +256,17 @@ function StagedProtection.new(options)
         if ctx then observeCommit(state, ctx, row) end
         local mode = options.mode()
         if mode == "off" or options.manuallyAsked(id) or row and (row.auto ~= true or row.scope) then
-            state.conversation = nil
+            abandon(state)
             if options.manuallyAsked(id) then state.stopped = true end
             return
         end
-        if not ctx or state.stopped or state.conversation then return end
+        if not ctx or state.stopped or state.conversation or state.playerProposal then return end
         local facts = decisionFacts(ctx, row)
         if snapshot.game_scale == 0 or state.beats[ctx.beat] or not options.supports() then return end
         if facts.manual_override or not facts.participants[ctx.actor_id].allow_pregnancy
             or not facts.participants[ctx.target_id].allow_pregnancy then return end
         if not options.registered() then
-            options.request("register_integration", {capabilities={"attachments","tasks"}})
+            options.request("register_integration", {capabilities={"attachments","tasks","interrupt"}})
             return
         end
         if not options.adults(ctx.actor_id, ctx.target_id) then return end
@@ -242,14 +278,16 @@ function StagedProtection.new(options)
             profiles[participant] = options.profile(participant, other, snapshot)
             if profiles[participant] then profiles[participant].jitter = options.jitter() end
         end
-        state.beats[ctx.beat] = true
         local result = Autonomy.ask(state.model, ctx, mode, facts, profiles)
+        if result and result.status == "player_reply_required" and not ctx.focused then
+            state.model:releasePlayerRequest(result)
+            return
+        end
+        state.beats[ctx.beat] = true
         if not result then return end
         state.askedAt = ctx.active_seconds
         report("staged_protection_decision", ctx, result)
-        if result.status ~= "player_reply_required" or ctx.focused then
-            converse(state, ctx, row, result, profiles)
-        end
+        converse(state, ctx, row, result, profiles)
     end
 
     function self:onEvent(snapshot, host)
@@ -266,8 +304,8 @@ function StagedProtection.new(options)
         end
         local state = sessions[id]
         if not state then return end
-        if name == "node_leaving" or name == "plan_stage_changed" then
-            state.conversation = nil
+        if name == "node_leaving" or name == "node_preparing" or name == "plan_stage_changed" then
+            abandon(state)
             return
         end
         refresh(snapshot, host)
@@ -278,7 +316,7 @@ function StagedProtection.new(options)
         for id, watch in pairs(monitor) do
             local state = sessions[id]
             local awaitingReceipt = state.change and not state.change.active
-            if (awaitingReceipt or (enabled and not state.stopped and not state.conversation))
+            if (awaitingReceipt or (enabled and not state.stopped and not state.conversation and not state.playerProposal))
                 and not watch.pending and now ~= watch.polledAt then
                 watch.pending, watch.polledAt = true, now
                 if not options.request("get_session", {session_id=id}, function(reply)

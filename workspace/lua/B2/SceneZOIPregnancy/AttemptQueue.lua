@@ -249,9 +249,11 @@ function AttemptQueue.new(options)
         local facts = event.result_facts
         local origin = SceneTrust.origin(event)
         local clean = event.phase == "ended" and type(facts) == "table"
-            and facts.cleanup_complete == true and facts.stop_reason == "ok"
-            and facts.cleanup_code == "ok" and type(facts.stop_origin) == "table"
-            and facts.stop_origin.source == "framework" and positiveIndex(event.event_index)
+            and facts.cleanup_complete == true and positiveIndex(event.event_index)
+            and ((facts.stop_reason == "ok" and facts.cleanup_code == "ok"
+                and type(facts.stop_origin) == "table" and facts.stop_origin.source == "framework")
+                or ((facts.cleanup_code == "addon_requested" or facts.cleanup_code == "ok")
+                    and SceneTrust.protectionWalkout(event, options.addonId)))
         local activeLifecycle = lifecycle
         local attempted = {}
         for _, attempt in ipairs(session.pending) do

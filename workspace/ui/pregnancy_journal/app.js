@@ -14,7 +14,6 @@
     const maxPacketLength = 140000;
     let activeWorld;
     let activeSince;
-    let provisionalGeneration;
     let previous;
 
     async function execute(command, params) {
@@ -68,7 +67,7 @@
         // Legacy saves never call onLoad. Start a provisional journal only after
         // gameplay is stable. A later native callback always replaces this view's state.
         if (state.status === 'awaiting_load' && now - activeSince >= legacyLoadDelay) {
-            if (store.confirmMissing(generation).ok) provisionalGeneration = generation;
+            store.confirmMissing(generation);
             return store.read();
         }
         return state;
@@ -94,7 +93,7 @@
             if (read) {
                 Object.assign(reply, {generation, revision: state.revision, save_epoch: state.save_epoch, status: state.status});
                 if (state.status === 'ready') {
-                    reply.source = provisionalGeneration === generation ? 'provisional' : 'restored';
+                    reply.source = state.source;
                     reply.snapshot = state.snapshot;
                 }
             } else {

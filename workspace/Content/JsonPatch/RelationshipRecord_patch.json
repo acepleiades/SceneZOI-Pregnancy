@@ -74,6 +74,402 @@
           }
         ]
       }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionConceiveAgreementAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreementAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionConceiveAgreementResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreementResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionSensationAgreementAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSensationAgreementAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionSensationAgreementResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSensationAgreementResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionThrillAgreementAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionThrillAgreementAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionThrillAgreementResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionThrillAgreementResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionClosenessAgreementAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionClosenessAgreementAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionClosenessAgreementResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionClosenessAgreementResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionSweptUpAgreementAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSweptUpAgreementAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionSweptUpAgreementResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSweptUpAgreementResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionMutualConception",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionMutualConception_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionNeutralAgreementAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionNeutralAgreementAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionNeutralAgreementResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionNeutralAgreementResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionManualAgreementAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualAgreementAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionManualAgreementResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualAgreementResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionManualHesitationAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualHesitationAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionManualHesitationResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualHesitationResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionManualRefusalAsker",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualRefusalAsker_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionManualRefusalResponder",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualRefusalResponder_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionProtectedRefusal",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionProtectedRefusal_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionWalkoutSelf",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionWalkoutSelf_1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "RelationshipRecord",
+      "Enabled": true,
+      "Value": {
+        "Id": "SceneZOIPregnancy_ProtectionWalkoutPartner",
+        "bIsImportant": false,
+        "Icon": "None",
+        "TooltipTextId": "",
+        "RelationshipRecordTags": [],
+        "DataList": [
+          {
+            "ListKey": "1",
+            "DescTextId": "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionWalkoutPartner_1"
+          }
+        ]
+      }
     }
   ]
 }

@@ -4,15 +4,11 @@ local StorySequence = {}
 local LINE_SECONDS = 1.7
 local CONTROL_TIMEOUT = 1
 local TASK = "excitement"
-local CAPABILITIES = {"attachments", "tasks"}
+local CAPABILITIES = {"attachments", "tasks", "interrupt"}
 
 local function taskControl(session, id, hold)
     return {session_id = session, participant_id = id, task_id = TASK,
         rate_multiplier = hold and 0 or 1, completion_hold = hold}
-end
-
-local function counterpart(story, speaker)
-    return speaker == story.actor and story.target or story.actor
 end
 
 function StorySequence.new(options)
@@ -31,7 +27,7 @@ function StorySequence.new(options)
         local line = story.visible
         story.visible = nil
         if line and options.clear then
-            options.clear(line.speaker_id, counterpart(story, line.speaker_id), line.line)
+            options.clear(line.speaker_id, line.partner_id, line.line)
         end
     end
 
@@ -57,17 +53,17 @@ function StorySequence.new(options)
         if onDone then onDone(finished) end
     end
 
-    local function stop()
+    local function stop(finished)
         if not current then return end
         local story = current
         current = nil
         clearLine(story)
         restoreControls(story)
-        complete(story, false)
+        complete(story, finished == true)
     end
 
     local function acquireControls(story)
-        local ids = {story.actor, story.target}
+        local ids = story.participantIds
         story.awaiting = #ids
         local function resolved()
             story.awaiting = story.awaiting - 1
@@ -82,21 +78,30 @@ function StorySequence.new(options)
         end
     end
 
-    function sequence:play(context, lines, onDone)
+    function sequence:play(context, lines, onDone, onDelivered)
         local viewer = options.controlled()
         if current or context.focused ~= true or not viewer
-            or (viewer ~= context.actor_id and viewer ~= context.target_id)
             or type(context.instance_id) ~= "string" or type(context.session_id) ~= "string"
-            or type(context.node_id) ~= "string" or type(context.actor_id) ~= "string"
-            or type(context.target_id) ~= "string" or context.actor_id == context.target_id then return false end
-        if type(lines) ~= "table" or #lines < 1 or #lines > 2 then return false end
+            or type(context.node_id) ~= "string" or type(lines) ~= "table" or #lines == 0 then return false end
+        local roster, member = {}, {}
+        for _, id in ipairs(context.participant_ids or {context.actor_id, context.target_id}) do
+            if type(id) ~= "string" or id == "" or member[id] then return false end
+            roster[#roster + 1], member[id] = id, true
+        end
+        if #roster < 2 or not member[viewer] then return false end
+        local queue = {}
         for _, line in ipairs(lines) do
-            if type(line.line) ~= "string" or line.line == ""
-                or (line.speaker_id ~= context.actor_id and line.speaker_id ~= context.target_id) then return false end
+            if type(line) ~= "table" or type(line.line) ~= "string" or line.line == ""
+                or not member[line.speaker_id] then return false end
+            local partner = line.partner_id or (line.speaker_id == roster[1] and roster[2] or roster[1])
+            local seconds = line.seconds or LINE_SECONDS
+            if not member[partner] or partner == line.speaker_id or type(seconds) ~= "number"
+                or not (seconds > 0 and seconds < math.huge) then return false end
+            queue[#queue + 1] = {speaker_id = line.speaker_id, partner_id = partner, line = line.line, seconds = seconds}
         end
         local story = {host = context.instance_id, session = context.session_id, node = context.node_id,
-            actor = context.actor_id, target = context.target_id, viewer = viewer,
-            lines = lines, onDone = onDone, index = 0, requestedControls = {}, awaiting = 0,
+            participantIds = roster, viewer = viewer, lines = queue,
+            onDone = onDone, onDelivered = onDelivered, index = 0, requestedControls = {}, awaiting = 0,
             acquireUntil = clock() + CONTROL_TIMEOUT}
         current = story
         if not options.supports or options.supports() then
@@ -144,15 +149,14 @@ function StorySequence.new(options)
             return
         end
         local line = story.lines[story.index + 1]
-        if not line then return stop() end
+        if not line then return stop(true) end
         clearLine(story)
         story.index = story.index + 1
-        story.nextLine = now + LINE_SECONDS
-        if options.say(line.speaker_id, counterpart(story, line.speaker_id), line.line) == false then return stop() end
+        story.nextLine = now + line.seconds
+        if options.say(line.speaker_id, line.partner_id, line.line) == false then return stop() end
         story.visible = line
         report("story_speech", story, line, now)
-        -- The proposal can settle while the player reads the last bubble.
-        if story.index == #story.lines then complete(story, true) end
+        if story.onDelivered then story.onDelivered(story.index) end
     end
 
     function sequence:reset()

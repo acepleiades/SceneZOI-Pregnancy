@@ -1,23 +1,111 @@
 {
   "TableId": "ST_RelationshipRecord_77FD0233",
   "Entries": {
-    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionAgreed_1": "We agreed to go without protection.",
-    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreement_1": "We decided to try for a baby.",
-    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRefused_1": "We disagreed about whether to use protection.",
-    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRegret_1": "I had second thoughts about going without protection."
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionAgreed_1": "We agreed to go without a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreement_1": "We went without a condom to try for a baby.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRefused_1": "We disagreed about whether to use a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRegret_1": "I had second thoughts about going without a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreementAsker_1": "I said I wanted a baby, and they agreed to go without a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreementResponder_1": "They said they wanted a baby. I agreed to go without a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSensationAgreementAsker_1": "I asked to go without a condom because I thought it would feel better. They agreed.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSensationAgreementResponder_1": "They thought it would feel better without a condom. I agreed.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionThrillAgreementAsker_1": "Going without a condom felt like a thrill to me. I asked, and they agreed.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionThrillAgreementResponder_1": "They said the risk of going without a condom excited them. I agreed.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionClosenessAgreementAsker_1": "I said I wanted to feel closer to them. They agreed to go without a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionClosenessAgreementResponder_1": "They said they wanted to feel closer to me. I agreed to go without a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSweptUpAgreementAsker_1": "I got caught up in the moment and asked to go without a condom. They agreed.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSweptUpAgreementResponder_1": "They got caught up in the moment and asked to go without a condom. I agreed.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionMutualConception_1": "We both said we wanted a baby and agreed to go without a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionNeutralAgreementAsker_1": "I asked if we could go without a condom. They agreed.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionNeutralAgreementResponder_1": "They asked if we could go without a condom. I agreed.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualAgreementAsker_1": "I chose to go without the condom, and they said yes.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualAgreementResponder_1": "They chose to go without the condom, and I said yes.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualHesitationAsker_1": "I chose to go without the condom. They said they were unsure.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualHesitationResponder_1": "They chose to go without the condom. I told them I was unsure.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualRefusalAsker_1": "I chose to go without the condom. They asked me to put it back on.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualRefusalResponder_1": "They chose to go without the condom. I told them I wanted it back on.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionProtectedRefusal_1": "We disagreed about removing the condom and kept it on.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionWalkoutSelf_1": "I walked away after we disagreed about going without a condom.",
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionWalkoutPartner_1": "They walked away after we disagreed about going without a condom."
   },
   "Texts": {
     "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionAgreed_1": {
-      "en": "We agreed to go without protection."
+      "en": "We agreed to go without a condom."
     },
     "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreement_1": {
-      "en": "We decided to try for a baby."
+      "en": "We went without a condom to try for a baby."
     },
     "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRefused_1": {
-      "en": "We disagreed about whether to use protection."
+      "en": "We disagreed about whether to use a condom."
     },
     "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionRegret_1": {
-      "en": "I had second thoughts about going without protection."
+      "en": "I had second thoughts about going without a condom."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreementAsker_1": {
+      "en": "I said I wanted a baby, and they agreed to go without a condom."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionConceiveAgreementResponder_1": {
+      "en": "They said they wanted a baby. I agreed to go without a condom."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSensationAgreementAsker_1": {
+      "en": "I asked to go without a condom because I thought it would feel better. They agreed."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSensationAgreementResponder_1": {
+      "en": "They thought it would feel better without a condom. I agreed."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionThrillAgreementAsker_1": {
+      "en": "Going without a condom felt like a thrill to me. I asked, and they agreed."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionThrillAgreementResponder_1": {
+      "en": "They said the risk of going without a condom excited them. I agreed."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionClosenessAgreementAsker_1": {
+      "en": "I said I wanted to feel closer to them. They agreed to go without a condom."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionClosenessAgreementResponder_1": {
+      "en": "They said they wanted to feel closer to me. I agreed to go without a condom."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSweptUpAgreementAsker_1": {
+      "en": "I got caught up in the moment and asked to go without a condom. They agreed."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionSweptUpAgreementResponder_1": {
+      "en": "They got caught up in the moment and asked to go without a condom. I agreed."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionMutualConception_1": {
+      "en": "We both said we wanted a baby and agreed to go without a condom."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionNeutralAgreementAsker_1": {
+      "en": "I asked if we could go without a condom. They agreed."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionNeutralAgreementResponder_1": {
+      "en": "They asked if we could go without a condom. I agreed."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualAgreementAsker_1": {
+      "en": "I chose to go without the condom, and they said yes."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualAgreementResponder_1": {
+      "en": "They chose to go without the condom, and I said yes."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualHesitationAsker_1": {
+      "en": "I chose to go without the condom. They said they were unsure."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualHesitationResponder_1": {
+      "en": "They chose to go without the condom. I told them I was unsure."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualRefusalAsker_1": {
+      "en": "I chose to go without the condom. They asked me to put it back on."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionManualRefusalResponder_1": {
+      "en": "They chose to go without the condom. I told them I wanted it back on."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionProtectedRefusal_1": {
+      "en": "We disagreed about removing the condom and kept it on."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionWalkoutSelf_1": {
+      "en": "I walked away after we disagreed about going without a condom."
+    },
+    "mod_RelationshipRecord_SceneZOIPregnancy_ProtectionWalkoutPartner_1": {
+      "en": "They walked away after we disagreed about going without a condom."
     }
   }
 }

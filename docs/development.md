@@ -300,10 +300,11 @@ matched its starting value.
 ## First playable handoff and conversation outcomes
 
 The normal Stat binding enabled the native pregnancy writer for verified
-player starts at this checkpoint. An existing save without a Pregnancy journal first opens in
-provisional mode. Save normally once with the mod enabled, then reload that
-save and check that `journal_ready` reports `source=restored`. A provisional
-journal can record attempts but cannot authorize a native write. The normal
+player starts at this checkpoint. An existing save without a Pregnancy
+journal first opens in provisional mode. The original build needed a save
+and reload before `journal_ready` reported `source=restored`. The First
+Aid Kit section describes how the current build also accepts a save in a
+known live view. A provisional journal can record attempts. The normal
 roll remains 10% per eligible, reviewed finish.
 
 In retail build `20261208.17895.W-364526`, a disposable Save As copy was
@@ -470,10 +471,19 @@ retains the same deadline. At the deadline, a passing draw follows the
 existing claim and native eligibility checks. An existing native
 pregnancy closes the pending exposure as ineligible.
 
-The kit becomes available once the original exposures are in the save
-view. When the action finishes, Lua stamps a native entity tag on the
-recipient for each treated exposure before marking it treated in the
-journal. The tag travels with the Zoi's saved state and expires after
+On an older save with no Pregnancy data, an ordinary save or Save As can
+activate the journal without a reload. The live relay must already know
+the journal view, and the game's SaveState collector must have taken a
+valid snapshot from that same view. Lua fences the save before accepting
+the new epoch. A replacement view can still become authoritative through
+a valid native load, which leaves restored pending and claimed rows inert.
+A provisional or unverified view cannot offer the kit or start a native
+pregnancy.
+
+The kit becomes available once the authorized save view acknowledges the
+original exposure. When the action finishes, Lua stamps a native entity
+tag on the recipient for each treated exposure before marking it treated in
+the journal. The tag travels with the Zoi's saved state and expires after
 seven in-game days. If the save view still holds an untreated row on
 reload, Lua checks for the exact tag before settling the original draw
 and deadline. The Lua log records `exposures_treated` at completion and

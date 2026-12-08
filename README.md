@@ -340,21 +340,48 @@ agreement is rechecked against the current scene and policy before it can
 change protection. Changing scene, control, or protection can cancel the
 pending agreement.
 
+The conversation should sound like these two Zois in this moment.
+Write the opening as a question, a confession, or a declaration of what
+the speaker wants. A declaration still needs the other Zoi's answer before
+autonomous removal. Use the responder's own temperament for an emphatic
+yes, an uneasy yes, a pause, or a firm no. After a refusal, a third line
+can accept staying protected or signal an angry exit. When the player
+controls the Zoi whose answer is due, leave the choice with the existing
+Barrier Protection switch. A stage change cannot answer for that Zoi or
+repeat a request they have already heard. A new approach follows a
+spoken hesitation and a genuinely new opportunity.
+
+Determine free will from the game's settings while accounting for
+SceneZOI's temporary autonomy lock. The lock keeps ordinary interactions
+from interrupting playback. Use the permission recorded before that lock
+and recheck native permissions before applying an agreement.
+
+Treat dialogue as an ordered list of speakers and lines. While the exchange
+is visible, suspend excitement progress and completion for both participants
+until the final line has had its reading time. Derive the duration from the
+lines actually shown so a longer exchange has room to breathe. A scene
+change, control switch, or Exit clears an interrupted exchange and releases
+its hold.
+
 Speech bubbles and custom memories are English during development. The
 first release requires translations for all 15 languages supported by
 inZOI, once the English text is settled.
 
-An agreement or disagreement goes into the pair's **Relationship Log**.
-A Zoi's second thoughts belong to that Zoi's side of the history.
-A mutual agreement to try for a child has a separate entry, and the
-game awards its own pregnancy milestones when a Zoi learns the news.
+Write the decision plainly in the pair's **Relationship Log**, including
+that they used or removed a condom. When the speaker shared a reason,
+record that reason from each Zoi's perspective. A manual choice can be
+recorded with the other Zoi's stated reaction and without guessing why
+the player made it. A Zoi's second thoughts belong to their side of
+the history. A mutual decision to try for a child has its own record.
+Leave the entry's styling and new-event indicator to inZOI. The game
+awards its own pregnancy milestones when a Zoi learns the news.
 
 After the encounter, some Zois can have second thoughts about a decision
 they actually carried out. A significant shared refusal or appreciated
 reassurance can affect native Romance. The reviewed Standing Rear Sex
 finish can start an ordinary inZOI pregnancy after a passing draw and
-clean scene Exit. For an existing save, save once with Pregnancy enabled
-and reload it to initialize the journal that authorizes the handoff.
+clean scene Exit. On an existing save, save once with Pregnancy enabled
+so the game can collect the journal that authorizes the handoff.
 [Development results and supported scenes](docs/development.md#first-playable-handoff-and-conversation-outcomes) · [Native protection dialogue and memories](docs/development.md#native-protection-dialogue-and-memories)
 
 ## Build and verify in this order

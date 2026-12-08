@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local Consequences = require("SceneZOIPregnancy.Consequences")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
+local StoryDialogue = require("SceneZOIPregnancy.StoryDialogue")
 local Aftermath = {}
 
 function Aftermath.new(options)
@@ -15,10 +16,10 @@ function Aftermath.new(options)
         })
     end
 
-    function self:exchanged(context, result, asker, responder)
+    function self:exchanged(context, result, asker, responder, story)
         if not SceneTrust.playerOrigin(context.origin) and context.origin ~= "hzoi_npc" then return end
         exchanges[context.session_id] = {
-            context = context, result = result,
+            context = context, result = result, story = story,
             facts = {asker_at_decision = asker, responder_at_decision = responder, beat = context.beat,
                 refusal_shared = result.status == "no"},
         }
@@ -50,23 +51,23 @@ function Aftermath.new(options)
         if not entry or entry.context.instance_id ~= instance then return end
         exchanges[event.session_id] = nil
         local result = event.result_facts
+        local walkedOut = SceneTrust.protectionWalkout(event, options.addonId)
+        local ordinaryExit = result and result.stop_reason == "ok" and result.cleanup_code == "ok"
+            and result.stop_origin and result.stop_origin.source == "framework"
         if event.phase ~= "ended" or SceneTrust.origin(event) ~= entry.context.origin or not result
-            or result.cleanup_complete ~= true or result.cleanup_code ~= "ok" or result.stop_reason ~= "ok"
-            or not result.stop_origin or result.stop_origin.source ~= "framework" then return end
+            or result.cleanup_complete ~= true
+            or not (ordinaryExit or walkedOut and (result.cleanup_code == "ok" or result.cleanup_code == "addon_requested")) then return end
+        walkedOut = walkedOut and entry.story and entry.story.endEncounter ~= nil
         entry.facts.cleanup_succeeded = true
         local effect = Consequences.relationship(entry.result, entry.facts)
         if effect then apply("protection_relationship", options.relationship, entry, effect) end
         if options.remember then
             local decision = entry.result
-            local key
-            if decision.status == "yes" and entry.facts.removal_committed then
-                key = decision.asker_motive == "conceive_now" and "conceive_agreement" or "agreed"
-            elseif decision.status == "no" then
-                key = "refused"
-            end
-            if key then
-                options.remember(decision.asker_id, decision.responder_id, key)
-                options.remember(decision.responder_id, decision.asker_id, key)
+            if decision.status == "no" or entry.facts.removal_committed then
+                local first = StoryDialogue.memory(decision, "asker", entry.story, walkedOut)
+                local second = StoryDialogue.memory(decision, "responder", entry.story, walkedOut)
+                if first then options.remember(decision.asker_id, decision.responder_id, first) end
+                if second then options.remember(decision.responder_id, decision.asker_id, second) end
             end
         end
         if entry.facts.removal_committed and entry.result.hesitant then

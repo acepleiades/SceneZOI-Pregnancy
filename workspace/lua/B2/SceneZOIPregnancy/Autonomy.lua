@@ -91,14 +91,14 @@ function Autonomy.ask(model, context, mode, facts, profiles, appeal)
 
     local responder
     if proposal.answer_origin == "autonomy" then responder = profiles[proposal.responder_id] end
-    local reply = model:ask(context, proposal.asker_id, profiles[proposal.asker_id], responder, appeal)
-    if reply.status ~= "yes" and reply.status ~= "no" and reply.status ~= "hesitate" then return nil end
-    if proposal.answer_origin == "player" then
-        -- Reserve an approach in the same conversation without scoring an answer for the player.
-        proposal.status, proposal.attempt = "player_reply_required", reply.attempt
-        return proposal
-    end
+    local reply = model:ask(context, proposal.asker_id, profiles[proposal.asker_id], responder, appeal,
+        proposal.answer_origin)
     reply.scope, reply.request_origin = proposal.scope, "autonomy"
+    if reply.status == "player_reply_required" then
+        reply.motive, reply.answer_origin = proposal.motive, "player"
+        return reply
+    end
+    if reply.status ~= "yes" and reply.status ~= "no" and reply.status ~= "hesitate" then return nil end
     reply.answer_origin, reply.decision_origin = "autonomy", "autonomy"
     return reply
 end

@@ -55,7 +55,8 @@ now = 30
 test:tick()
 test:tick()
 assert(#effects == 1 and effects[1][1] == "protection_regret" and effects[1][2].reaction == "second_thoughts")
-assert(#memories == 3 and memories[1].kind == "agreed" and memories[2].kind == "agreed")
+assert(#memories == 3 and memories[1].kind == "neutral_agreement_asker"
+    and memories[2].kind == "neutral_agreement_responder")
 assert(memories[1].owner == actor and memories[2].owner == target)
 assert(memories[3].owner == target and memories[3].kind == "regret")
 
@@ -94,7 +95,13 @@ assert(#effects == 3, "interrupted cleanup must not settle the exchange")
 
 local planned = {status = "yes", asker_id = actor, responder_id = target, asker_motive = "conceive_now"}
 ending.result_facts.stop_reason = "ok"
-test:exchanged(context, planned, asker, responder)
+test:exchanged(context, planned, asker, responder, {motive="conceive_now", mutualConception=true})
 test:confirmed(context, planned)
 test:finish(ending, host)
-assert(memories[#memories - 1].kind == "conceive_agreement" and memories[#memories].kind == "conceive_agreement")
+assert(memories[#memories - 1].kind == "mutual_conception" and memories[#memories].kind == "mutual_conception")
+
+test:exchanged(context, no, asker, responder, {endEncounter=actor})
+ending.result_facts = {cleanup_complete=true, cleanup_code="addon_requested", stop_reason="addon_requested",
+    stop_origin={addon_id="scenezoi.pregnancy", reason="protection_disagreement"}}
+test:finish(ending, host)
+assert(memories[#memories - 1].kind == "walkout_self" and memories[#memories].kind == "walkout_partner")

@@ -34,9 +34,11 @@ local function fixture()
             state.lines[#state.lines + 1] = {"clear", speaker, other, text}
         end,
     })
-    function state:play(dialogue)
-        return sequence:play(context, dialogue or lines, function(result)
+    function state:play(dialogue, scene)
+        return sequence:play(scene or context, dialogue or lines, function(result)
             self.outcomes[#self.outcomes + 1] = result
+        end, function(index)
+            self.delivered = index
         end)
     end
     return sequence, state
@@ -73,12 +75,12 @@ do
     sequence:tick()
     assert(table.concat(state.lines[2], "|") == "clear|12|11|ask")
     assert(table.concat(state.lines[3], "|") == "say|11|12|answer")
-    assert(#state.outcomes == 1 and state.outcomes[1] == true)
+    assert(#state.outcomes == 0 and state.delivered == 2)
     assert(#state.operations == 3 and sequence:active())
     state.now = 13.6
     sequence:tick()
     assert(table.concat(state.lines[4], "|") == "clear|11|12|answer")
-    assert(not sequence:active() and #state.outcomes == 1)
+    assert(not sequence:active() and #state.outcomes == 1 and state.outcomes[1] == true)
     for index, id in ipairs({"11", "12"}) do
         local release = state.operations[index + 3]
         assert(release.operation == "set_task_controls" and release.args.participant_id == id
@@ -112,9 +114,29 @@ do
     state.legacy = true
     assert(state:play({lines[1]}))
     sequence:tick()
-    assert(#state.lines == 1 and state.outcomes[1] == true and #state.operations == 1)
+    assert(#state.lines == 1 and #state.outcomes == 0 and #state.operations == 1)
     sequence:reset()
-    assert(not sequence:active() and #state.lines == 2 and #state.outcomes == 1)
+    assert(not sequence:active() and #state.lines == 2 and state.outcomes[1] == false)
+end
+
+do
+    local sequence, state = fixture()
+    local group = {instance_id=context.instance_id, session_id=context.session_id, node_id=context.node_id,
+        focused=true, participant_ids={"11","12","13"}}
+    assert(state:play({
+        {speaker_id="12", line="ask", seconds=2},
+        {speaker_id="11", line="answer", seconds=1},
+        {speaker_id="13", partner_id="12", line="third", seconds=3},
+        {speaker_id="12", partner_id="13", line="fourth", seconds=1},
+    }, group))
+    for _, tick in ipairs({10, 12, 13, 16, 16.9}) do state.now=tick; sequence:tick() end
+    assert(#state.operations == 4 and #state.outcomes == 0, "Hold every participant through the fourth line")
+    assert(table.concat(state.lines[5], "|") == "say|13|12|third")
+    assert(table.concat(state.lines[7], "|") == "say|12|13|fourth")
+    state.now = 17
+    sequence:tick()
+    assert(#state.operations == 7 and state.outcomes[1] == true)
+    for i=1,3 do assert(state.operations[i+4].args.rate_multiplier == 1) end
 end
 
 do

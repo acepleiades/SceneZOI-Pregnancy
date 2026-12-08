@@ -11,12 +11,14 @@ local Profiles = require("SceneZOIPregnancy.ConversationProfiles")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local Aftermath = require("SceneZOIPregnancy.Aftermath")
 local NativeConsequences = require("SceneZOIPregnancy.NativeConsequences")
+local Autonomy = require("SceneZOIPregnancy.Autonomy")
 local AutonomySettings = require("SceneZOIPregnancy.AutonomySettings")
 local StagedProtection = require("SceneZOIPregnancy.StagedProtection")
 local EmergencyKit = require("SceneZOIPregnancy.EmergencyKit")
 local DoseReceipts = require("SceneZOIPregnancy.DoseReceipts")
 local PregnancyNews = require("SceneZOIPregnancy.PregnancyNews")
 local StorySequence = require("SceneZOIPregnancy.StorySequence")
+local StoryDialogue = require("SceneZOIPregnancy.StoryDialogue")
 local NativeStory = require("SceneZOIPregnancy.NativeStory")
 
 local Runtime = {}
@@ -25,11 +27,6 @@ local EVENTS = {
     "session_started", "session_ending", "session_ended", "node_preparing", "node_entered", "node_leaving",
     "appearance_changed", "addon_control_changed", "task_completed",
     "plan_stage_changed", "plan_auto_mode_changed", "game_clock_changed",
-}
-
-local ASK_LINES = {
-    conceive_now = "ask_conceive", sensation = "ask_sensation", thrill = "ask_thrill",
-    closeness = "ask_closeness", swept_up = "ask_swept_up",
 }
 
 local function log(kind, data)
@@ -44,6 +41,7 @@ function Runtime.new(options)
     local nextExposureCheck = 0
     local settings, manuallyChanged = AutonomySettings.new(), {}
     local attempts = AttemptQueue.new({
+        addonId = options.addonId,
         inspect = Native.inspect,
         roll = options.roll or math.random,
         begin = options.begin,
@@ -84,7 +82,7 @@ function Runtime.new(options)
         disclosure = Native.disclosureState,
         report = report,
     })
-    local connection
+    local connection, staged
     local addonId = options.addonId or "scenezoi.pregnancy"
     local function controlled()
         local id = inzoi.FB2ControllerSystem.GetPossessEntityId()
@@ -97,6 +95,7 @@ function Runtime.new(options)
         relationship = NativeConsequences.relationship,
         remember = remember,
         report = report,
+        addonId = addonId,
     })
     local sequence = StorySequence.new({
         request = function(...) return connection.request(...) end,
@@ -106,25 +105,44 @@ function Runtime.new(options)
         controlled = controlled,
         report = report,
     })
-    local function converse(context, result, profiles, onDone)
-        local motive = result.asker_motive or result.motive
-        local line = result.decision_origin == "player" and "manual_remove" or ASK_LINES[motive] or "ask_remove"
-        local lines = {{speaker_id=result.asker_id, line=line}}
-        if result.status ~= "player_reply_required" then
-            lines[2] = {speaker_id=result.responder_id, line=result.status}
+    local function mayLeave(context, id)
+        local before = context.before_lease and context.before_lease[id]
+        if before == nil then return false end
+        return Autonomy.canDecide(settings:mode(os.time()), {
+            controlled_id=controlled(),
+            participants={[id]=Profiles.authority(id, before)},
+        }, id)
+    end
+    local function walkOut(context, id)
+        connection.request("get_session", {session_id=context.session_id}, function(reply)
+            local live = reply.ok and reply.instance_id == context.instance_id and reply.result and reply.result.session
+            if not live or live.phase ~= "playing" or live.game_scale == 0
+                or live.node_id ~= context.node_id or live.revision ~= context.revision
+                or (live.plan and live.plan.stage) ~= context.stage or live.focused ~= context.focused
+                or not mayLeave(context, id) then return end
+            connection.request("request_stop", {session_id=context.session_id, reason="protection_disagreement"})
+        end)
+    end
+    local function converse(context, result, profiles, onDone, onDelivered)
+        context.canLeave = function(id) return mayLeave(context, id) end
+        local story = StoryDialogue.exchange(context, result, profiles)
+        if not story then
+            if onDone then onDone(false) end
+            return false
         end
         local function finish(completed)
             if completed and result.status ~= "player_reply_required" then
-                aftermath:exchanged(context, result, profiles[result.asker_id], profiles[result.responder_id])
+                aftermath:exchanged(context, result, profiles[result.asker_id], profiles[result.responder_id], story)
                 if result.decision_origin == "player" then aftermath:confirmed(context, result) end
             end
             if onDone then onDone(completed) end
+            if completed and story.endEncounter then walkOut(context, story.endEncounter) end
         end
         if not context.focused then
             finish(true)
             return true
         end
-        if sequence:play(context, lines, finish) then return true end
+        if sequence:play(context, story.lines, finish, onDelivered) then return true end
         finish(false)
         return false
     end
@@ -132,23 +150,27 @@ function Runtime.new(options)
         profile = Profiles.read,
         adults = Profiles.adults,
         removed = function(context, result, profiles)
+            local pending = staged:takePlayerProposal(context, result.asker_id)
             manuallyChanged[context.session_id] = true
             sequence:cancel(context.session_id)
             report("manual_protection_decision", {session_id=context.session_id, decision_maker_id=result.asker_id,
                 wearer_id=context.actor_id, partner_id=result.responder_id, status=result.status, reason=result.reason})
+            if pending then
+                result = {status="yes", asker_id=pending.asker_id, responder_id=pending.responder_id,
+                    asker_motive=pending.motive, player_answer=true,
+                    request_origin="autonomy", decision_origin="player", answer_origin="player"}
+            end
             converse(context, result, profiles)
         end,
         restored = function(context, chooser)
             manuallyChanged[context.session_id] = true
             sequence:cancel(context.session_id)
             if not context.focused then return end
-            local lines = {{speaker_id=chooser, line="manual_restore"}}
             local responder, onDone = aftermath:restorationReply(context, chooser)
-            if responder then lines[2] = {speaker_id=responder, line="reassure"} end
-            sequence:play(context, lines, onDone)
+            sequence:play(context, StoryDialogue.restoration(chooser, responder), onDone)
         end,
     })
-    local staged = StagedProtection.new({
+    staged = StagedProtection.new({
         addonId = addonId,
         profile = Profiles.read, authority = Profiles.authority, adults = Profiles.adults, controlled = controlled,
         jitter = options.autonomyJitter or function() return math.random(-1, 1) end,

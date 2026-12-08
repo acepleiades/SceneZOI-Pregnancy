@@ -94,8 +94,14 @@ async function test() {
         generation, revision: 2, save_epoch: save_epoch + 1}, 'a save invalidates the cached successful ACK');
 
     request = {operation: 'read', sender, sequence: 4};
+    const collected = await step(2700);
+    assert.equal(collected.source, 'collected', 'the first native collection authorizes the current view');
+    assert.equal(collected.generation, generation);
+    assert.equal(collected.save_epoch, save_epoch + 1);
+
+    request = {operation: 'read', sender, sequence: 5};
     beforeRequest = () => load(JSON.stringify(loaded));
-    assert.equal(await step(2850), stale, 'a callback during the read discards the old-world exchange');
+    assert.equal(await step(2850), collected, 'a callback during the read discards the old-world exchange');
     beforeRequest = undefined;
     const restored = await step(3100);
     assert.equal(restored.source, 'restored');

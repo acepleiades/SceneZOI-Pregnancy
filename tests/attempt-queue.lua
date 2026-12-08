@@ -255,6 +255,25 @@ do
 end
 
 do
+    for _, case in ipairs({
+        {addon = "scenezoi.pregnancy", reason = "protection_disagreement", cleanup = "addon_requested", allowed = true},
+        {addon = "wrong.addon", reason = "protection_disagreement", cleanup = "addon_requested"},
+        {addon = "scenezoi.pregnancy", reason = "other", cleanup = "addon_requested"},
+        {addon = "scenezoi.pregnancy", reason = "protection_disagreement", cleanup = "restore_timeout"},
+    }) do
+        local queue, calls = fixture(true)
+        queue:observe(candidate())
+        local ending = finishEvent()
+        ending.result_facts.stop_reason = "addon_requested"
+        ending.result_facts.cleanup_code = case.cleanup
+        ending.result_facts.stop_origin = {addon_id = case.addon, client_id = "verified", reason = case.reason}
+        queue:finish(ending, HOST)
+        reported(calls, "attempt_resolved", case.allowed and "started" or "cleanup_rejected")
+        assert(#calls.starts == (case.allowed and 1 or 0))
+    end
+end
+
+do
     local queue, calls = fixture(true)
     queue:observe(candidate())
     queue:finish(finishEvent(), "other.host")

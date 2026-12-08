@@ -71,6 +71,8 @@ do
     assert(proposal.status == "player_reply_required" and proposal.attempt == 1)
     assert(proposal.asker_id == ACTOR and proposal.responder_id == TARGET and proposal.answer_origin == "player")
     assert(not Autonomy.ask(model, scene, "npc_only", facts, profiles), "the same beat cannot reserve multiple prompts")
+    assert(not Autonomy.ask(model, context("middle", 4), "npc_only", facts, profiles),
+        "An unanswered player prompt is still pending at the next beat")
     assert(not Autonomy.allowsRemoval(model, proposal, scene, "npc_only", facts),
         "A spoken request to a controlled Zoi does not grant permission to change the switch")
     model:cancel("refused")
@@ -80,6 +82,14 @@ do
     local automatic = Autonomy.ask(model, scene, "full", facts, profiles)
     assert(automatic.asker_id == TARGET and automatic.status == "yes" and automatic.answer_origin == "autonomy")
     assert(Autonomy.allowsRemoval(model, automatic, scene, "full", facts))
+
+    model:reset()
+    facts.participants[TARGET].autonomy_enabled = false
+    local manual = Autonomy.ask(model, scene, "full", facts, profiles)
+    assert(manual.status == "player_reply_required" and manual.answer_origin == "player")
+    model:releasePlayerRequest(manual)
+    assert(Autonomy.ask(model, context("middle", 4), "full", facts, profiles).attempt == 1,
+        "An opener cancelled before it was heard does not count as an approach")
 end
 
 do

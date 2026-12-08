@@ -33,10 +33,14 @@ function write(store, snapshot, sequence = 1, sender = 'relay.1') {
     const initial = store.read();
     assert.equal(initial.status, 'awaiting_load');
     assert.equal(save(), null);
+    assert.equal(store.read().source, null, 'collection before initialization cannot authorize this view');
     assert.equal(store.write(write(store, first)).code, 'awaiting_load');
     assert.equal(store.confirmMissing('another.view:0').code, 'stale_generation');
     assert.equal(store.confirmMissing(initial.generation).ok, true);
+    assert.equal(store.read().source, 'provisional');
     assert.deepEqual(save(), empty);
+    assert.equal(store.read().source, 'collected');
+    assert.equal(store.read().generation, initial.generation, 'collecting a save preserves the live generation');
 
     const accepted = store.write(write(store, first));
     assert.deepEqual(accepted, {ok: true, code: 'ok', generation: initial.generation, revision: 1, save_epoch: 2,
@@ -55,6 +59,7 @@ function write(store, snapshot, sequence = 1, sender = 'relay.1') {
     const loaded = store.read();
     const oldWrite = write(store, empty, 2);
     assert.equal(loaded.status, 'ready');
+    assert.equal(loaded.source, 'restored');
     assert.equal(loaded.revision, 0);
     assert.deepEqual(save(), first);
     assert.equal(store.confirmMissing(loaded.generation).ok, false);
