@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local Journal = require("SceneZOIPregnancy.Journal")
+local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local AttemptQueue = {}
 
 local CHANCE_PER_FINISH = 0.10
@@ -171,7 +172,7 @@ function AttemptQueue.new(options)
             emit("attempt_evaluated", attempt, "journal_unavailable")
             return
         end
-        if event.addon_id ~= nil then
+        if SceneTrust.origin(event) ~= "manual_picker" then
             remember(attempt, "origin_unverified")
             return
         end
@@ -204,7 +205,7 @@ function AttemptQueue.new(options)
         sessions[event.session_id] = false
 
         local facts = event.result_facts
-        local clean = event.phase == "ended" and event.addon_id == nil and type(facts) == "table"
+        local clean = event.phase == "ended" and SceneTrust.origin(event) == "manual_picker" and type(facts) == "table"
             and facts.cleanup_complete == true and facts.stop_reason == "ok"
             and facts.cleanup_code == "ok" and type(facts.stop_origin) == "table"
             and facts.stop_origin.source == "framework" and positiveIndex(event.event_index)

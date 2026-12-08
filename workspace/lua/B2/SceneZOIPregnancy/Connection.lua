@@ -6,7 +6,7 @@ local RETRY_INTERVAL = 5
 
 local Connection = {}
 
-function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick)
+function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick, onSubscribed)
     local run
 
     local function request(state, operation, arguments)
@@ -18,6 +18,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
 
     local function fail(state, code)
         state.verifiedHost, state.subscribedHost = nil, nil
+        state.exchanges = {}
         state.nextCheck = os.time() + RETRY_INTERVAL
         onReset()
         if state.lastError ~= code then
@@ -28,7 +29,12 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
 
     local function response(state, reply)
         local pending = state.pending
-        if not pending or reply.request_id ~= pending.id then return end
+        if not pending or reply.request_id ~= pending.id then
+            local callback = state.exchanges[reply.request_id]
+            state.exchanges[reply.request_id] = nil
+            if state == run and callback then callback(reply) end
+            return
+        end
         state.pending = nil
         if not reply.ok then
             fail(state, reply.code or "invalid_response")
@@ -51,6 +57,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
             state.subscribedHost = reply.instance_id
             state.lastError = nil
             report("observer_ready", {instance_id = reply.instance_id, scope = result.scope})
+            if onSubscribed and type(result.session) == "table" then onSubscribed(result.session, reply.instance_id) end
         else
             fail(state, "subscription_not_confirmed")
         end
@@ -64,6 +71,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
             lastTick = now,
             nextCheck = now,
             serial = 0,
+            exchanges = {},
         }
         state.client = Client.new(addonId, {
             response = function(reply) response(state, reply) end,
@@ -72,6 +80,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
             end,
             instance_changed = function()
                 state.verifiedHost, state.subscribedHost = nil, nil
+                state.exchanges = {}
                 state.nextCheck = os.time()
                 onReset()
             end,
@@ -85,6 +94,16 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
     end
 
     local M = {}
+
+    function M.request(operation, arguments, callback)
+        local state = run
+        if not state or not state.subscribedHost then return false end
+        state.serial = state.serial + 1
+        local id = operation .. "." .. state.serial
+        state.exchanges[id] = callback
+        state.client:request(state.owner, id, operation, arguments)
+        return true
+    end
 
     function M.on_tick(self, component)
         local id = component:GetOwnerEntityId()

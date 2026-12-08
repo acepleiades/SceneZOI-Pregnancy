@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local Client = require("SceneZOIAddon.Client")
+local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 
-local REVIEWED_NODE = "hzoi.standing_rear"
 local BARRIER_POLICY = "barrier_protection.external"
 
 local function validId(value)
@@ -56,8 +56,8 @@ function Observer.new(report)
                 local key = table.concat({instance, event.session_id, actor, task.id, target}, "\0")
                 if completion > (lastCompletion[key] or 0) then
                     lastCompletion[key] = completion
-                    local status, visualStatus = "unreviewed_finish", nil
-                    if event.node_id == REVIEWED_NODE and task.completion_event == "orgasm" then
+                    local status, visualStatus = SceneTrust.finish(event), nil
+                    if status == "reviewed" then
                         status, visualStatus = protection(event, actor)
                     end
                     report({
@@ -68,6 +68,7 @@ function Observer.new(report)
                         actor_id = actor,
                         target_id = target,
                         completion_index = completion,
+                        origin = SceneTrust.origin(event),
                         visual_status = visualStatus,
                     }, event)
                 end

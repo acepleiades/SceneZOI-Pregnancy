@@ -25,6 +25,8 @@ local function isAdult(bio)
         or step == steps.Old or step == steps.Elderly)
 end
 
+NativePregnancy.isAdult = isAdult
+
 local function readState(bio, buffs)
     local father = bio:GetCurrentPartnerGeneticEntityId()
     local fatherValue = father and father.Value

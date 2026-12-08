@@ -4,11 +4,13 @@ local Json = require("SceneZOIAddon.Json")
 
 local HOST, SESSION = "host.1", "session.1"
 local ACTOR, TARGET = "101", "202"
+local MANUAL = {source = "manual_picker", operation = "start", background = false, planned = false, initiator_id = ACTOR}
 
 local function finishEvent()
     return {
         name = "session_ended",
         phase = "ended",
+        start_origin = MANUAL,
         session_id = SESSION,
         event_index = 9,
         result_facts = {
@@ -30,6 +32,7 @@ local function candidate()
         completion_index = 1,
     }, {
         name = "task_completed",
+        start_origin = MANUAL,
         session_id = SESSION,
         participant_id = ACTOR,
         event_index = 3,

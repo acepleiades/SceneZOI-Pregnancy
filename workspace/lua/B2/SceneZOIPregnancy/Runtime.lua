@@ -6,8 +6,15 @@ local AttemptQueue = require("SceneZOIPregnancy.AttemptQueue")
 local Journal = require("SceneZOIPregnancy.Journal")
 local JournalLink = require("SceneZOIPregnancy.JournalLink")
 local Native = require("SceneZOIPregnancy.NativePregnancy")
+local ConversationPanel = require("SceneZOIPregnancy.ConversationPanel")
+local Profiles = require("SceneZOIPregnancy.ConversationProfiles")
 
 local Runtime = {}
+
+local EVENTS = {
+    "session_started", "session_ending", "session_ended", "node_entered", "node_leaving",
+    "appearance_changed", "addon_control_changed", "task_completed", "panel_action_clicked",
+}
 
 local function log(kind, data)
     print("[SceneZOI Pregnancy] " .. kind .. " " .. Json.encode(data))
@@ -38,16 +45,36 @@ function Runtime.new(options)
         attempts:observe(decision, event)
     end)
 
-    local connection = Connection.new(options.addonId or "scenezoi.pregnancy", {"task_completed", "session_ended"}, report,
+    local connection
+    local panel = ConversationPanel.new({
+        profile = Profiles.read,
+        adults = Profiles.adults,
+        controlled = function()
+            local id = inzoi.FB2ControllerSystem.GetPossessEntityId()
+            return id and tostring(id.Value)
+        end,
+        report = report,
+        request = function(...) return connection.request(...) end,
+    })
+    connection = Connection.new(options.addonId or "scenezoi.pregnancy", EVENTS, report,
         function(event, instance)
             if event.name == "session_ended" then
                 attempts:finish(event, instance)
             else
                 observer:observe(event, instance)
             end
+            if event.name == "session_started" or event.name == "node_entered" then
+                report("encounter_observed", {
+                    event = event.name, session_id = event.session_id, node_id = event.node_id,
+                    addon_id = event.addon_id, request_id = event.request_id, start_origin = event.start_origin,
+                    scene_identity = event.scene_identity,
+                })
+            end
+            panel:onEvent(event, instance)
         end,
-        function() attempts:reset() end,
-        function(id, now) link:tick(id, now) end)
+        function() attempts:reset(); panel:reset() end,
+        function(id, now) link:tick(id, now); panel:tick(now) end,
+        function(snapshot, instance) panel:onEvent(snapshot, instance) end)
 
     return {
         on_tick = connection.on_tick,

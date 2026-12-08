@@ -11,6 +11,7 @@ local function event()
         phase = "playing",
         node_id = "hzoi.standing_rear",
         node_kind = "loop",
+        scene_identity = {owner = "hzoi", fingerprint = "fnv1a64:f4c5b6159b98f2e0"},
         session_id = "session.1",
         participant_id = ACTOR,
         task = { id = "excitement", completed = true, completion_index = 1, completion_event = "orgasm" },
@@ -87,6 +88,14 @@ do
     local snapshot = event()
     snapshot.node_id = "hzoi.unreviewed_loop"
     status(snapshot, "unreviewed_finish")
+
+    snapshot = event()
+    snapshot.scene_identity = nil
+    status(snapshot, "unverified_scene")
+
+    snapshot = event()
+    snapshot.scene_identity.fingerprint = "fnv1a64:0000000000000000"
+    status(snapshot, "unverified_scene")
 
     snapshot = event()
     snapshot.task.completion_event = "other"

@@ -71,6 +71,7 @@ local function finish(request, host)
         event = {
             name = "task_completed", session_id = "session.1", node_id = "hzoi.standing_rear",
             phase = "playing", node_kind = "loop", event_cursor = 2, event_index = 2,
+            scene_identity = {owner = "hzoi", fingerprint = "fnv1a64:f4c5b6159b98f2e0"},
             participant_id = "101",
             task = { id = "excitement", completed = true, completion_index = 1, completion_event = "orgasm" },
             participants = { { role = "actor", id = "101" }, { role = "target", id = "202" } },
@@ -92,8 +93,10 @@ reply(initial, HOST_A, "ok", VERSION)
 
 Pregnancy.on_tick(originalBinding, original)
 local subscribe = checkSend(2, "subscribe", HOST_A)
-assert(subscribe.arguments.scope == "all" and #subscribe.arguments.events == 2)
-assert(subscribe.arguments.events[1] == "task_completed" and subscribe.arguments.events[2] == "session_ended")
+assert(subscribe.arguments.scope == "all")
+local subscribedNames = {}
+for _, name in ipairs(subscribe.arguments.events) do subscribedNames[name] = true end
+assert(subscribedNames.task_completed and subscribedNames.session_ended and subscribedNames.panel_action_clicked)
 reply(subscribe, HOST_A, "ok", SUBSCRIBED)
 finish(subscribe, HOST_A)
 finish(subscribe, HOST_A)

@@ -17,9 +17,9 @@ The reviewed case is HZoi 1.5.1's Standing Rear Sex loop
 The reviewed scene declaration, serialized with recursive key sorting,
 UTF-8 and no optional JSON whitespace, has SHA-256
 `c4e95a88d4895f2b5577793c9ef0476dfa33eaeb23c9aa18942ac76f026d5b3e`.
-The public API supplies the scene ID and event shape. It does not supply a
-pack version or fingerprint. The checked scene identity is development
-evidence and a future mutation path needs an additional trust decision.
+The public API at that checkpoint supplied the scene ID and event shape.
+The later scene identity API lets the observer check the deployed
+declaration against the reviewed one.
 
 ## Offline tests
 
@@ -210,3 +210,48 @@ acknowledgement preceded the single native call. The hidden
 `PregnancyTest` had the expected genetic parent, and saving and
 reloading restored the `started` receipt and the native test stage.
 The original development save's checksum was unchanged.
+
+## Scene identity and launch source
+
+The observer now requires the active node's `scene_identity` to match
+the reviewed owner and declaration fingerprint before it classifies a
+finish as eligible for a roll. The reviewed HZoi 1.5.1 Standing Rear Sex
+loop loads as `hzoi` and `fnv1a64:f4c5b6159b98f2e0`. Its canonical
+SHA-256 agreed with the installed `Text_UI` patch. The host fingerprint
+covers the scene declaration and its asset references. A reviewed
+declaration is one part of validating the installed pack and assets.
+
+HZoi 1.5.1 has seven other loops with a vaginal action. The sofa rear
+loop and the queen and single variants of the mounted, missionary and
+spooning loops have no authored internal-finish marker. They remain
+unreviewed. In retail, Standing Rear Sex observed the expected directed
+finish with protection ON and OFF. Queen Bed Mounted Sex and Kissing
+reported a separate fingerprint and an unreviewed finish.
+
+The host reported `manual_picker` for the foreground picker path.
+Queuing HZoi Gameplay's native Romance invitation for the same pair
+recorded acceptance and arrival at the venue. Its actual session had
+owner `hzoi.gameplay`, source `addon`, operation
+`start_autonomous_scene`, and the host's planned and background flags.
+The producer shares this operation for player and NPC invitations.
+Pregnancy requires a separate producer signal of the original choice
+before enabling conception on that route. Current focus and playback
+Auto are independent of the recorded origin.
+
+## First protection conversation
+
+The panel appears beside a ready, foreground manual scene when the
+two adult participants have one directed coital action and committed
+protection is ON. Either participant can ask when controlled. The
+partner's own native traits, relationship, mood and excitement shape
+the response. A hesitation opens a later approach only after a change
+in intensity and a gap of four seconds of active playback. The model
+allows up to three approaches and closes on refusal or agreement.
+
+In retail, each member of the same pair asked while controlled and the
+other answered from their own profile. The panel displayed the reply and
+kept the barrier ON until the existing Barrier Protection toggle was
+used. This first slice uses the panel for dialogue and leaves the policy
+change with the player. Automatic agreement handoff, speech,
+relationship consequences and staged NPC conversations remain follow-up
+work. Conception continues to run in dry-run mode.

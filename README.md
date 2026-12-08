@@ -48,8 +48,9 @@ ever a roll.
 
 - **Required.** SceneZOI 1.8.5 or newer, SceneZOI Barrier Protection, and a
   content pack with a verified conception-capable finish. HZoi supplies the
-  first supported scene. Barrier Protection 1.0.0 also requires HZoi for
-  its attachment assets.
+  first supported scene. The current development build also needs
+  SceneZOI's `scene_identity` and `session_start_origin` API features.
+  Barrier Protection 1.0.0 requires HZoi for its attachment assets.
   [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.8.5) ·
   [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.0.0)
 - **Optional.** HZoi Gameplay is an example of a launcher that fits intimate
@@ -328,6 +329,18 @@ another mod. Prototype the delayed handoff before committing to this
 feature. The initial version can hand off immediately after successful
 cleanup. Abortion is outside the scope of this mod.
 [Emergency contraception and established pregnancy](https://www.who.int/news-room/fact-sheets/detail/emergency-contraception)
+
+## First protection conversation prototype
+
+Either adult in a foreground SceneZOI picker encounter can ask once the
+directed coital loop is ready and the wearer has protection on. The panel
+answers using the partner's own native traits, directed relationship,
+mood, and current excitement. A later beat can reopen a hesitation within
+the three-approach limit. A firm refusal ends the exchange. In this
+prototype the player uses the existing Barrier Protection toggle after
+agreement. A change of scene or a manual change to protection cancels any
+pending approval. Applying an accepted decision through the policy owner
+is the next integration.
 
 ## Build and verify in this order
 
