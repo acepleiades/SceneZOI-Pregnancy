@@ -104,12 +104,15 @@ for _, invalidate in ipairs({
     function(event) planned(event, "player").addon_context["hzoi.gameplay"].initiator_id = TARGET end,
     function(event) planned(event, "player").addon_context = nil end,
 }) do
-    local queue, calls = fixture(true)
+    local changes = 0
+    local queue, calls = fixture(true, nil, function() changes = changes + 1 end)
     local decision, event = candidate()
     invalidate(event)
     queue:observe(decision, event)
     reported(calls, "attempt_evaluated", "origin_unverified")
-    assert(calls.inspections == 0 and calls.rolls == 0)
+    queue:observe(decision, event)
+    assert(calls.inspections == 0 and calls.rolls == 0 and #calls.reports == 1)
+    assert(changes == 0 and #queue:snapshot().records == 0, "Unverified origins emit only a diagnostic")
 end
 
 do
@@ -308,6 +311,32 @@ do
     loaded:finish(finishEvent(), HOST)
     reported(calls, "attempt_evaluated", "journal_unavailable")
     assert(calls.rolls == 0 and calls.inspections == 0 and #calls.starts == 0)
+end
+
+do
+    local full = {version = 1, records = Json.array({})}
+    for index = 1, 128 do
+        local row = candidate()
+        row.status, row.completion_index, row.event_index, row.draw = "roll_missed", index + 1, 3, 0.8
+        full.records[index] = row
+    end
+    local queue, calls = fixture(true)
+    assert(queue:restore(full))
+    queue:observe(candidate())
+    reported(calls, "attempt_evaluated", "journal_full")
+    assert(calls.inspections == 0 and calls.rolls == 0)
+    assert(Json.encode(queue:snapshot()) == Json.encode(full))
+
+    queue:reset()
+    local nextHost = candidate()
+    nextHost.instance_id = "host.next"
+    local _, event = candidate()
+    event.instance_id = nextHost.instance_id
+    queue:observe(nextHost, event)
+    reported(calls, "attempt_evaluated", "pending_cleanup")
+    assert(queue:snapshot().records[1].completion_index == 3, "The oldest obsolete receipt was reclaimed")
+    queue:observe(candidate())
+    assert(calls.rolls == 1 and #calls.reports == 2, "An old host cannot replay after capacity reclamation")
 end
 
 do

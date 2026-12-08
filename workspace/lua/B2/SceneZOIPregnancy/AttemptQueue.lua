@@ -35,10 +35,15 @@ function AttemptQueue.new(options)
     local journal = options.journal or Journal.new()
     if not options.journal then journal:reset() end
     local hosts = {}
+    local activeHost
     local lifecycle = {}
     local queue = {}
 
     local function encounter(host, session)
+        -- Connection resets this queue before subscribing to a different host.
+        -- A late packet cannot make a previous host current for compaction.
+        activeHost = activeHost or host
+        if host ~= activeHost then return nil, false end
         local sessions = hosts[host]
         if not sessions then
             sessions = {}
@@ -56,6 +61,7 @@ function AttemptQueue.new(options)
             target_id = attempt.target_id,
             completion_index = attempt.completion_index,
             event_index = attempt.event_index,
+            origin = attempt.origin,
             status = status,
             draw = attempt.draw,
             eligibility = eligibility,
@@ -68,8 +74,9 @@ function AttemptQueue.new(options)
     end
 
     local function remember(attempt, status, eligibility)
-        if not journal:record(attempt, status, attempt.draw) then
-            emit("attempt_evaluated", attempt, "journal_unavailable")
+        local stored, errorCode = journal:record(attempt, status, attempt.draw)
+        if not stored then
+            emit("attempt_evaluated", attempt, errorCode == "full" and "journal_full" or "journal_unavailable")
             return false
         end
         notifyJournalChanged()
@@ -167,14 +174,18 @@ function AttemptQueue.new(options)
             event_index = event.event_index,
             origin = SceneTrust.origin(event),
         }
+        local pair = attempt.actor_id .. ":" .. attempt.target_id
+        if session.unverified and (session.unverified[pair] or 0) >= attempt.completion_index then return end
+        if not SceneTrust.playerOrigin(attempt.origin) then
+            session.unverified = session.unverified or {}
+            session.unverified[pair] = attempt.completion_index
+            emit("attempt_evaluated", attempt, "origin_unverified")
+            return
+        end
         local existing, errorCode = journal:find(attempt)
         if existing then return end
         if errorCode then
-            emit("attempt_evaluated", attempt, "journal_unavailable")
-            return
-        end
-        if not SceneTrust.playerOrigin(attempt.origin) then
-            remember(attempt, "origin_unverified")
+            emit("attempt_evaluated", attempt, errorCode == "full" and "journal_full" or "journal_unavailable")
             return
         end
         local eligibility = nativeResult(inspect, attempt, "native_unavailable")
@@ -257,6 +268,7 @@ function AttemptQueue.new(options)
 
     function queue:reset()
         hosts, lifecycle = {}, {}
+        activeHost = nil
         journal:discardLiveAttempts()
     end
 

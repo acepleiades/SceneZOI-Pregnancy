@@ -9,6 +9,18 @@ local MAX_RECORDS = 128
 local MAX_INDEX = 2147483647
 local PENDING = "pending_cleanup"
 local CLAIMED = "handoff_claimed"
+local reclaimableStatuses = {
+    cleanup_rejected = true,
+    eligibility_rejected = true,
+    invalid_draw = true,
+    journal_unconfirmed = true,
+    origin_unverified = true,
+    roll_missed = true,
+    save_interrupted = true,
+    started = true,
+    superseded = true,
+    would_start = true,
+}
 
 local rowFields = {
     instance_id = true,
@@ -52,6 +64,14 @@ local function keyFor(attempt)
     end
     return table.concat({attempt.instance_id, attempt.session_id, attempt.actor_id, attempt.target_id,
         math.tointeger(attempt.completion_index)}, ":")
+end
+
+local function reclaimableIndex(journal, currentHost)
+    for index, row in ipairs(journal.records) do
+        if row.instance_id ~= currentHost and reclaimableStatuses[row.status] and not journal.live[keyFor(row)] then
+            return index
+        end
+    end
 end
 
 local function copyRow(row)
@@ -166,7 +186,7 @@ function Journal:find(attempt)
     if row then
         return copyRow(row)
     end
-    if #self.records == MAX_RECORDS then
+    if #self.records == MAX_RECORDS and not reclaimableIndex(self, attempt.instance_id) then
         return nil, "full"
     end
     return nil
@@ -185,7 +205,12 @@ function Journal:record(attempt, status, draw)
         return false, "duplicate"
     end
     if #self.records == MAX_RECORDS then
-        return false, "full"
+        -- The connection only submits finishes from its verified current host.
+        -- A previous host's settled receipt cannot replay on that connection.
+        local index = reclaimableIndex(self, attempt.instance_id)
+        if not index then return false, "full" end
+        local removed = table.remove(self.records, index)
+        self.byKey[keyFor(removed)] = nil
     end
 
     local row = copyRow(attempt)

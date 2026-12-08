@@ -119,3 +119,38 @@ local oversized = restored:snapshot()
 oversized.records[129] = attempt(129)
 oversized.records[129].status, oversized.records[129].draw = "roll_missed", 0.75
 failure("corrupt", restored:restore(oversized))
+
+local oldStatuses = {"pending_cleanup", "handoff_claimed", "start_unconfirmed", "future_outcome", "started", "roll_missed"}
+local full = {version = 1, records = Json.array({})}
+for index = 1, 128 do
+    local row = attempt(index)
+    row.instance_id = oldStatuses[index] and "host.old" or "host.current"
+    row.status, row.draw = oldStatuses[index] or "roll_missed", 0.01
+    full.records[index] = row
+end
+assert(restored:restore(full))
+
+local function nextAttempt(index)
+    local row = attempt(index)
+    row.instance_id = "host.current"
+    return row
+end
+
+local found, errorCode = restored:find(nextAttempt(129))
+assert(not found and not errorCode)
+assert(Json.encode(restored:snapshot()) == Json.encode(full), "Capacity check leaves the snapshot intact")
+failure("invalid", restored:record(nextAttempt(129), "roll_missed"))
+assert(Json.encode(restored:snapshot()) == Json.encode(full), "Malformed insertion cannot evict")
+assert(restored:record(nextAttempt(129), "roll_missed", 0.7))
+local compacted = restored:snapshot().records
+assert(#compacted == 128 and compacted[128].completion_index == 129)
+for index = 1, 4 do
+    assert(compacted[index].status == oldStatuses[index], "Unsettled, ambiguous and unknown receipts survive")
+end
+assert(compacted[5].completion_index == 6 and compacted[5].status == "roll_missed",
+    "Only the oldest obsolete settled receipt is reclaimed")
+assert(restored:record(nextAttempt(130), "roll_missed", 0.8))
+assert(restored:snapshot().records[5].instance_id == "host.current")
+failure("full", restored:find(nextAttempt(131)))
+failure("full", restored:record(nextAttempt(131), "roll_missed", 0.9))
+assert(restored:find(nextAttempt(7)).draw == 0.01, "Current-host receipts remain even at capacity")
