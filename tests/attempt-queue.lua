@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local AttemptQueue = require("SceneZOIPregnancy.AttemptQueue")
+local Json = require("SceneZOIAddon.Json")
 
 local HOST, SESSION = "host.1", "session.1"
 local ACTOR, TARGET = "101", "202"
@@ -187,6 +188,9 @@ do
 
     queue:reset()
     queue:finish(finishEvent(), HOST)
+    queue:observe(candidate())
+    queue:finish(finishEvent(), HOST)
+    assert(calls.rolls == 1 and calls.inspections == 1)
     assert(#calls.starts == 0 and #calls.reports == 1)
 end
 
@@ -230,6 +234,30 @@ do
     queue:finish(finishEvent(), HOST)
     assert(#calls.starts == 1 and calls.reports[3].result.status == "start_unconfirmed")
     reported(calls, "attempt_resolved", "superseded")
+end
+
+do
+    local queue, firstRun = fixture(true)
+    queue:observe(candidate())
+    local beforeExit = Json.encode(queue:snapshot())
+    queue:finish(finishEvent(), HOST)
+    assert(firstRun.rolls == 1 and #firstRun.starts == 1)
+    local afterExit = Json.encode(queue:snapshot())
+
+    for _, branch in ipairs({beforeExit, afterExit, beforeExit}) do
+        local loaded, calls = fixture(true)
+        assert(loaded:restore(Json.decode(branch)))
+        loaded:observe(candidate())
+        loaded:finish(finishEvent(), HOST)
+        assert(calls.rolls == 0 and calls.inspections == 0 and #calls.starts == 0)
+    end
+
+    local loaded, calls = fixture(true)
+    assert(not loaded:restore(nil))
+    loaded:observe(candidate())
+    loaded:finish(finishEvent(), HOST)
+    reported(calls, "attempt_evaluated", "journal_unavailable")
+    assert(calls.rolls == 0 and calls.inspections == 0 and #calls.starts == 0)
 end
 
 print("Pregnancy attempt queue tests passed")

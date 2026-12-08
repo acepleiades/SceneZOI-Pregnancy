@@ -27,6 +27,7 @@ Run from the repository root with the installed ModKit's Lua DLL.
 
 ```powershell
 python tests/run.py --modkit-root "S:/Epic Games/inZOIModKit"
+node tests/journal-store.cjs
 ```
 
 `workspace/lua/B2/SceneZOIAddon/` is a copy of the public SceneZOI 1.8.6 SDK.
@@ -110,3 +111,38 @@ save checksum was unchanged.
 
 Dry-run mode remains the default while save-scoped idempotency and scene
 and encounter origin checks are still being verified.
+
+## Save journal checkpoint
+
+The attempt queue now records the reviewed completion identity, its event
+index, the draw when one was made, and the result. A live attempt must
+claim its journal entry before calling the handoff. Restored entries are
+receipts. Even a recorded winning draw awaiting cleanup has no permission
+to start a pregnancy after reload. The Lua and UI storage layers share a
+versioned format and reject corrupt records. The prototype caps the
+journal at 128 entries and stops accepting new entries at that limit.
+
+On retail build `20261203.17797.W-362582`, a transparent test app used
+`inzoi.saveState` to write separate markers to two disposable Save As
+branches. In one game process, reloading B, A, an older save, and B again
+returned beta, alpha, a fresh app with no load callback, and beta. The
+Stat binding logged twelve `on_savegame` calls across the two saves and
+no `on_loadgame` calls across reloads. The UI layer has a confirmed
+native readback path. Its store stays unavailable until it receives a
+valid native snapshot or the caller independently confirms an empty
+save.
+
+In a separate disposable save, the UI store wrote a pending record and a
+settled record with draws of `0.01` and `0.02`. The game restored the exact
+records to a fresh view. A temporary B2 probe restored that snapshot into
+the attempt queue and replayed both completion identities and a clean
+Exit. It recorded zero eligibility checks, zero new draws and zero native
+handoffs. The receiver remained unpregnant and the development save's
+checksum matched its starting value.
+
+The shipped runtime still runs in dry-run mode with its journal in
+memory. Before enabling a native writer, connect the simulation journal
+to the UI store, verify first-load handling for older saves, and test an
+actual finish against Save and Exit timing. The save callback may run
+after simulation state has already been serialized.
+[ModKit UI app lifecycle](https://mod-docs.playinzoi.com/docs/modkit-docs/modkit/project/uimod/03-workspace/)

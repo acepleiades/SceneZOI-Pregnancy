@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
+local Journal = require("SceneZOIPregnancy.Journal")
 local AttemptQueue = {}
 
 local CHANCE_PER_FINISH = 0.10
@@ -28,6 +29,8 @@ end
 
 function AttemptQueue.new(options)
     local inspect, roll, begin, report = options.inspect, options.roll, options.begin, options.report
+    local journal = options.journal or Journal.new()
+    if not options.journal then journal:reset() end
     local hosts = {}
     local queue = {}
 
@@ -37,7 +40,7 @@ function AttemptQueue.new(options)
             sessions = {}
             hosts[host] = sessions
         end
-        if sessions[session] == nil then sessions[session] = {seen = {}, pending = {}} end
+        if sessions[session] == nil then sessions[session] = {pending = {}} end
         return sessions, sessions[session]
     end
 
@@ -56,6 +59,20 @@ function AttemptQueue.new(options)
         })
     end
 
+    local function remember(attempt, status, eligibility)
+        if not journal:record(attempt, status, attempt.draw) then
+            emit("attempt_evaluated", attempt, "journal_unavailable")
+            return false
+        end
+        emit("attempt_evaluated", attempt, status, eligibility)
+        return true
+    end
+
+    local function resolve(attempt, status, eligibility, handoff)
+        if not journal:resolve(attempt, status) then status = "journal_unavailable" end
+        emit("attempt_resolved", attempt, status, eligibility, handoff)
+    end
+
     function queue:observe(decision, event)
         if type(decision) ~= "table" or decision.status ~= "unprotected_candidate"
             or not nonempty(decision.instance_id) or not nonempty(decision.session_id)
@@ -68,10 +85,6 @@ function AttemptQueue.new(options)
 
         local _, session = encounter(decision.instance_id, decision.session_id)
         if session == false then return end
-        local key = table.concat({decision.actor_id, decision.target_id, decision.completion_index}, ":")
-        if session.seen[key] then return end
-        session.seen[key] = true
-
         local attempt = {
             instance_id = decision.instance_id,
             session_id = decision.session_id,
@@ -80,27 +93,32 @@ function AttemptQueue.new(options)
             completion_index = decision.completion_index,
             event_index = event.event_index,
         }
+        local existing, errorCode = journal:find(attempt)
+        if existing then return end
+        if errorCode then
+            emit("attempt_evaluated", attempt, "journal_unavailable")
+            return
+        end
         if event.addon_id ~= nil then
-            emit("attempt_evaluated", attempt, "origin_unverified")
+            remember(attempt, "origin_unverified")
             return
         end
         local eligibility = nativeResult(inspect, attempt, "native_unavailable")
         if eligibility.status ~= "eligible" then
-            emit("attempt_evaluated", attempt, "eligibility_rejected", eligibility)
+            remember(attempt, "eligibility_rejected", eligibility)
             return
         end
         local ok, draw = pcall(roll)
         if not ok or type(draw) ~= "number" or not (draw >= 0 and draw < 1) then
-            emit("attempt_evaluated", attempt, "invalid_draw")
+            remember(attempt, "invalid_draw")
             return
         end
         attempt.draw = draw
         if draw >= CHANCE_PER_FINISH then
-            emit("attempt_evaluated", attempt, "roll_missed")
+            remember(attempt, "roll_missed")
             return
         end
-        session.pending[#session.pending + 1] = attempt
-        emit("attempt_evaluated", attempt, "pending_cleanup")
+        if remember(attempt, "pending_cleanup") then session.pending[#session.pending + 1] = attempt end
     end
 
     function queue:finish(event, host)
@@ -121,19 +139,21 @@ function AttemptQueue.new(options)
         local attempted = {}
         for _, attempt in ipairs(session.pending) do
             if not clean or event.event_index <= attempt.event_index then
-                emit("attempt_resolved", attempt, "cleanup_rejected")
+                resolve(attempt, "cleanup_rejected")
             elseif attempted[attempt.target_id] then
-                emit("attempt_resolved", attempt, "superseded")
+                resolve(attempt, "superseded")
             else
                 attempted[attempt.target_id] = true
                 local eligibility = nativeResult(inspect, attempt, "native_unavailable")
                 if eligibility.status ~= "eligible" then
-                    emit("attempt_resolved", attempt, "eligibility_rejected", eligibility)
-                elseif begin then
+                    resolve(attempt, "eligibility_rejected", eligibility)
+                elseif not begin then
+                    resolve(attempt, "would_start")
+                elseif journal:resolve(attempt, "handoff_claimed") then
                     local handoff = nativeResult(begin, attempt, "start_unconfirmed", attempt)
-                    emit("attempt_resolved", attempt, handoff.status, nil, handoff)
+                    resolve(attempt, handoff.status, nil, handoff)
                 else
-                    emit("attempt_resolved", attempt, "would_start")
+                    emit("attempt_resolved", attempt, "journal_unavailable")
                 end
             end
         end
@@ -141,6 +161,16 @@ function AttemptQueue.new(options)
 
     function queue:reset()
         hosts = {}
+        journal:discardLiveAttempts()
+    end
+
+    function queue:snapshot()
+        return journal:snapshot()
+    end
+
+    function queue:restore(snapshot)
+        self:reset()
+        return journal:restore(snapshot)
     end
 
     return queue
