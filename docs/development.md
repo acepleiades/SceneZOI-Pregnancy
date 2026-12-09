@@ -549,6 +549,14 @@ For a paired comparison, wait for the kit to offer the dose before saving
 the baseline. In this retest, saving immediately after scene Exit could
 save the still-pending cleanup row. Reload left that row inactive.
 
+A naturally generated draw of 0.00144 was replayed from the same saved
+window. Without a dose, the deadline started the hidden native pregnancy
+with Jaewoo as the other genetic parent. Neither kit offered a dose
+during that pregnancy. Minah's stock toilet test advanced her to
+`PregnancyEarly`. On replay, the wall-kit dose survived an immediate save
+and reload. At the same deadline, the same draw settled as
+`prevented_by_dose` and Minah's native pregnancy state was `None`.
+
 ## Native discovery and partner disclosure
 
 The native handoff leaves the pregnancy in `PregnancyTest` with the
