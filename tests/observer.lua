@@ -79,6 +79,18 @@ do
     wearer.auto = false
     wearer.scope = {action="vaginal_sex",other_id=TARGET}
     status(snapshot,"autonomous_unprotected")
+    local reports = {}
+    local observer = Observer.new(function(result) reports[#reports+1] = result end, function(_, _, actor, target)
+        assert(actor == ACTOR and target == TARGET)
+        return nil, true
+    end)
+    observer:observe(snapshot, HOST)
+    assert(reports[1].status == "player_approved_unprotected")
+    wearer.on = true
+    snapshot.task.completion_index = 2
+    observer:observe(snapshot, HOST)
+    assert(reports[2].status == "protected", "A previous prompt cannot outrank current protection")
+    wearer.on = false
     wearer.auto = true
     status(snapshot,"unprotected_candidate")
 end

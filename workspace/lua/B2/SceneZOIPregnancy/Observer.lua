@@ -90,7 +90,9 @@ function Observer.new(report, conceptionAuthority)
         end
         local automated
         if status == "autonomous_unprotected" and conceptionAuthority then
-            automated = conceptionAuthority(event, instance, actor, target)
+            local playerApproved
+            automated, playerApproved = conceptionAuthority(event, instance, actor, target)
+            if playerApproved == true then status = "player_approved_unprotected" end
         end
         report({
             status = status,

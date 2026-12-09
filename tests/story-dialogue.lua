@@ -12,6 +12,9 @@ local function exchange(status, motive)
 end
 
 local pending = exchange("player_reply_required", "conceive_now")
+assert(Dialogue.prompt(pending) == "mod_SpeechBubble_SceneZOIPregnancy_AskConceive")
+assert(Dialogue.prompt(exchange("player_reply_required", "closeness")) == "mod_SpeechBubble_SceneZOIPregnancy_AskCloseness")
+assert(Dialogue.prompt(exchange("player_reply_required", nil)) == "mod_SpeechBubble_SceneZOIPregnancy_AskRemove")
 local story = Dialogue.exchange({}, pending)
 checkLine(story, 1, "101", "ask_conceive")
 assert(#story.lines == 1 and story.motive == "conceive_now" and not story.endEncounter)
@@ -33,6 +36,15 @@ checkLine(story, 1, "202", "yes_player")
 assert(#story.lines == 1 and not story.mutualConception)
 assert(Dialogue.memory(player, "asker", story) == "conceive_agreement_asker")
 assert(Dialogue.memory(player, "responder", story) == "conceive_agreement_responder")
+assert(not Dialogue.prompt(player))
+player.reply_score, player.responder_motive = 8, "conceive_now"
+story = Dialogue.exchange({}, player)
+checkLine(story, 1, "202", "yes_conceive")
+assert(#story.lines == 1 and story.mutualConception)
+player.hesitant = true
+story = Dialogue.exchange({}, player)
+checkLine(story, 1, "202", "yes_reluctant")
+assert(#story.lines == 1 and not story.mutualConception)
 
 local accepted = exchange("yes", "conceive_now")
 accepted.responder_motive = "conceive_now"
@@ -95,6 +107,13 @@ local askerMayLeave = {canLeave = function(id) return id == "101" end}
 story = Dialogue.exchange(askerMayLeave, refused, personalities)
 checkLine(story, 3, "101", "refusal_walkout")
 assert(story.endEncounter == "101")
+refused.player_answer, refused.decision_origin = true, "player"
+story = Dialogue.exchange(askerMayLeave, refused, personalities)
+checkLine(story, 1, "202", "no_risk")
+checkLine(story, 2, "101", "refusal_walkout")
+assert(#story.lines == 2 and story.endEncounter == "101")
+assert(Dialogue.memory(refused, "asker", story) == "protected_refusal")
+refused.player_answer, refused.decision_origin = nil, "autonomy"
 personalities["101"].traits = {Peacemaker = true}
 story = Dialogue.exchange(askerMayLeave, refused, personalities)
 checkLine(story, 3, "101", "refusal_reassure")

@@ -47,6 +47,7 @@ local function answer(result, responder, manual, mutual, conceptionCapable)
         if has(responder, "Romantic") and responder.closeness == 2 then return "yes_love" end
         if responder.positive and (direct(responder) or has(responder, "Adventurer")) then return "yes_eager" end
         if considerate(responder) or has(responder, "Romantic") then return "yes_warm" end
+        if result.player_answer and result.reply_score == nil then return "yes_player" end
         return "yes"
     end
     if result.status == "hesitate" then
@@ -60,6 +61,13 @@ local function answer(result, responder, manual, mutual, conceptionCapable)
     return "no"
 end
 
+function StoryDialogue.prompt(result)
+    if result.status ~= "player_reply_required" then return end
+    local pool = OPENERS[result.asker_motive or result.motive]
+    local key = pool and pool.question or "ask_remove"
+    return "mod_SpeechBubble_SceneZOIPregnancy_" .. SpeechBubbles[key].row
+end
+
 function StoryDialogue.exchange(context, result, profiles)
     local askerId, responderId = result.asker_id, result.responder_id
     if type(askerId) ~= "string" or type(responderId) ~= "string" or askerId == responderId then return end
@@ -67,37 +75,33 @@ function StoryDialogue.exchange(context, result, profiles)
     local asker, responder = profiles[askerId] or {}, profiles[responderId] or {}
     local manual = result.decision_origin == "player" and not result.player_answer
     local motive = not manual and (result.asker_motive or result.motive) or nil
-    local story = {motive = OPENERS[motive] and motive or nil}
+    local story = {motive = OPENERS[motive] and motive or nil, lines = {}}
     local language = context and context.language
 
-    if result.player_answer == true then
-        if result.status ~= "yes" then return end
-        -- The player's concrete answer was the existing Barrier OFF switch.
-        story.lines = {line(responderId, "yes_player", language)}
-        return story
+    if not result.player_answer then
+        story.lines[1] = line(askerId, manual and "manual_remove" or opening(result, asker, story.motive), language)
     end
-    local first = line(askerId, manual and "manual_remove" or opening(result, asker, story.motive), language)
-    story.lines = {first}
     if result.status == "player_reply_required" then return story end
     if result.status ~= "yes" and result.status ~= "hesitate" and result.status ~= "no" then return end
 
     local mutual = not manual and result.status == "yes" and not result.hesitant and not responder.worried
         and story.motive == "conceive_now" and result.responder_motive == "conceive_now"
     story.mutualConception = mutual
-    story.lines[2] = line(responderId, answer(result, responder, manual, mutual, context and context.conception_capable), language)
+    local response = #story.lines + 1
+    story.lines[response] = line(responderId, answer(result, responder, manual, mutual, context and context.conception_capable), language)
     local canLeave = context and context.canLeave
     if result.status == "no" then
         if manual then
             if responder.angry and canLeave and canLeave(responderId) == true then
                 story.endEncounter = responderId
-                story.lines[2] = line(responderId, "no_manual_walkout", language)
+                story.lines[response] = line(responderId, "no_manual_walkout", language)
             end
         elseif result.request_origin == "autonomy" then
             if asker.angry and not considerate(asker) and canLeave and canLeave(askerId) == true then
                 story.endEncounter = askerId
-                story.lines[3] = line(askerId, "refusal_walkout", language)
+                story.lines[response + 1] = line(askerId, "refusal_walkout", language)
             else
-                story.lines[3] = line(askerId, considerate(asker) and "refusal_reassure" or "refusal_accept", language)
+                story.lines[response + 1] = line(askerId, considerate(asker) and "refusal_reassure" or "refusal_accept", language)
             end
         end
     end

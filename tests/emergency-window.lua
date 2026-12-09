@@ -81,8 +81,9 @@ do
 end
 
 do
-    local queue,state=fixture(0.05)
+    local queue,state=fixture(0.15)
     state.expose(1)
+    assert(queue:restore(queue:snapshot()))
     state.time=state.time+Journal.WINDOW_TICKS
     assert(not queue:canTreat(TARGET) and queue:treat(TARGET)=="window_closed")
     state.ready=false

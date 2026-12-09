@@ -3,7 +3,6 @@ local SettingsRelay = {}
 
 local REQUEST = "SceneZOIPregnancy.Settings.Request"
 local REPLY = "SceneZOIPregnancy.Settings.Reply"
-local READ = "uimod.cfg_load mod_id=SceneZOIPregnancy_77FD0233 section=pregnancy_settings key=autonomy_mode"
 local BAG = "SceneZOIPregnancy_TakeEmergencyContraception"
 local AVAILABLE = "SceneZOIPregnancy_EmergencyContraceptionAvailable"
 local kitReady, checkedAt
@@ -41,23 +40,13 @@ local function kitSupported()
     return kitReady
 end
 
-local function storedMode()
-    local called, ok, label, data = pcall(inzoi.cli.execute, READ)
-    local raw = called and ok and (data or label)
-    if type(raw) ~= "string" then return "npc_only" end
-    local mode = raw:match('"value"%s*:%s*"([a-z_]+)"') or raw:match('^%s*([a-z_]+)%s*$')
-    if mode == "off" or mode == "npc_only" or mode == "full" then return mode end
-    if mode then return "off" end
-    return "npc_only"
-end
-
 function SettingsRelay.receive(component, kind, content)
     if kind ~= REQUEST or type(content) ~= "string" or #content > 96
         or not content:match("^settings%.%d+%.%d+%.%d+$") then return end
     local actor = component:GetOwner()
     local id = actor and actor:GetEntityId()
     if id and id.Value > 0 then
-        pcall(inzoi.message.send_to_sim, id, REPLY, table.concat({content, storedMode(), kitSupported() and "1" or "0", gameLanguage()}, "|"))
+        pcall(inzoi.message.send_to_sim, id, REPLY, table.concat({content, kitSupported() and "1" or "0", gameLanguage()}, "|"))
     end
 end
 

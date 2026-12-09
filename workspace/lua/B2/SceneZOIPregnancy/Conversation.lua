@@ -168,7 +168,7 @@ function Conversation.new()
     end
 
     function model:releasePlayerRequest(result)
-        if current and current.pending == result then current.pending = nil end
+        if current and current.pending and current.pending.result == result then current.pending = nil end
     end
 
     function model:allowsRemoval(result, context)
@@ -176,6 +176,46 @@ function Conversation.new()
             and instanceId == context.instance_id and sessionId == context.session_id and current.pair == pairKey(context)
             and current.scene_id == context.scene_id and current.beat == BEATS[context.beat]
             and context.active_seconds >= current.last_ask
+    end
+
+    local function settleAnswer(context, askerId, responderId, askerMotive, responder, status, reason, replyScore)
+        current.count, current.beat = current.count + 1, BEATS[context.beat]
+        current.asker_id, current.last_ask = askerId, context.active_seconds
+        current.last_concern = status == "hesitate" and reason or nil
+
+        local result = outcome(status, reason, current.count)
+        result.asker_id, result.responder_id = askerId, responderId
+        result.asker_motive = askerMotive
+        result.responder_motive = responder and responder.motive
+        result.reply_score = replyScore
+        result.hesitant = status == "yes" and replyScore ~= nil and replyScore < 5
+        if status == "yes" then
+            current.closed, current.approval = "agreement", result
+        elseif status == "no" then
+            current.closed = "refused"
+        elseif current.count == MAX_APPROACHES then
+            current.closed = "approaches_exhausted"
+        end
+        return result
+    end
+
+    function model:answerPlayer(context, pending, choice, responderProfile)
+        if type(choice) ~= "boolean" or not pending or not current or not current.pending
+            or current.pending.result ~= pending or not validContext(context)
+            or instanceId ~= context.instance_id or sessionId ~= context.session_id
+            or current.pair ~= pairKey(context) or current.scene_id ~= context.scene_id
+            or current.pending.beat ~= BEATS[context.beat] or context.active_seconds < current.pending.at then return end
+
+        local responder = score(responderProfile, pending.responder_id, context)
+        local status = choice and "yes" or "no"
+        local reason = responder and (choice and responder.motive or concern(responder)) or "unknown_response"
+        current.pending = nil
+        local result = settleAnswer(context, pending.asker_id, pending.responder_id, pending.asker_motive,
+            responder, status, reason, responder and responder.reply)
+        result.player_answer = true
+        result.request_origin, result.answer_origin, result.decision_origin = "autonomy", "player", "player"
+        result.scope = pending.scope
+        return result
     end
 
     function model:ask(context, askerId, askerProfile, responderProfile, appeal, answerOrigin)
@@ -214,30 +254,14 @@ function Conversation.new()
             local result = outcome("player_reply_required", "player_answer_pending", current.count + 1)
             result.asker_id, result.responder_id = askerId, responderId
             result.asker_motive = proposer and proposer.motive
-            current.pending = result
+            current.pending = {result = result, beat = beat, at = context.active_seconds}
             return result
         end
         local responder = score(responderProfile, responderId, context)
         local previousConcern = current.asker_id == askerId and current.last_concern or nil
         local status, reason, replyScore = reply(responder, previousConcern, appeal)
-        current.count, current.beat = current.count + 1, beat
-        current.asker_id, current.last_ask = askerId, context.active_seconds
-        current.last_concern = status == "hesitate" and reason or nil
-
-        local result = outcome(status, reason, current.count)
-        result.asker_id, result.responder_id = askerId, responderId
-        result.asker_motive = proposer and proposer.motive
-        result.responder_motive = responder and responder.motive
-        result.reply_score = replyScore
-        result.hesitant = status == "yes" and replyScore < 5
-        if status == "yes" then
-            current.closed, current.approval = "agreement", result
-        elseif status == "no" then
-            current.closed = "refused"
-        elseif current.count == MAX_APPROACHES then
-            current.closed = "approaches_exhausted"
-        end
-        return result
+        return settleAnswer(context, askerId, responderId, proposer and proposer.motive,
+            responder, status, reason, replyScore)
     end
 
     return model

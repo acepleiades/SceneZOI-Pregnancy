@@ -74,6 +74,35 @@ do
 end
 
 do
+    local model, scene = Conversation.new(), context()
+    local pending = model:ask(scene, ACTOR, trying, cautious, nil, "player")
+    pending.scope = {controlled_id = TARGET}
+    assert(not model:answerPlayer(scene, pending, "yes", cautious))
+    assert(not model:answerPlayer(context("middle", 4), pending, true, cautious))
+    local stale = context()
+    stale.session_id = "session.2"
+    assert(not model:answerPlayer(stale, pending, true, cautious))
+    local accepted = assert(model:answerPlayer(scene, pending, true, cautious))
+    assert(accepted.status == "yes" and accepted.hesitant and accepted.may_remove)
+    assert(accepted.asker_motive == "conceive_now" and accepted.reply_score <= 0)
+    assert(accepted.request_origin == "autonomy" and accepted.answer_origin == "player"
+        and accepted.decision_origin == "player" and accepted.player_answer and accepted.scope == pending.scope)
+    assert(model:allowsRemoval(accepted, scene) and not model:answerPlayer(scene, pending, false, cautious))
+end
+
+do
+    local model, scene = Conversation.new(), context()
+    local dismissed = model:ask(scene, ACTOR, trying, adventurous, nil, "player")
+    model:releasePlayerRequest(dismissed)
+    local pending = model:ask(scene, ACTOR, trying, adventurous, nil, "player")
+    assert(not model:answerPlayer(scene, dismissed, true, adventurous))
+    local refused = assert(model:answerPlayer(scene, pending, false, adventurous))
+    assert(refused.status == "no" and not refused.hesitant and not refused.may_remove and refused.reply_score == 7)
+    assert(not model:allowsRemoval(refused, scene))
+    assert(model:ask(context("middle", 4), ACTOR, trying, adventurous).reason == "refused")
+end
+
+do
     local model = Conversation.new()
     local scene = context()
     scene.conception_capable = false

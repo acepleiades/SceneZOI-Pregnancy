@@ -182,46 +182,46 @@ function StagedProtection.new(options)
             or row.on ~= false or row.auto ~= false then return end
         local change = committedChange(state, ctx, row)
         local result = change and change.result
-        if not result or result.status ~= "yes" or result.request_origin ~= "autonomy" then return end
-        local automated = {result.asker_id}
-        if result.answer_origin == "autonomy" then automated[2] = result.responder_id end
+        if not result or result.status ~= "yes" or result.request_origin ~= "autonomy"
+            or options.manuallyAsked(ctx.session_id, actor) then return end
+        if result.player_answer then return nil, true end
         local facts = decisionFacts(ctx, row)
-        facts.manual_override = options.manuallyAsked(ctx.session_id, actor)
-        if not facts.participants[actor].allow_pregnancy or not facts.participants[target].allow_pregnancy then return end
-        for _, id in ipairs(automated) do
-            if not Autonomy.canDecide(options.mode(), facts, id) then return end
+        facts.manual_override = false -- This proof refers to our already-committed scope.
+        if Autonomy.canDecide(facts, result.asker_id) and Autonomy.canDecide(facts, result.responder_id) then
+            return {result.asker_id, result.responder_id}
         end
-        return automated
     end
 
-    function self:takePlayerProposal(ctx, chooser)
-        local state = pairState(ctx.session_id, ctx.actor_id, ctx.target_id)
-        local pending = state and state.playerProposal
-        local scope = pending and pending.scope
-        if not scope or pending.responder_id ~= chooser or scope.instance_id ~= ctx.instance_id
-            or scope.actor_id ~= ctx.actor_id or scope.target_id ~= ctx.target_id
-            or scope.encounter_origin ~= ctx.origin then return end
-        state.playerProposal, state.stopped = nil, true
-        state.model:cancel("player_answered")
-        return pending
+    local function closePrompt(state)
+        local prompt = state.prompt
+        if not prompt then return end
+        state.prompt = nil
+        state.model:releasePlayerRequest(prompt.result)
+        if prompt.close then prompt.close() end
     end
 
     local function abandon(state)
+        closePrompt(state)
         local exchange = state.conversation
         if not exchange then return end
-        if exchange.playerRequest and state.playerProposal ~= exchange.playerRequest then
-            state.model:releasePlayerRequest(exchange.playerRequest)
-        elseif exchange.unheardReply then
-            state.stopped = true
-        end
+        if exchange.unheardReply then state.stopped = true end
         state.conversation = nil
+    end
+
+    local function checkedContext(ctx, policyRevision, expectedOn, reply)
+        local snapshot = reply.ok and reply.instance_id == ctx.instance_id and reply.result and reply.result.session
+        if not snapshot then return end
+        local latest, wearer = context(snapshot, ctx.instance_id, options.addonId, ctx.actor_id, ctx.target_id)
+        if not latest or latest.session_id ~= ctx.session_id or latest.node_id ~= ctx.node_id
+            or latest.stage ~= ctx.stage or latest.revision ~= ctx.revision or latest.focused ~= ctx.focused
+            or latest.origin ~= ctx.origin or wearer.policy_revision ~= policyRevision or wearer.on ~= expectedOn then return end
+        return latest, wearer, snapshot
     end
 
     local function converse(state, ctx, row, result, profiles)
         local id = ctx.session_id
-        local pending = result.status == "player_reply_required"
-        local exchange = {playerRequest = pending and result, unheardReply = result.status == "hesitate"}
         local policyRevision, expectedOn = row.policy_revision, row.on
+        local exchange = {unheardReply = result.status == "hesitate"}
         state.conversation = exchange
         if result.status == "yes" or result.status == "no" then state.stopped = true end
 
@@ -230,7 +230,6 @@ function StagedProtection.new(options)
         end
         local function delivered(index)
             if not current() then return end
-            if pending and index == 1 then state.playerProposal = result end
             if index == 2 then exchange.unheardReply = false end
         end
         local function settle(completed, release, speechKey)
@@ -239,7 +238,6 @@ function StagedProtection.new(options)
                 return
             end
             if completed == true then
-                if pending then delivered(1) end
                 exchange.unheardReply = false
             end
             if result.status ~= "yes" or completed ~= true then
@@ -251,16 +249,20 @@ function StagedProtection.new(options)
             if not options.request("get_session", {session_id=id}, function(reply)
                 if not current() then if release then release() end; return end
                 state.conversation = nil
-                local snapshot = reply.ok and reply.instance_id == ctx.instance_id and reply.result and reply.result.session
-                if not snapshot or snapshot.game_scale == 0 then if release then release() end; return end
-                local latest, wearer = context(snapshot, ctx.instance_id, options.addonId, ctx.actor_id, ctx.target_id)
-                if not latest or latest.session_id ~= id or latest.node_id ~= ctx.node_id or latest.stage ~= ctx.stage
-                    or latest.revision ~= ctx.revision or latest.focused ~= ctx.focused
-                    or wearer.policy_revision ~= policyRevision or wearer.on ~= expectedOn then
+                local latest, wearer, snapshot = checkedContext(ctx, policyRevision, expectedOn, reply)
+                if not snapshot or snapshot.game_scale == 0 then
                     if release then release() end
                     return
                 end
-                if Autonomy.allowsRemoval(state.model, result, latest, options.mode(), decisionFacts(latest, wearer)) then
+                local facts = decisionFacts(latest, wearer)
+                local allowed
+                if result.player_answer then
+                    allowed = facts.controlled_id == result.responder_id and not facts.manual_override
+                        and state.model:allowsRemoval(result, latest)
+                else
+                    allowed = Autonomy.allowsRemoval(state.model, result, latest, facts)
+                end
+                if allowed then
                     apply(state, latest, wearer, result, release, speechKey)
                 elseif release then release() end
             end) and current() then
@@ -269,6 +271,33 @@ function StagedProtection.new(options)
             end
         end
         if options.converse(ctx, result, profiles, settle, delivered) == false and current() then settle(false) end
+    end
+
+    local function askPlayer(state, ctx, row, pending, profiles)
+        local policyRevision, expectedOn = row.policy_revision, row.on
+        local prompt = {context=ctx, result=pending}
+        state.prompt = prompt
+        local function answer(choice)
+            if state.prompt ~= prompt or prompt.answered then return end
+            if type(choice) ~= "boolean" then return closePrompt(state) end
+            prompt.answered = true
+            local requested = options.request("get_session", {session_id=ctx.session_id}, function(reply)
+                if state.prompt ~= prompt then return end
+                local latest, wearer = checkedContext(ctx, policyRevision, expectedOn, reply)
+                if not latest or options.controlled() ~= pending.responder_id or not available(latest, wearer)
+                    or options.manuallyAsked(ctx.session_id, ctx.actor_id) then return closePrompt(state) end
+                local result = state.model:answerPlayer(latest, pending, choice, profiles[pending.responder_id])
+                closePrompt(state)
+                if not result then return end
+                report("staged_player_answer", latest, result)
+                converse(state, latest, wearer, result, profiles)
+            end)
+            if not requested then closePrompt(state) end
+        end
+        local close = options.prompt and options.prompt(ctx, pending, profiles, answer)
+        if state.prompt == prompt then
+            if type(close) == "function" then prompt.close = close else closePrompt(state) end
+        end
     end
 
     local function refreshPair(snapshot, host, actor, target)
@@ -282,8 +311,7 @@ function StagedProtection.new(options)
             sessions[id][key] = state
         end
         observeCommit(state, ctx, row)
-        local mode = options.mode()
-        if mode == "off" or options.manuallyAsked(id, actor) or not available(ctx, row) then
+        if options.manuallyAsked(id, actor) or not available(ctx, row) then
             abandon(state)
             if options.manuallyAsked(id, actor) then state.stopped = true end
             return
@@ -292,19 +320,17 @@ function StagedProtection.new(options)
         if previous and previous.active and row.scope and row.on and not ctx.lead_in and snapshot.game_scale ~= 0 then
             local facts = decisionFacts(ctx, row)
             local origin = previous.result.scope
-            if origin and origin.mode == mode and origin.controlled_id == facts.controlled_id
-                and previous.context.origin == ctx.origin and facts.participants[actor].allow_pregnancy
-                and facts.participants[target].allow_pregnancy and Autonomy.canDecide(mode, facts, actor)
-                and Autonomy.canDecide(mode, facts, target) then
+            local authorized = previous.result.player_answer and not facts.manual_override
+                or Autonomy.canDecide(facts, actor) and Autonomy.canDecide(facts, target)
+            if origin and origin.controlled_id == facts.controlled_id and previous.context.origin == ctx.origin and authorized then
                 apply(state, ctx, row, previous.result)
             end
             return
         end
-        if state.stopped or state.conversation or state.playerProposal or (ctx.focused and options.speechBusy and options.speechBusy()) then return end
+        if state.stopped or state.conversation or state.prompt or (ctx.focused and options.speechBusy and options.speechBusy()) then return end
         local facts = decisionFacts(ctx, row)
         if snapshot.game_scale == 0 or state.beats[ctx.beat] or not options.supports() then return end
-        if facts.manual_override or not facts.participants[ctx.actor_id].allow_pregnancy
-            or not facts.participants[ctx.target_id].allow_pregnancy then return end
+        if not (Autonomy.answerOrigin(facts, actor, target) or Autonomy.answerOrigin(facts, target, actor)) then return end
         if not options.registered() then
             options.request("register_integration", {capabilities={"attachments","tasks","interrupt","presentation"}})
             return
@@ -317,7 +343,7 @@ function StagedProtection.new(options)
             profiles[participant] = options.profile(participant, other, snapshot)
             if profiles[participant] then profiles[participant].jitter = options.jitter() end
         end
-        local result = Autonomy.ask(state.model, ctx, mode, facts, profiles)
+        local result = Autonomy.ask(state.model, ctx, facts, profiles)
         if result and result.status == "player_reply_required" and not ctx.focused then
             state.model:releasePlayerRequest(result)
             return
@@ -326,7 +352,8 @@ function StagedProtection.new(options)
         if not result then return end
         state.askedAt = ctx.active_seconds
         report("staged_protection_decision", ctx, result)
-        converse(state, ctx, row, result, profiles)
+        if result.status == "player_reply_required" then askPlayer(state, ctx, row, result, profiles)
+        else converse(state, ctx, row, result, profiles) end
     end
 
     local function refresh(snapshot, host)
@@ -346,6 +373,7 @@ function StagedProtection.new(options)
         if type(id) ~= "string" then return end
         local name = snapshot.name
         if name == "session_ending" or name == "session_ended" then
+            for _, pair in pairs(sessions[id] or {}) do abandon(pair) end
             sessions[id], monitor[id] = nil, nil
             return
         end
@@ -355,6 +383,9 @@ function StagedProtection.new(options)
         end
         local state = sessions[id]
         if not state then return end
+        if snapshot.focused == false then
+            for _, pair in pairs(state) do closePrompt(pair) end
+        end
         if name == "node_leaving" or name == "node_preparing" or name == "plan_stage_changed" then
             for _, pair in pairs(state) do abandon(pair) end
             return
@@ -363,12 +394,12 @@ function StagedProtection.new(options)
     end
 
     function self:tick(now)
-        local enabled = options.mode() ~= "off"
         for id, watch in pairs(monitor) do
-            local polling = enabled and not next(sessions[id])
+            local polling = not next(sessions[id])
             for _, state in pairs(sessions[id]) do
+                if state.prompt and state.prompt.result.responder_id ~= options.controlled() then closePrompt(state) end
                 polling = polling or (state.change and not state.change.active)
-                    or (enabled and not state.stopped and not state.conversation and not state.playerProposal)
+                    or (not state.stopped and not state.conversation and not state.prompt)
             end
             if polling and not watch.pending and now ~= watch.polledAt then
                 watch.pending, watch.polledAt = true, now
@@ -385,6 +416,9 @@ function StagedProtection.new(options)
     end
 
     function self:reset()
+        for _, pairsForSession in pairs(sessions) do
+            for _, state in pairs(pairsForSession) do abandon(state) end
+        end
         sessions, monitor = {}, {}
     end
 

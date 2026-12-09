@@ -3,19 +3,29 @@ local Staged = require("SceneZOIPregnancy.StagedProtection")
 local HOST, ADDON, SESSION = "host.1", "scenezoi.pregnancy", "session.1"
 local POLICY = "barrier_protection.external"
 
-local function fixture(mode, controlled, origin)
-    local data = {mode=mode, controlled=controlled, calls={}, records={}, allow=true, committed={}}
+local function fixture(controlled, origin)
+    local data = {controlled=controlled, calls={}, records={}, committed={}}
     local staged = Staged.new({
         addonId=ADDON, supports=function() return true end, registered=function() return true end,
         adults=function() return true end, controlled=function() return data.controlled end,
-        jitter=function() return 0 end, mode=function() return data.mode end,
+        jitter=function() return 0 end,
         manuallyAsked=function() return data.manual == true end,
         authority=function(id, entry)
-            return {autonomy_enabled=entry == true and id~=data.disabledZoi, allow_pregnancy=data.allow}
+            return {autonomy_enabled=entry == true and id~=data.disabledZoi,
+                allow_pregnancy=not data.disallowPregnancy and id~=data.disallowedZoi}
         end,
         profile=function(id)
             return data.profiles and data.profiles[id]
                 or {available=true,traits={Romantic=true,Needy=true},closeness=2,positive=true}
+        end,
+        prompt=function(ctx,pending,_,answer)
+            assert(not data.prompt or data.prompt.closed, "Do not show two protection prompts at once")
+            local prompt = {context=ctx,pending=pending,answer=answer}
+            data.prompt = prompt
+            return function()
+                assert(not prompt.closed, "Close the prompt once")
+                prompt.closed = true
+            end
         end,
         converse=function(ctx,result,_,settle,delivered)
             data.dialogue = {context=ctx,result=result,settle=settle,delivered=delivered}
@@ -25,7 +35,7 @@ local function fixture(mode, controlled, origin)
             data.committed[#data.committed+1] = {context=ctx,result=result}
         end,
         request=function(op,args,complete)
-            assert(op ~= "set_panel_action" and op ~= "clear_panel_action", "Never add Pregnancy buttons")
+            assert(op ~= "set_panel_action" and op ~= "clear_panel_action", "Protection prompts use the modal")
             data.calls[#data.calls+1] = {op=op,args=args}
             if op == "set_participant_policy" then
                 assert(not data.change, "duplicate policy write")
@@ -54,40 +64,48 @@ local function fixture(mode, controlled, origin)
         participant_policies={[POLICY]={visible=true,participants={["101"]=row},delegates={ADDON}}},
     }
     data.event = function() staged:onEvent(snap,HOST) end
+    data.tick = function() staged:tick(1) end
     data.settle = function(shown) data.dialogue.settle(shown) end
     data.authority = function(host, actor, target)
         return staged:conceptionAuthority(snap, host or HOST, actor or "101", target or "202")
-    end
-    data.takeProposal = function(chooser, host)
-        return staged:takePlayerProposal({session_id=SESSION, instance_id=host or HOST,
-            actor_id="101",target_id="202",origin="hzoi_"..origin}, chooser)
     end
     data.snapshot, data.row = snap, row
     return data
 end
 
-local disabled = fixture("off","101","player")
+local disabled = fixture("101","player")
+disabled.snapshot.participants[1].autonomy_at_entry = false
+disabled.snapshot.participants[2].autonomy_at_entry = false
 disabled.event()
 assert(not disabled.change and #disabled.records==0)
 
-local blocked = fixture("full","101","player")
-blocked.allow=false
+local blocked = fixture("101","player")
+blocked.disallowPregnancy=true
 blocked.event()
 assert(not blocked.change and #blocked.records==0)
 
-local paused = fixture("full","101","player")
+local blockedNpc = fixture("101","player")
+blockedNpc.disallowedZoi="202"
+blockedNpc.event()
+assert(not blockedNpc.dialogue and #blockedNpc.records==0, "An unpossessed partner with Allow Pregnancy OFF cannot decide")
+blockedNpc.disallowedZoi=nil
+blockedNpc.event()
+assert(blockedNpc.dialogue.result.status=="yes", "An unavailable decision does not consume the stage's opportunity")
+
+local paused = fixture("101","player")
 paused.snapshot.game_scale=0
 paused.event()
 assert(not paused.change and #paused.records==0)
 
-local unknownAuthority = fixture("npc_only","101","player")
+local unknownAuthority = fixture("101","player")
 unknownAuthority.snapshot.participants[2].autonomy_at_entry = nil
 unknownAuthority.event()
 assert(not unknownAuthority.dialogue and #unknownAuthority.records==0)
 
-local full = fixture("full","101","player")
+local full = fixture("101","player")
 full.event()
 assert(full.dialogue.result.status=="yes" and not full.change)
+assert(full.dialogue.result.asker_id=="101", "A controlled Zoi with both native options ON can initiate the exchange")
 full.settle(true)
 assert(full.change.expected_on==false and full.change.expected_auto and full.change.scope.other_id=="202")
 assert(full.calls[1].op=="get_session" and full.calls[2].op=="set_participant_policy")
@@ -114,25 +132,61 @@ assert(not full.authority("other-host") and not full.authority(HOST,"101","303")
 full.disabledZoi="202"
 assert(not full.authority())
 full.disabledZoi=nil
-full.allow=false
-assert(not full.authority(), "Current Allow Pregnancy must still permit a committed autonomous decision")
-full.allow=true
-full.mode="npc_only"
-assert(not full.authority(), "A controlled Zoi must still have Full enabled")
-full.mode="full"
+full.disallowedZoi="202"
+assert(not full.authority(), "The unpossessed partner must still allow pregnancy")
+full.disallowedZoi="101"
+assert(not full.authority(), "The controlled partner must still allow pregnancy")
+full.disallowedZoi=nil
+assert(#full.authority()==2)
 full.row.change.request_id="foreign"
 assert(not full.authority(), "Only the mod's exact accepted request confers authority")
 full.row.change.request_id="client.1.2"
 full.row.scope.other_id="303"
 assert(not full.authority())
 
-local npc = fixture("npc_only","101","player")
+local npc = fixture("101","player")
+npc.disallowedZoi="101"
 npc.event()
 assert(not npc.change and npc.records[1].payload.outcome=="player_reply_required")
-npc.settle(true)
+assert(npc.prompt.pending.asker_id=="202" and npc.prompt.pending.responder_id=="101" and not npc.dialogue)
+local offer = npc.prompt
 npc.event()
-assert(not npc.change and #npc.records==1 and #npc.calls==0,
-    "A request to the controlled Zoi waits for their actual Barrier switch")
+assert(npc.prompt==offer and not npc.change and #npc.records==1 and #npc.calls==0,
+    "A request waits for the player to answer the modal")
+npc.snapshot.game_scale=0
+offer.answer(true)
+assert(offer.closed and npc.dialogue.result.status=="yes" and npc.dialogue.result.player_answer
+    and npc.dialogue.result.answer_origin=="player" and not npc.change,
+    "A Yes answer can arrive while gameplay is paused and must finish the spoken response before changing protection")
+offer.answer(false)
+assert(npc.dialogue.result.status=="yes" and #npc.calls==1, "An answered prompt ignores further clicks")
+npc.snapshot.game_scale=1
+npc.settle(true)
+assert(npc.change.scope.other_id=="202" and npc.change.expected_on==false)
+npc.row.scope=npc.change.scope
+npc.row.change={addon_id=ADDON,request_id="client.1.2"}
+npc.snapshot.name="addon_control_changed"
+npc.event()
+assert(not select(2, npc.authority()), "An agreement in the lead-in is dormant until the pair makes contact")
+npc.snapshot.node_id, npc.snapshot.plan.stage, npc.snapshot.revision = "test.contact",3,2
+npc.snapshot.actions={{type="vaginal_sex",actor="a",target="b"}}
+npc.row.auto=false
+npc.snapshot.name="node_entered"
+npc.event()
+local automated, approved = npc.authority()
+assert(not automated and approved==true, "A committed Yes from the player uses player conception authority")
+
+local controlledTarget = fixture("202","player")
+controlledTarget.disallowedZoi="202"
+controlledTarget.event()
+assert(controlledTarget.prompt.pending.status=="player_reply_required")
+assert(controlledTarget.prompt.pending.asker_id=="101" and controlledTarget.prompt.pending.responder_id=="202")
+
+local controlledAutonomyOff = fixture("101","player")
+controlledAutonomyOff.snapshot.participants[1].autonomy_at_entry=false
+controlledAutonomyOff.event()
+assert(controlledAutonomyOff.prompt.pending.status=="player_reply_required",
+    "Allow Pregnancy ON still respects the general Autonomy switch")
 
 local function contact(data, stage, node)
     data.snapshot.plan.stage, data.snapshot.node_id = stage, node
@@ -144,27 +198,71 @@ local function contact(data, stage, node)
     data.event()
 end
 
-for _, laterNode in ipairs({"test.contact", "test.other_contact"}) do
-    local pending = fixture("npc_only","101","player")
-    contact(pending, 3, "test.contact")
-    assert(pending.dialogue.result.status=="player_reply_required" and not pending.takeProposal("101"))
-    pending.dialogue.delivered(1)
-    pending.snapshot.name = "plan_stage_changed"
-    pending.event()
-    contact(pending, 4, laterNode)
-    assert(#pending.records == 1 and not pending.change, "Do not repeat an unanswered request on stage change")
-    assert(not pending.takeProposal("202") and not pending.takeProposal("101","other-host"))
-    assert(pending.takeProposal("101").asker_id == "202")
-    assert(not pending.takeProposal("101"), "Only the actual responder can consume the request, once")
-end
+local declined = fixture("101","player")
+declined.disallowedZoi="101"
+declined.profiles = {
+    ["101"]={available=true,traits={["Risk-averse"]=true},worried=true},
+    ["202"]={available=true,traits={Romantic=true,Needy=true},closeness=2,positive=true},
+}
+contact(declined, 3, "test.contact")
+declined.prompt.answer(false)
+assert(declined.prompt.closed and declined.dialogue.result.status=="no"
+    and declined.dialogue.result.reason=="worried" and declined.dialogue.result.answer_origin=="player")
+declined.settle(true)
+contact(declined, 4, "test.other_contact")
+assert(declined.row.on and not declined.change and #declined.records==2, "No keeps protection on and closes the request")
 
-local unheard = fixture("npc_only","101","player")
+local pending = fixture("101","player")
+pending.disallowedZoi="101"
+contact(pending, 3, "test.contact")
+local stale = pending.prompt
+pending.snapshot.name = "plan_stage_changed"
+pending.event()
+assert(stale.closed)
+stale.answer(true)
+assert(not pending.change and not pending.dialogue and #pending.calls==0, "A choice for an abandoned stage cannot apply")
+
+local unfocused = fixture("101","player")
+unfocused.disallowedZoi="101"
+unfocused.snapshot.focused=false
+contact(unfocused, 3, "test.contact")
+assert(not unfocused.prompt and not unfocused.dialogue, "Only the focused encounter may ask the player")
+unfocused.snapshot.focused=true
+unfocused.event()
+assert(unfocused.prompt and not unfocused.prompt.closed)
+unfocused.snapshot.focused=false
+unfocused.event()
+assert(unfocused.prompt.closed, "Losing focus dismisses the current prompt")
+
+local possessingOther = fixture("101","player")
+possessingOther.disallowedZoi="101"
+contact(possessingOther, 3, "test.contact")
+possessingOther.controlled="202"
+possessingOther.tick()
+assert(possessingOther.prompt.closed)
+possessingOther.prompt.answer(true)
+assert(not possessingOther.change and not possessingOther.dialogue, "Changing the controlled Zoi makes the prompt stale")
+
+local replaced = fixture("101","player")
+replaced.disallowedZoi="101"
+replaced.deferProof=true
+contact(replaced, 3, "test.contact")
+replaced.prompt.answer(true)
+replaced.manual=true
+replaced.event()
+assert(replaced.prompt.closed)
+replaced.reply({ok=true,instance_id=HOST,result={session=replaced.snapshot}})
+assert(not replaced.change and not replaced.dialogue, "A manual switch cancels an in-flight Yes")
+
+local unheard = fixture("101","player")
+unheard.disallowedZoi="101"
 contact(unheard, 3, "test.contact")
-unheard.settle(false)
+unheard.prompt.answer(nil)
+assert(unheard.prompt.closed and not unheard.dialogue and not unheard.change)
 contact(unheard, 4, "test.other_contact")
-assert(#unheard.records == 2 and unheard.dialogue.result.attempt == 1)
+assert(#unheard.records == 2 and unheard.prompt.pending.attempt == 1, "Dismissal does not count as an answer")
 
-local hesitant = fixture("npc_only","909","npc")
+local hesitant = fixture("909","npc")
 hesitant.profiles = {
     ["101"]={available=true,closeness=2,own_high=true,traits={Adventurer=true,Cooperator=true}},
     ["202"]={available=true,closeness=1},
@@ -176,37 +274,40 @@ hesitant.settle(false)
 contact(hesitant, 4, "test.contact")
 assert(#hesitant.records == 2 and hesitant.dialogue.result.attempt == 2)
 
-local interruptedHesitation = fixture("npc_only","909","npc")
+local interruptedHesitation = fixture("909","npc")
 interruptedHesitation.profiles = hesitant.profiles
 contact(interruptedHesitation, 3, "test.contact")
 interruptedHesitation.settle(false)
 contact(interruptedHesitation, 4, "test.contact")
 assert(#interruptedHesitation.records == 1, "Without a delivered hesitant reply do not repeat the opener")
 
-local changed = fixture("full","101","player")
+local changed = fixture("101","player")
 changed.event()
 changed.controlled="202"
 changed.settle(true)
 assert(not changed.change)
 
-local optedOut = fixture("full","101","player")
+local optedOut = fixture("101","player")
+optedOut.deferProof=true
 optedOut.event()
-optedOut.mode = "off"
+assert(optedOut.dialogue.result.status=="yes")
 optedOut.settle(true)
-assert(not optedOut.change)
+optedOut.disallowedZoi="101"
+optedOut.reply({ok=true,instance_id=HOST,result={session=optedOut.snapshot}})
+assert(not optedOut.change, "Switching Allow Pregnancy OFF before commit cancels an automatic yes")
 
-local pinned = fixture("full","101","player")
+local pinned = fixture("101","player")
 pinned.event()
-pinned.row.policy_revision=1
+pinned.snapshot.participant_policies[POLICY].participants["101"]={on=false,auto=true,policy_revision=1}
 pinned.settle(true)
 assert(not pinned.change, "The wearer's policy revision is guarded across the dialogue")
 
-local interrupted = fixture("full","101","player")
+local interrupted = fixture("101","player")
 interrupted.event()
 interrupted.settle(false)
 assert(not interrupted.change and #interrupted.calls==0)
 
-local navigated = fixture("full","101","player")
+local navigated = fixture("101","player")
 navigated.deferProof=true
 navigated.event()
 navigated.settle(true)
@@ -215,20 +316,20 @@ navigated.event()
 navigated.reply({ok=true,instance_id=HOST,result={session=navigated.snapshot}})
 assert(not navigated.change)
 
-local wrongHost = fixture("full","101","player")
+local wrongHost = fixture("101","player")
 wrongHost.deferProof=true
 wrongHost.event()
 wrongHost.settle(true)
 wrongHost.reply({ok=true,instance_id="other-host",result={session=wrongHost.snapshot}})
 assert(not wrongHost.change)
 
-local background = fixture("npc_only","909","npc")
+local background = fixture("909","npc")
 background.event()
 assert(background.dialogue.context.focused==false)
 background.settle(true)
 assert(background.change and background.records[1].payload.encounter_origin=="hzoi_npc")
 
-local manual = fixture("full","101","player")
+local manual = fixture("101","player")
 manual.snapshot.start_origin = {source="manual_picker",operation="start",background=false,planned=false,initiator_id="101"}
 manual.snapshot.addon_id, manual.snapshot.addon_context, manual.snapshot.plan = nil,nil,nil
 manual.snapshot.actions = {{type="vaginal_sex",actor="a",target="b"}}
@@ -244,7 +345,7 @@ manual.row.change={addon_id=ADDON,request_id="client.1.2"}
 manual.event()
 assert(#manual.authority()==2 and #manual.committed==1)
 
-local superseded = fixture("full","101","player")
+local superseded = fixture("101","player")
 superseded.event()
 superseded.manual=true
 superseded.settle(true)
@@ -252,7 +353,7 @@ assert(not superseded.change)
 
 -- The initiator may be the spectator. Consent follows the anatomical roles,
 -- including when the animation is led by the recipient.
-local group = fixture("full", "303", "player")
+local group = fixture("303", "player")
 local snap = group.snapshot
 snap.participants[3] = {id="303",role="guest",body="female",autonomy_at_entry=true}
 snap.participants[4] = {id="404",role="guest2",body="male"}
@@ -292,7 +393,7 @@ group.event()
 assert(not group.dialogue and group.change.scope.other_id=="202", "Restore only the returning pair's own agreement")
 
 -- An offscreen group invitation does not identify a couple until contact.
-local offscreen = fixture("npc_only", "909", "npc")
+local offscreen = fixture("909", "npc")
 local planned = offscreen.snapshot
 planned.participants[3] = {id="303", role="guest", body="female", autonomy_at_entry=true}
 planned.addon_context["hzoi.gameplay"].stage_intent.participant_ids[3] = "303"

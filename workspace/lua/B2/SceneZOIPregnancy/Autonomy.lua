@@ -2,7 +2,6 @@
 local Conversation = require("SceneZOIPregnancy.Conversation")
 
 local Autonomy = {}
-local MODES = {off = true, npc_only = true, full = true}
 local ASK_THRESHOLD = 5
 
 local function participantId(value)
@@ -13,32 +12,35 @@ local function verifiedControl(facts)
     return type(facts) == "table" and (facts.controlled_id == false or participantId(facts.controlled_id))
 end
 
-local function nativeOptions(facts, participant)
+local function autonomousOptions(facts, participant)
+    if not verifiedControl(facts) or not participantId(participant) or facts.manual_override == true then return end
     local participants = facts.participants
     local options = type(participants) == "table" and participants[participant]
-    return type(options) == "table" and options or nil
+    if type(options) == "table" and options.autonomy_enabled == true then return options end
 end
 
-function Autonomy.canDecide(mode, facts, participant)
-    if not MODES[mode] or not verifiedControl(facts) or not participantId(participant) then return false end
-    local options = nativeOptions(facts, participant)
-    if not options or options.autonomy_enabled ~= true then return false end
-    if mode == "off" or facts.manual_override == true then return false end
-    return mode == "full" or facts.controlled_id ~= participant
+function Autonomy.canDecide(facts, participant)
+    local options = autonomousOptions(facts, participant)
+    return options ~= nil and options.allow_pregnancy == true
 end
 
-local function captureScope(context, mode, facts)
+function Autonomy.canLeave(facts, participant)
+    local options = autonomousOptions(facts, participant)
+    return options ~= nil and (facts.controlled_id ~= participant or options.allow_pregnancy == true)
+end
+
+local function captureScope(context, facts)
     return {
         instance_id = context.instance_id, session_id = context.session_id, scene_id = context.scene_id,
         actor_id = context.actor_id, target_id = context.target_id, beat = context.beat,
         active_seconds = context.active_seconds, encounter_origin = context.origin,
-        mode = mode, controlled_id = facts.controlled_id,
+        controlled_id = facts.controlled_id,
     }
 end
 
-local function currentScope(scope, context, mode, facts)
-    return type(scope) == "table" and type(context) == "table" and verifiedControl(facts) and MODES[mode] == true
-        and mode == scope.mode and facts.controlled_id == scope.controlled_id and facts.manual_override ~= true
+local function currentScope(scope, context, facts)
+    return type(scope) == "table" and type(context) == "table" and verifiedControl(facts)
+        and facts.controlled_id == scope.controlled_id and facts.manual_override ~= true
         and context.instance_id == scope.instance_id and context.session_id == scope.session_id
         and context.scene_id == scope.scene_id and context.actor_id == scope.actor_id and context.target_id == scope.target_id
         and context.beat == scope.beat and context.origin == scope.encounter_origin and context.protection == "on"
@@ -46,38 +48,31 @@ local function currentScope(scope, context, mode, facts)
         and context.active_seconds >= scope.active_seconds and context.active_seconds < math.huge
 end
 
-local function bothAllowPregnancy(facts, actor, target)
-    local first, second = nativeOptions(facts, actor), nativeOptions(facts, target)
-    return first ~= nil and second ~= nil and first.allow_pregnancy == true and second.allow_pregnancy == true
+function Autonomy.answerOrigin(facts, asker, responder)
+    if not Autonomy.canDecide(facts, asker) then return end
+    if Autonomy.canDecide(facts, responder) then return "autonomy" end
+    if facts.controlled_id == responder then return "player" end
 end
 
-local function chooseAsker(context, mode, facts, profiles, asker, responder)
-    if not Autonomy.canDecide(mode, facts, asker) then return nil end
+local function chooseAsker(context, facts, profiles, asker, responder)
+    local answerOrigin = Autonomy.answerOrigin(facts, asker, responder)
+    if not answerOrigin then return end
     local proposal = Conversation.proposal(profiles[asker], asker, context)
     if not proposal or proposal.urge < ASK_THRESHOLD or proposal.tired then return nil end
-
-    local answerOrigin
-    if Autonomy.canDecide(mode, facts, responder) then
-        if type(profiles[responder]) ~= "table" or profiles[responder].available ~= true then return nil end
-        answerOrigin = "autonomy"
-    elseif facts.controlled_id == responder then
-        answerOrigin = "player"
-    else
-        return nil
-    end
+    if answerOrigin == "autonomy" and (type(profiles[responder]) ~= "table" or profiles[responder].available ~= true) then return end
     return {
         asker_id = asker, responder_id = responder, motive = proposal.motive, score = proposal.urge,
         request_origin = "autonomy", answer_origin = answerOrigin,
-        scope = captureScope(context, mode, facts),
+        scope = captureScope(context, facts),
     }
 end
 
-function Autonomy.choose(context, mode, facts, profiles)
+function Autonomy.choose(context, facts, profiles)
     if type(context) ~= "table" or type(profiles) ~= "table" then return nil end
     local actor, target = context.actor_id, context.target_id
     if not participantId(actor) or not participantId(target) or actor == target then return nil end
-    local first = chooseAsker(context, mode, facts, profiles, actor, target)
-    local second = chooseAsker(context, mode, facts, profiles, target, actor)
+    local first = chooseAsker(context, facts, profiles, actor, target)
+    local second = chooseAsker(context, facts, profiles, target, actor)
     if not first then return second end
     if second and (second.score > first.score or (second.score == first.score and second.asker_id < first.asker_id)) then
         return second
@@ -85,8 +80,8 @@ function Autonomy.choose(context, mode, facts, profiles)
     return first
 end
 
-function Autonomy.ask(model, context, mode, facts, profiles, appeal)
-    local proposal = Autonomy.choose(context, mode, facts, profiles)
+function Autonomy.ask(model, context, facts, profiles, appeal)
+    local proposal = Autonomy.choose(context, facts, profiles)
     if not proposal then return nil end
 
     local responder
@@ -103,11 +98,11 @@ function Autonomy.ask(model, context, mode, facts, profiles, appeal)
     return reply
 end
 
-function Autonomy.allowsRemoval(model, result, context, mode, facts)
+function Autonomy.allowsRemoval(model, result, context, facts)
     return type(result) == "table" and result.status == "yes" and result.request_origin == "autonomy"
-        and result.answer_origin == "autonomy" and currentScope(result.scope, context, mode, facts)
-        and Autonomy.canDecide(mode, facts, result.asker_id) and Autonomy.canDecide(mode, facts, result.responder_id)
-        and bothAllowPregnancy(facts, context.actor_id, context.target_id) and model:allowsRemoval(result, context)
+        and result.answer_origin == "autonomy" and currentScope(result.scope, context, facts)
+        and Autonomy.canDecide(facts, result.asker_id) and Autonomy.canDecide(facts, result.responder_id)
+        and model:allowsRemoval(result, context)
 end
 
 return Autonomy

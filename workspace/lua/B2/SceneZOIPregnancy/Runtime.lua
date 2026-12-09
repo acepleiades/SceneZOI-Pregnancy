@@ -12,7 +12,8 @@ local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local Aftermath = require("SceneZOIPregnancy.Aftermath")
 local NativeConsequences = require("SceneZOIPregnancy.NativeConsequences")
 local Autonomy = require("SceneZOIPregnancy.Autonomy")
-local AutonomySettings = require("SceneZOIPregnancy.AutonomySettings")
+local ClientSettings = require("SceneZOIPregnancy.ClientSettings")
+local PlayerPrompt = require("SceneZOIPregnancy.PlayerPrompt")
 local StagedProtection = require("SceneZOIPregnancy.StagedProtection")
 local EmergencyKit = require("SceneZOIPregnancy.EmergencyKit")
 local DoseReceipts = require("SceneZOIPregnancy.DoseReceipts")
@@ -41,7 +42,8 @@ function Runtime.new(options)
     local link, kit
     local kitPresent = false
     local nextExposureCheck = 0
-    local settings, manuallyChanged = AutonomySettings.new(), {}
+    local settings, manuallyChanged = ClientSettings.new(), {}
+    local prompt = PlayerPrompt.new()
     local windowReceipts = WindowReceipts.new()
     local attempts = AttemptQueue.new({
         addonId = options.addonId,
@@ -120,7 +122,7 @@ function Runtime.new(options)
     local function mayLeave(context, id)
         local before = context.before_lease and context.before_lease[id]
         if before == nil then return false end
-        return Autonomy.canDecide(settings:mode(os.time()), {
+        return Autonomy.canLeave({
             controlled_id=controlled(),
             participants={[id]=Profiles.authority(id, before)},
         }, id)
@@ -135,7 +137,7 @@ function Runtime.new(options)
             local args = {session_id=context.session_id, reason="protection_disagreement"}
             if connection.supports("stop_session_display_reason") == 1 then
                 local other = id == result.asker_id and result.responder_id or result.asker_id
-                args.display_reason = StopReasons.describe(settings:language(), result.decision_origin == "player",
+                args.display_reason = StopReasons.describe(settings:language(), result.decision_origin == "player" and not result.player_answer,
                     id, other, Profiles.findAdult)
             end
             connection.request("request_stop", args)
@@ -150,9 +152,9 @@ function Runtime.new(options)
             return false
         end
         local function finish(completed, release, speechKey)
-            if completed and result.status ~= "player_reply_required" then
+            if completed then
                 aftermath:exchanged(context, result, profiles[result.asker_id], profiles[result.responder_id], story)
-                if result.decision_origin == "player" then aftermath:confirmed(context, result) end
+                if result.decision_origin == "player" and not result.player_answer then aftermath:confirmed(context, result) end
             end
             if onDone then onDone(completed, release, speechKey) elseif release then release() end
             if completed and story.endEncounter then walkOut(context, story.endEncounter, result) end
@@ -169,17 +171,11 @@ function Runtime.new(options)
         profile = Profiles.read,
         adults = Profiles.adults,
         removed = function(context, result, profiles)
-            local pending = staged:takePlayerProposal(context, result.asker_id)
             manuallyChanged[context.session_id] = manuallyChanged[context.session_id] or {}
             manuallyChanged[context.session_id][context.actor_id] = true
             sequence:cancel(context.session_id, context.actor_id)
             report("manual_protection_decision", {session_id=context.session_id, decision_maker_id=result.asker_id,
                 wearer_id=context.actor_id, partner_id=result.responder_id, status=result.status, reason=result.reason})
-            if pending then
-                result = {status="yes", asker_id=pending.asker_id, responder_id=pending.responder_id,
-                    asker_motive=pending.motive, player_answer=true,
-                    request_origin="autonomy", decision_origin="player", answer_origin="player"}
-            end
             converse(context, result, profiles)
         end,
         restored = function(context, chooser)
@@ -195,12 +191,20 @@ function Runtime.new(options)
         addonId = addonId,
         profile = Profiles.read, authority = Profiles.authority, adults = Profiles.adults, controlled = controlled,
         jitter = options.autonomyJitter or function() return math.random(-1, 1) end,
-        mode = function() return settings:mode(os.time()) end,
         supports = function() return connection.supports("participant_policy_action_scope") == 1 end,
         registered = function() return connection.registered() end,
         manuallyAsked = function(id, actor) return manuallyChanged[id] and manuallyChanged[id][actor] == true end,
-        speechBusy = function() return sequence:active() end,
+        speechBusy = function() return sequence:active() or prompt:isOpen() end,
         converse = converse,
+        prompt = function(_, result, _, answer)
+            local receiver = Profiles.findAdult(result.responder_id)
+            if not receiver or controlled() ~= result.responder_id then return false end
+            local ok, name = pcall(function()
+                return (receiver:GetFirstName() .. " " .. receiver:GetLastName()):match("^%s*(.-)%s*$")
+            end)
+            if not ok then return false end
+            return prompt:open(result.responder_id, name, StoryDialogue.prompt(result), settings:language(), answer)
+        end,
         committed = function(...) aftermath:confirmed(...) end,
         request = function(...) return connection.request(...) end,
         report = report,
@@ -238,6 +242,7 @@ function Runtime.new(options)
             manual:reset()
             aftermath:reset()
             staged:reset()
+            prompt:reset()
             settings:reset()
             kit:reset()
             nextExposureCheck = 0
@@ -266,8 +271,10 @@ function Runtime.new(options)
         on_lua_message = function(self, component, kind, content)
             if kind == JournalLink.REPLY then
                 link:receive(content, component:GetOwnerEntityId(), os.time())
-            elseif kind == AutonomySettings.REPLY then
+            elseif kind == ClientSettings.REPLY then
                 settings:receive(content, component:GetOwnerEntityId(), os.time())
+            elseif kind == PlayerPrompt.REPLY then
+                prompt:receive(content, component:GetOwnerEntityId())
             else
                 connection.on_lua_message(self, component, kind, content)
             end
@@ -287,6 +294,7 @@ function Runtime.new(options)
             sequence:reset()
             aftermath:reset()
             staged:reset()
+            prompt:reset()
             return {}
         end,
     }

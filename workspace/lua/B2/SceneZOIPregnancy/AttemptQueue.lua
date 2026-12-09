@@ -3,7 +3,7 @@ local Journal = require("SceneZOIPregnancy.Journal")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local AttemptQueue = {}
 
-local CHANCE_PER_FINISH = 0.10
+local CHANCE_PER_FINISH = 0.20
 
 local function nonempty(value)
     return type(value) == "string" and value ~= ""
@@ -171,7 +171,8 @@ function AttemptQueue.new(options)
 
     function queue:observe(decision, event, automated)
         if type(decision) ~= "table"
-            or (decision.status ~= "unprotected_candidate" and decision.status ~= "autonomous_unprotected")
+            or (decision.status ~= "unprotected_candidate" and decision.status ~= "autonomous_unprotected"
+                and decision.status ~= "player_approved_unprotected")
             or not nonempty(decision.instance_id) or not nonempty(decision.session_id)
             or not participantId(decision.actor_id) or not participantId(decision.target_id)
             or decision.actor_id == decision.target_id or not positiveIndex(decision.completion_index)
@@ -197,6 +198,9 @@ function AttemptQueue.new(options)
             and (attempt.origin == "hzoi_npc" or SceneTrust.playerOrigin(attempt.origin)) then
             attempt.native_origin, attempt.automated = "autonomy", automated
         elseif decision.status == "unprotected_candidate" and SceneTrust.playerOrigin(attempt.origin) then
+            attempt.native_origin = "player"
+        elseif decision.status == "player_approved_unprotected"
+            and (attempt.origin == "hzoi_npc" or SceneTrust.playerOrigin(attempt.origin)) then
             attempt.native_origin = "player"
         else
             session.unverified = session.unverified or {}

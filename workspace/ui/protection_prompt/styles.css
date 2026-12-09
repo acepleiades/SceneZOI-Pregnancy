@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: transparent;
+    font-family: Arial, sans-serif;
+}
+
+html.prompt-active, html.prompt-active body { pointer-events: auto; }
+
+#dialog {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(13, 24, 36, .32);
+}
+
+#dialog[hidden] { display: none; }
+
+.card {
+    box-sizing: border-box;
+    width: 560px;
+    max-width: 90%;
+    padding: 32px;
+    color: #243749;
+    background: #f3f8fc;
+    border: 1px solid #dce8f2;
+    border-radius: 20px;
+    box-shadow: 0 12px 48px rgba(10, 32, 47, .24);
+}
+
+h1 {
+    margin: 0 0 14px;
+    color: #496075;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+p {
+    margin: 0;
+    font-size: 23px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: 28px 0 0;
+}
+
+button {
+    min-width: 108px;
+    min-height: 40px;
+    margin-left: 10px;
+    padding: 8px 20px;
+    border: 1px solid #c5d2df;
+    border-radius: 8px;
+    color: #26394a;
+    background: #e8eff6;
+    font: 600 17px Arial, sans-serif;
+    cursor: pointer;
+}
+
+#yes { background: #b8dfff; border-color: #a6cfee; }
+button:hover:enabled { border-color: #6386a5; }
+button:focus-visible { outline: 2px solid #325f86; outline-offset: 3px; }
+button:disabled { opacity: .55; cursor: default; }

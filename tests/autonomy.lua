@@ -25,86 +25,92 @@ local neutral = {available = true, closeness = 1}
 
 do
     local facts = native(ACTOR)
-    assert(not Autonomy.canDecide("off", facts, ACTOR) and not Autonomy.canDecide("off", facts, TARGET))
-    assert(not Autonomy.canDecide("npc_only", facts, ACTOR) and Autonomy.canDecide("npc_only", facts, TARGET))
-    assert(Autonomy.canDecide("full", facts, ACTOR) and Autonomy.canDecide("full", facts, TARGET))
-    assert(not Autonomy.canDecide("unknown", facts, TARGET))
+    assert(Autonomy.canDecide(facts, ACTOR) and Autonomy.canDecide(facts, TARGET))
+    facts.participants[ACTOR].allow_pregnancy = false
+    assert(not Autonomy.canDecide(facts, ACTOR) and not Autonomy.canLeave(facts, ACTOR))
+    facts.participants[TARGET].allow_pregnancy = false
+    assert(not Autonomy.canDecide(facts, TARGET) and Autonomy.canLeave(facts, TARGET),
+        "An NPC can leave after a manual decision even with Allow Pregnancy off")
+    facts.participants[TARGET].allow_pregnancy = true
     facts.participants[TARGET].autonomy_enabled = false
-    assert(not Autonomy.canDecide("full", facts, TARGET))
-    assert(not Autonomy.canDecide("full", native(nil), ACTOR) and Autonomy.canDecide("npc_only", native(false), ACTOR))
+    assert(not Autonomy.canDecide(facts, TARGET))
+    assert(not Autonomy.canDecide(native(nil), ACTOR) and Autonomy.canDecide(native(false), ACTOR))
 end
 
 do
     local model, scene, facts = Conversation.new(), context(), native(OTHER)
     local profiles = {[ACTOR] = bold, [TARGET] = close}
-    assert(Autonomy.choose(scene, "off", facts, profiles) == nil)
-    local choice = Autonomy.choose(scene, "npc_only", facts, profiles)
+    local choice = Autonomy.choose(scene, facts, profiles)
     assert(choice.asker_id == TARGET and choice.responder_id == ACTOR and choice.motive == "closeness")
     assert(choice.score == 7 and choice.answer_origin == "autonomy")
-    assert(Autonomy.choose(scene, "npc_only", facts, profiles).asker_id == choice.asker_id)
-    local reply = Autonomy.ask(model, scene, "npc_only", facts, profiles)
+    assert(Autonomy.choose(scene, facts, profiles).asker_id == choice.asker_id)
+    local reply = Autonomy.ask(model, scene, facts, profiles)
     assert(reply.status == "yes" and reply.attempt == 1 and reply.request_origin == "autonomy")
     assert(reply.answer_origin == "autonomy" and reply.decision_origin == "autonomy")
-    assert(Autonomy.allowsRemoval(model, reply, scene, "npc_only", facts))
-    assert(not Autonomy.allowsRemoval(model, reply, scene, "full", facts))
+    assert(Autonomy.allowsRemoval(model, reply, scene, facts))
     facts.participants[ACTOR].allow_pregnancy = false
-    assert(not Autonomy.allowsRemoval(model, reply, scene, "npc_only", facts))
+    assert(not Autonomy.allowsRemoval(model, reply, scene, facts))
     facts.participants[ACTOR].allow_pregnancy = true
     facts.participants[TARGET].allow_pregnancy = nil
-    assert(not Autonomy.allowsRemoval(model, reply, scene, "npc_only", facts))
+    assert(not Autonomy.allowsRemoval(model, reply, scene, facts))
     facts.participants[TARGET].allow_pregnancy = true
     facts.participants[ACTOR].autonomy_enabled = false
-    assert(not Autonomy.allowsRemoval(model, reply, scene, "npc_only", facts))
+    assert(not Autonomy.allowsRemoval(model, reply, scene, facts))
     facts.participants[ACTOR].autonomy_enabled = true
     facts.manual_override = true
-    assert(not Autonomy.allowsRemoval(model, reply, scene, "npc_only", facts))
-    assert(not Autonomy.choose(scene, "npc_only", facts, profiles))
+    assert(not Autonomy.allowsRemoval(model, reply, scene, facts))
+    assert(not Autonomy.choose(scene, facts, profiles))
     facts.manual_override = false
     facts.controlled_id = "404"
-    assert(not Autonomy.allowsRemoval(model, reply, scene, "npc_only", facts))
+    assert(not Autonomy.allowsRemoval(model, reply, scene, facts))
 end
 
 do
     local model, scene, facts = Conversation.new(), context(), native(TARGET)
     local profiles = {[ACTOR] = bold, [TARGET] = close}
-    local proposal = Autonomy.ask(model, scene, "npc_only", facts, profiles)
+    facts.participants[TARGET].allow_pregnancy = false
+    local proposal = Autonomy.ask(model, scene, facts, profiles)
     assert(proposal.status == "player_reply_required" and proposal.attempt == 1)
     assert(proposal.asker_id == ACTOR and proposal.responder_id == TARGET and proposal.answer_origin == "player")
-    assert(not Autonomy.ask(model, scene, "npc_only", facts, profiles), "the same beat cannot reserve multiple prompts")
-    assert(not Autonomy.ask(model, context("middle", 4), "npc_only", facts, profiles),
+    assert(not Autonomy.ask(model, scene, facts, profiles), "the same beat cannot reserve multiple prompts")
+    assert(not Autonomy.ask(model, context("middle", 4), facts, profiles),
         "An unanswered player prompt is still pending at the next beat")
-    assert(not Autonomy.allowsRemoval(model, proposal, scene, "npc_only", facts),
+    assert(not Autonomy.allowsRemoval(model, proposal, scene, facts),
         "A spoken request to a controlled Zoi does not grant permission to change the switch")
     model:cancel("refused")
-    assert(not Autonomy.ask(model, context("middle", 4), "npc_only", facts, profiles))
+    assert(not Autonomy.ask(model, context("middle", 4), facts, profiles))
 
     model:reset()
-    local automatic = Autonomy.ask(model, scene, "full", facts, profiles)
+    facts.participants[TARGET].allow_pregnancy = true
+    local automatic = Autonomy.ask(model, scene, facts, profiles)
     assert(automatic.asker_id == TARGET and automatic.status == "yes" and automatic.answer_origin == "autonomy")
-    assert(Autonomy.allowsRemoval(model, automatic, scene, "full", facts))
+    assert(Autonomy.allowsRemoval(model, automatic, scene, facts))
+    facts.participants[TARGET].allow_pregnancy = false
+    assert(not Autonomy.allowsRemoval(model, automatic, scene, facts))
 
     model:reset()
+    facts.participants[TARGET].allow_pregnancy = true
     facts.participants[TARGET].autonomy_enabled = false
-    local manual = Autonomy.ask(model, scene, "full", facts, profiles)
+    local manual = Autonomy.ask(model, scene, facts, profiles)
     assert(manual.status == "player_reply_required" and manual.answer_origin == "player")
     model:releasePlayerRequest(manual)
-    assert(Autonomy.ask(model, context("middle", 4), "full", facts, profiles).attempt == 1,
+    assert(Autonomy.ask(model, context("middle", 4), facts, profiles).attempt == 1,
         "An opener cancelled before it was heard does not count as an approach")
 end
 
 do
     local model, facts = Conversation.new(), native(OTHER)
     local profiles = {[ACTOR] = bold, [TARGET] = neutral}
-    local first = Autonomy.ask(model, context(), "npc_only", facts, profiles)
+    local first = Autonomy.ask(model, context(), facts, profiles)
     assert(first.status == "hesitate" and first.attempt == 1)
-    assert(not Autonomy.ask(model, context("opening", 40), "npc_only", facts, profiles))
-    assert(not Autonomy.ask(model, context("middle", 3.99), "npc_only", facts, profiles))
-    local second = Autonomy.ask(model, context("middle", 4), "npc_only", facts, profiles)
+    assert(not Autonomy.ask(model, context("opening", 40), facts, profiles))
+    assert(not Autonomy.ask(model, context("middle", 3.99), facts, profiles))
+    local second = Autonomy.ask(model, context("middle", 4), facts, profiles)
     assert(second.status == "hesitate" and second.attempt == 2)
     profiles[TARGET] = {available = true, closeness = 1, worried = true, traits = {["Risk-averse"] = true}}
-    local third = Autonomy.ask(model, context("late", 8), "npc_only", facts, profiles)
+    local third = Autonomy.ask(model, context("late", 8), facts, profiles)
     assert(third.status == "hesitate" and third.attempt == 3)
-    assert(not Autonomy.ask(model, context("late", 120), "npc_only", facts, profiles))
+    assert(not Autonomy.ask(model, context("late", 120), facts, profiles))
 end
 
 do
@@ -112,11 +118,11 @@ do
     local cautious = {available = true, traits = {["Risk-averse"] = true}, unfamiliar = true}
     local profiles = {[ACTOR] = bold, [TARGET] = cautious}
     assert(model:ask(scene, ACTOR, bold, cautious).status == "no")
-    assert(not Autonomy.ask(model, context("late", 10), "full", facts, {[ACTOR] = bold, [TARGET] = close}))
+    assert(not Autonomy.ask(model, context("late", 10), facts, {[ACTOR] = bold, [TARGET] = close}))
     facts.participants[TARGET].autonomy_enabled = false
-    assert(not Autonomy.choose(scene, "full", facts, profiles), "an unpossessed respondent has no verified native permission")
+    assert(not Autonomy.choose(scene, facts, profiles), "an unpossessed respondent has no verified native permission")
     facts.participants[TARGET].autonomy_enabled = true
     profiles[ACTOR] = {available = true, traits = {Cooperator = true, Adventurer = true}, tired = true}
-    assert(not Autonomy.choose(scene, "full", facts, profiles))
-    assert(Autonomy.choose(context("late", 10), "full", facts, profiles).asker_id == ACTOR)
+    assert(not Autonomy.choose(scene, facts, profiles))
+    assert(Autonomy.choose(context("late", 10), facts, profiles).asker_id == ACTOR)
 end

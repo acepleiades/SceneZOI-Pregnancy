@@ -54,10 +54,10 @@ ever a roll.
   scenes. The current development build also needs SceneZOI's
   `session_start_origin` API feature.
   Automatic decisions use `participant_policy_delegation` and a Barrier
-  Protection build that delegates its protection policy to Pregnancy. A
-  player's decision uses SceneZOI's committed `player_change` record for
-  the existing Barrier Protection switch. Barrier Protection requires HZoi
-  for its attachment assets.
+  Protection build that delegates its protection policy to Pregnancy.
+  Direct use of the Barrier Protection switch is tracked through SceneZOI's
+  committed `player_change` record. Barrier Protection requires HZoi for
+  its attachment assets.
   [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.8.5) ·
   [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.0.0)
 - **Optional.** HZoi Gameplay is an example of a launcher that fits intimate
@@ -77,22 +77,24 @@ ever a roll.
 
 ### Autonomy and who decides
 
-The existing **Barrier Protection** switch is the player control. Switching
-it off is a choice by the Zoi the player controlled at the click, even when
-the other Zoi wears it. The partner reacts according to their own personality
-and how they feel about the relationship. Switching protection back on
-can end the exchange.
+The **Barrier Protection** switch lets you take the initiative. Switching it
+off is a choice by the Zoi you controlled at the click, even when the other
+Zoi wears it. The partner reacts according to their own personality and how
+they feel about the relationship. Switching protection back on can end the
+exchange.
 
-The default **NPC Only** lets unpossessed Zois ask and answer. An NPC can
-ask a controlled Zoi aloud and leave the decision to the player. The
-development configuration also accepts `off` for player direction and
-`full` as an explicit opt-in for autonomous choices by the controlled Zoi.
-A manual switch supersedes a pending autonomous decision.
+Open the Zoi's **Autonomy Options** in inZOI. With **Autonomy** and
+**Allow Pregnancy** enabled, the Zoi you're controlling can ask or respond
+autonomously. If the controlled Zoi needs a player answer, an eligible NPC's
+question opens a paused **Yes** or **No** prompt. A direct click on the
+Barrier Protection switch cancels any pending prompt and starts a separate
+decision.
 
-Automatic decisions respect each Zoi's effective native autonomy setting.
-Both must allow pregnancy for autonomous removal in conception-capable
-activity. A verified player choice can still carry risk. Who starts the
-encounter and who makes the decision are recorded separately.
+Automatic removal requires both Zois to be eligible to decide and to allow
+pregnancy. Pregnancy reads autonomy from before SceneZOI pauses ordinary
+autonomy for the scene and checks native permissions again before applying
+an agreement. A verified player choice can still carry risk. Who starts
+the encounter and who makes the decision are recorded separately.
 
 The mod asks inZOI's native `CanPregnancy` condition about the actual pair.
 The retail build accepted the staged handoff both with a controlled
@@ -325,7 +327,7 @@ You can also save as soon as the kit action finishes and reload with the dose
 still counted.
 
 In this mod, a dose taken on time **prevents pregnancy from those encounters**.
-Without a dose, each eligible finish has a **10% chance** of starting a pregnancy.
+Without a dose, each eligible finish has a **20% chance** of starting a pregnancy.
 The Zoi who took the dose can privately feel relief, regret or mixed feelings
 depending on their traits, active Parenting ambition and mood. A Zoi can also
 move on without a moodlet. If inZOI has already started a pregnancy,
@@ -349,11 +351,19 @@ Write the opening as a question, a confession, or a declaration of what
 the speaker wants. A declaration still needs the other Zoi's answer before
 autonomous removal. Use the responder's own temperament for an emphatic
 yes, an uneasy yes, a pause, or a firm no. After a refusal, a third line
-can accept staying protected or signal an angry exit. When the player
-controls the Zoi whose answer is due, leave the choice with the existing
-Barrier Protection switch. A stage change cannot answer for that Zoi or
-repeat a request they have already heard. A new approach follows a
-spoken hesitation and a genuinely new opportunity.
+can accept staying protected or signal an angry exit. When a controlled Zoi
+needs a player answer, the game pauses and the prompt shows **(To Name)**
+and the NPC's localized question. **Yes** plays the player's Zoi's reply,
+then authorizes protection OFF for that pair. A question asked during a
+staged lead-in can take effect when vaginal sex begins. **No** keeps the
+existing protection policy and plays a refusal shaped by the answering Zoi's
+personality, followed by the usual reaction to a refusal. Dismissing the
+prompt or changing scenes cancels the pending choice. A new approach
+follows a spoken hesitation and a genuinely new opportunity.
+
+An affirmative answer can make a later eligible finish qualify as a
+player-authorized conception decision, including in an encounter an NPC
+started. The encounter still records who originally started it.
 
 Determine free will from the game's settings while accounting for
 SceneZOI's temporary autonomy lock. The lock keeps ordinary interactions
@@ -409,10 +419,10 @@ so the game can collect the journal that authorizes the handoff.
    resolved refusal. Test skeleton mismatch and multi-Zoi decisions.
 3. **Prove autonomy and staged timing.** Prototype the barrier-owner bridge
    and a confirmed decision in an HZoi Gameplay lead-in. Test a late
-   request, the three-approach limit, firm refusal, manual override in
-   Full mode, an offscreen start in the roommate household, a switch of
-   control, and a setting change mid-session. Verify memory visibility
-   after the native presentation works.
+   request, the three-approach limit, firm refusal, manual override with
+   native autonomy enabled, an offscreen start in the roommate household,
+   a switch of control, and a native permission change mid-session. Verify
+   memory visibility after the native presentation works.
 4. **Add the First Aid Kit option if it holds up in play.** Verify one dose
    per completed action, expired windows, concurrent exposure and queued
    actions, and native pregnancy occurring during the window. Test the

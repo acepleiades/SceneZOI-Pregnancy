@@ -117,6 +117,17 @@ do
 end
 
 do
+    local queue, calls = fixture(true)
+    local decision, event = candidate()
+    decision.status = "player_approved_unprotected"
+    queue:observe(decision, planned(event, "npc"))
+    assert(reported(calls, "attempt_evaluated", "pending_cleanup").native_origin == "player")
+    queue:finish(planned(finishEvent(), "npc"), HOST)
+    assert(reported(calls, "attempt_resolved", "started").origin == "hzoi_npc")
+    assert(#calls.starts == 1 and calls.starts[1].automated == nil)
+end
+
+do
     local queue, calls = fixture(false)
     local decision, start = candidate()
     queue:observe(decision, planned(start, "player"))
@@ -213,9 +224,9 @@ end
 
 do
     local queue, calls = fixture(true)
-    calls.draw = function() return 0.10 end
+    calls.draw = function() return 0.20 end
     queue:observe(candidate())
-    assert(reported(calls, "attempt_evaluated", "roll_missed").draw == 0.10)
+    assert(reported(calls, "attempt_evaluated", "roll_missed").draw == 0.20)
     queue:observe(candidate())
     queue:finish(finishEvent(), HOST)
     assert(calls.inspections == 1 and calls.rolls == 1 and #calls.starts == 0 and #calls.reports == 1)

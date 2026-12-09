@@ -58,6 +58,7 @@ Run from the repository root with the installed ModKit's Lua DLL.
 python tests/run.py --modkit-root "S:/Epic Games/inZOIModKit"
 node tests/journal-store.cjs
 node tests/journal-view.cjs
+node tests/protection-prompt.cjs
 ```
 
 `workspace/lua/B2/SceneZOIAddon/` is a copy of the public SceneZOI 1.8.6 SDK.
@@ -408,13 +409,13 @@ and verified the development save's original checksum.
 
 ## Staged protection decisions
 
-This checkpoint predates the removal of the settings overlay. See
-[the current autonomy configuration](#native-protection-dialogue-and-memories).
+This checkpoint used the original settings overlay. See
+[the current native autonomy rules](#native-protection-dialogue-and-memories).
 
-Press **Ctrl+Alt+P** or use `pregnancy.settings` in the inZOI command console to select **Off**,
-**NPC Only**, or **Full**. The setting defaults to Off. Full applies only
-after you choose it and press Apply. The preference is stored with the
-mod installation. A missing or stale read falls back to Off.
+At this checkpoint, **Ctrl+Alt+P** and the `pregnancy.settings` console
+command opened the **Off**, **NPC Only**, and **Full** selector. It defaulted
+to Off. After the player chose Apply, the mod saved the preference with the
+installation. A missing or stale read fell back to Off.
 
 The autonomous path consumes HZoi Gameplay's versioned stage intention
 for the original two adult participants. It can record an agreement in
@@ -428,9 +429,9 @@ existing Barrier Protection controls.
 The normal SceneZOI scene lease temporarily disables native autonomy to
 keep Zois from interrupting playback. Autonomous decisions therefore
 use SceneZOI's pre-lease autonomy reading, together with current native
-Allow Pregnancy settings and the global autonomy gate. In NPC Only,
-the controlled Zoi sees separate agree and keep-protection actions. Full
-can also decide for the controlled Zoi when the native gates allow it.
+Allow Pregnancy settings and the global autonomy gate. At this checkpoint,
+NPC Only offered separate agree and keep-protection actions to the player.
+Full could also decide for the controlled Zoi when the native gates allowed it.
 An explicit manual protection choice can supersede the scoped decision.
 Repeated approaches follow the existing hesitation limits and a firm
 no closes the conversation. Scope is supported by
@@ -668,20 +669,32 @@ Zoi as its initiator. A third Zoi remained uninformed.
 
 ## Native protection dialogue and memories
 
-The conversation button and the Ctrl+Alt+P settings overlay in earlier
-checkpoints were removed. The player's in-scene input is Barrier Protection's
-existing ON/OFF switch. SceneZOI publishes the controlled Zoi's identity with
-the committed switch change, including a change that completes after the
-appearance handoff. That Zoi starts the exchange and the other participant's
-profile shapes the reaction.
+The player can initiate an independent decision with Barrier Protection's
+ON/OFF switch. SceneZOI publishes the controlled Zoi's identity with the
+committed switch change, including a change that completes after the
+appearance handoff. That Zoi starts the exchange, cancels any pending
+prompt, and the other participant's profile shapes the reaction.
 
-Pregnancy defaults to NPC Only when no preference has been saved.
-For QA, the console can set `autonomy_mode` to `off`, `npc_only`, or
-`full` with the existing configuration store.
+The current build uses the controlled Zoi's native **Autonomy Options**.
+When **Autonomy** and **Allow Pregnancy** are enabled, that Zoi can ask or
+respond autonomously. Automatic removal requires both Zois' permission.
+Pregnancy reads the autonomy state recorded before SceneZOI pauses
+ordinary autonomy and rechecks live native permissions before committing
+an automatic agreement.
 
-```text
-uimod.cfg_save mod_id=SceneZOIPregnancy_77FD0233 section=pregnancy_settings key=autonomy_mode value=full
-```
+If an eligible NPC asks a focused Zoi who needs a player answer, Pregnancy
+opens a modal with **(To Name)**, the localized question, and **Yes** and
+**No** buttons. The UI app pauses the game clock and releases its pause
+when the player answers or the request closes. A dismissal makes no choice.
+Before accepting a response, Pregnancy rechecks the active session and
+scene, the controlled responder, the directed pair, and the wearer's policy
+revision and committed state. **Yes** plays the reply before committing OFF
+for that pair, with lead-in agreements taking effect at the qualifying
+coital stage. **No** plays the personality-shaped refusal and follow-up
+while leaving the protection policy in place. A qualifying OFF finish
+with a confirmed prompt agreement is player-authorized, including in an
+NPC-started encounter. The encounter's recorded launch origin still
+identifies the NPC.
 
 In retail build `20261208.17895.W-364526`, Minah clicked OFF while
 Jaewoo wore protection. The switch receipt attributed the decision to
@@ -689,8 +702,9 @@ Minah. Her line appeared first and his reply followed 1.70 seconds
 later. Both excitement tasks held at zero progression until dialogue
 ended, then resumed.
 
-The autonomy test used Minah's active native Parenting ambition with
-high directed Romance. In NPC Only, she asked to try for a baby and
+This earlier autonomy test used the former mod settings and Minah's
+active native Parenting ambition with high directed Romance. In NPC Only,
+she asked to try for a baby and
 protection stayed on until Jaewoo's player used the existing Barrier switch.
 In Full, Jaewoo answered about 1.71 seconds later, and the readback
 confirmed their agreement took protection off. Tests used a disposable
