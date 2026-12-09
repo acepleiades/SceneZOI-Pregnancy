@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local StorySequence = {}
 
-local SPEAKER_GAP = 0.65
+local SPEAKER_GAP = 0.325
 local CONTROL_TIMEOUT = 1
 local TASK = "excitement"
 local CAPABILITIES = {"attachments", "tasks", "interrupt"}

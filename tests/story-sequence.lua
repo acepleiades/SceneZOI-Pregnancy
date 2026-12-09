@@ -76,18 +76,18 @@ do
     state.now = 17.5
     sequence:tick()
     assert(table.concat(state.lines[2], "|") == "clear|12|11|ask")
-    state.now = 18.1
+    state.now = 17.82
     sequence:tick()
     assert(#state.lines == 2 and state.delivered == 1 and #state.operations == 3)
-    state.now = 18.2
+    state.now = 17.83
     sequence:tick()
     assert(table.concat(state.lines[3], "|") == "say|11|12|answer")
     assert(#state.outcomes == 0 and state.delivered == 2)
     assert(#state.operations == 3 and sequence:active())
-    state.now = 23.6
+    state.now = 23.32
     sequence:tick()
     assert(sequence:active() and #state.outcomes == 0, "Let the final reply finish before committing")
-    state.now = 23.8
+    state.now = 23.34
     sequence:tick()
     assert(table.concat(state.lines[4], "|") == "clear|11|12|answer")
     assert(not sequence:active() and #state.outcomes == 1 and state.outcomes[1] == true)

@@ -15,7 +15,8 @@ CATALOG = ROOT / "lua/B2/SceneZOIPregnancy/SpeechBubbles.lua"
 def display_seconds(text):
     # Allow the native fade and speaker change to settle before reading starts.
     read = max(3, len(text.split()) / 2.5, len(text) / 15)
-    return math.ceil((2.5 + read) * 4) / 4
+    # Each quarter-second unit of the original reading budget plays in a sixth of a second.
+    return round(math.ceil((2.5 + read) * 4) / 6, 3)
 
 
 def sync(check):

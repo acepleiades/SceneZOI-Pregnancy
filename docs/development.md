@@ -38,8 +38,9 @@ Keep it in sync with a reviewed upstream version.
 After editing speech in `RuntimeText_SpeechBubble.json`, run
 `python tools/sync_speech_timing.py`. It updates the Lua reading times and
 the native bubble lifetimes. The test runner checks that both match the
-shipped text. The sequence budgets 2.5 real seconds for presentation, at
-least 3 more for reading, and a 0.65-second gap between speakers. The final
+shipped text. Short lines get about 3.67 real seconds. Longer lines get more
+time according to their word and character counts. There is a 0.325-second
+gap between speakers. The final
 reply keeps its full reading time before an autonomous decision takes effect.
 
 ## Prepare the first retail test
