@@ -8,34 +8,34 @@
     "mod_SpeechBubble_SceneZOIPregnancy_AskSensation": "Could we take the condom off? I think it'd feel better.",
     "mod_SpeechBubble_SceneZOIPregnancy_AskSensationDirect": "I want to take the condom off. I think it'd feel better.",
     "mod_SpeechBubble_SceneZOIPregnancy_AskThrill": "Would you go without the condom? The risk is part of the thrill for me.",
-    "mod_SpeechBubble_SceneZOIPregnancy_AskThrillDirect": "I know it's a risk. Going without a condom still sounds exciting.",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskThrillDirect": "I know it's a risk, but going without a condom sounds exciting.",
     "mod_SpeechBubble_SceneZOIPregnancy_AskCloseness": "Could we go without the condom? I'd like to feel closer to you.",
     "mod_SpeechBubble_SceneZOIPregnancy_AskClosenessDirect": "I want to feel closer to you. I want us to go without the condom.",
-    "mod_SpeechBubble_SceneZOIPregnancy_AskClosenessCandid": "I know it may sound strange, but going without the condom would make me feel closer to you.",
-    "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUp": "I hadn't planned this. Could we go without the condom?",
-    "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUpDirect": "I'm caught up in this. I want to take the condom off.",
-    "mod_SpeechBubble_SceneZOIPregnancy_ManualRemove": "I want us to go without the condom.",
-    "mod_SpeechBubble_SceneZOIPregnancy_ManualRestore": "I want us to use the condom again.",
-    "mod_SpeechBubble_SceneZOIPregnancy_Yes": "Yes. Let's go without the condom.",
-    "mod_SpeechBubble_SceneZOIPregnancy_YesPlayer": "Okay. Let's go without the condom.",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskClosenessCandid": "This may sound strange, but going without the condom would make me feel closer to you.",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUp": "I want you so much right now. Can we take it off?",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUpDirect": "Come here. I want it off. I want you.",
+    "mod_SpeechBubble_SceneZOIPregnancy_ManualRemove": "Let's go without the condom.",
+    "mod_SpeechBubble_SceneZOIPregnancy_ManualRestore": "Let's put it back on.",
+    "mod_SpeechBubble_SceneZOIPregnancy_Yes": "Yeah. I want that too.",
+    "mod_SpeechBubble_SceneZOIPregnancy_YesPlayer": "Okay. Let's do it.",
     "mod_SpeechBubble_SceneZOIPregnancy_YesConceive": "Yes. I want a baby with you, too.",
-    "mod_SpeechBubble_SceneZOIPregnancy_YesReluctant": "Yes. Just give me a second to get my head around it.",
-    "mod_SpeechBubble_SceneZOIPregnancy_YesAnxious": "Yes. I'm going to worry about this tomorrow. Can you stay close?",
+    "mod_SpeechBubble_SceneZOIPregnancy_YesReluctant": "I… okay. Just give me a second, all right?",
+    "mod_SpeechBubble_SceneZOIPregnancy_YesAnxious": "I want to… I know I'll worry about it tomorrow. Will you stay close?",
     "mod_SpeechBubble_SceneZOIPregnancy_YesLove": "Yes. I love you. I wanted you to hear me say it.",
-    "mod_SpeechBubble_SceneZOIPregnancy_YesEager": "Yes. Absolutely. I want the condom off, too.",
+    "mod_SpeechBubble_SceneZOIPregnancy_YesEager": "Oh, yes. I was hoping you'd say that.",
     "mod_SpeechBubble_SceneZOIPregnancy_YesWarm": "Yes. Come closer. I want this with you.",
-    "mod_SpeechBubble_SceneZOIPregnancy_Hesitate": "I'm still not sure about going without the condom.",
-    "mod_SpeechBubble_SceneZOIPregnancy_HesitateManual": "Wait. I'm not sure about going without the condom. Can we slow down?",
-    "mod_SpeechBubble_SceneZOIPregnancy_HesitateTired": "I'm tired. Can we leave the condom on while I think?",
-    "mod_SpeechBubble_SceneZOIPregnancy_HesitateWorried": "Can we keep the condom on for now? I'm worried about what could happen.",
-    "mod_SpeechBubble_SceneZOIPregnancy_No": "No. The condom stays on.",
-    "mod_SpeechBubble_SceneZOIPregnancy_NoManual": "No. I want the condom back on.",
-    "mod_SpeechBubble_SceneZOIPregnancy_NoManualWalkout": "The condom's off? I didn't agree to that. I'm leaving.",
-    "mod_SpeechBubble_SceneZOIPregnancy_NoRisk": "No. I don't want to risk a pregnancy. Keep the condom on.",
-    "mod_SpeechBubble_SceneZOIPregnancy_RefusalAccept": "Okay. We'll keep the condom on.",
-    "mod_SpeechBubble_SceneZOIPregnancy_RefusalReassure": "Come here. We can leave it on.",
-    "mod_SpeechBubble_SceneZOIPregnancy_RefusalWalkout": "Forget it. I don't want to be here anymore.",
-    "mod_SpeechBubble_SceneZOIPregnancy_Reassure": "Thank you. I feel better with the condom back on."
+    "mod_SpeechBubble_SceneZOIPregnancy_Hesitate": "I don't know… give me a little time?",
+    "mod_SpeechBubble_SceneZOIPregnancy_HesitateManual": "Wait… I wasn't ready for that. Can we slow down?",
+    "mod_SpeechBubble_SceneZOIPregnancy_HesitateTired": "I'm so tired… can we leave it on for now?",
+    "mod_SpeechBubble_SceneZOIPregnancy_HesitateWorried": "I keep thinking… what if something happens? Can we leave it on for now?",
+    "mod_SpeechBubble_SceneZOIPregnancy_No": "No. It stays on.",
+    "mod_SpeechBubble_SceneZOIPregnancy_NoManual": "No. Put it back on.",
+    "mod_SpeechBubble_SceneZOIPregnancy_NoManualWalkout": "You took it off? I never agreed to that! I'm leaving.",
+    "mod_SpeechBubble_SceneZOIPregnancy_NoRisk": "No. I don't want to risk a pregnancy.",
+    "mod_SpeechBubble_SceneZOIPregnancy_RefusalAccept": "All right. We can keep going.",
+    "mod_SpeechBubble_SceneZOIPregnancy_RefusalReassure": "Of course. Come here.",
+    "mod_SpeechBubble_SceneZOIPregnancy_RefusalWalkout": "Forget it! I'm done here.",
+    "mod_SpeechBubble_SceneZOIPregnancy_Reassure": "Thank you. I can relax now."
   },
   "Texts": {
     "mod_SpeechBubble_SceneZOIPregnancy_AskConceive": {
@@ -60,7 +60,7 @@
       "en": "Would you go without the condom? The risk is part of the thrill for me."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_AskThrillDirect": {
-      "en": "I know it's a risk. Going without a condom still sounds exciting."
+      "en": "I know it's a risk, but going without a condom sounds exciting."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_AskCloseness": {
       "en": "Could we go without the condom? I'd like to feel closer to you."
@@ -69,79 +69,79 @@
       "en": "I want to feel closer to you. I want us to go without the condom."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_AskClosenessCandid": {
-      "en": "I know it may sound strange, but going without the condom would make me feel closer to you."
+      "en": "This may sound strange, but going without the condom would make me feel closer to you."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUp": {
-      "en": "I hadn't planned this. Could we go without the condom?"
+      "en": "I want you so much right now. Can we take it off?"
     },
     "mod_SpeechBubble_SceneZOIPregnancy_AskSweptUpDirect": {
-      "en": "I'm caught up in this. I want to take the condom off."
+      "en": "Come here. I want it off. I want you."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_ManualRemove": {
-      "en": "I want us to go without the condom."
+      "en": "Let's go without the condom."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_ManualRestore": {
-      "en": "I want us to use the condom again."
+      "en": "Let's put it back on."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_Yes": {
-      "en": "Yes. Let's go without the condom."
+      "en": "Yeah. I want that too."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_YesPlayer": {
-      "en": "Okay. Let's go without the condom."
+      "en": "Okay. Let's do it."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_YesConceive": {
       "en": "Yes. I want a baby with you, too."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_YesReluctant": {
-      "en": "Yes. Just give me a second to get my head around it."
+      "en": "I… okay. Just give me a second, all right?"
     },
     "mod_SpeechBubble_SceneZOIPregnancy_YesAnxious": {
-      "en": "Yes. I'm going to worry about this tomorrow. Can you stay close?"
+      "en": "I want to… I know I'll worry about it tomorrow. Will you stay close?"
     },
     "mod_SpeechBubble_SceneZOIPregnancy_YesLove": {
       "en": "Yes. I love you. I wanted you to hear me say it."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_YesEager": {
-      "en": "Yes. Absolutely. I want the condom off, too."
+      "en": "Oh, yes. I was hoping you'd say that."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_YesWarm": {
       "en": "Yes. Come closer. I want this with you."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_Hesitate": {
-      "en": "I'm still not sure about going without the condom."
+      "en": "I don't know… give me a little time?"
     },
     "mod_SpeechBubble_SceneZOIPregnancy_HesitateManual": {
-      "en": "Wait. I'm not sure about going without the condom. Can we slow down?"
+      "en": "Wait… I wasn't ready for that. Can we slow down?"
     },
     "mod_SpeechBubble_SceneZOIPregnancy_HesitateTired": {
-      "en": "I'm tired. Can we leave the condom on while I think?"
+      "en": "I'm so tired… can we leave it on for now?"
     },
     "mod_SpeechBubble_SceneZOIPregnancy_HesitateWorried": {
-      "en": "Can we keep the condom on for now? I'm worried about what could happen."
+      "en": "I keep thinking… what if something happens? Can we leave it on for now?"
     },
     "mod_SpeechBubble_SceneZOIPregnancy_No": {
-      "en": "No. The condom stays on."
+      "en": "No. It stays on."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_NoManual": {
-      "en": "No. I want the condom back on."
+      "en": "No. Put it back on."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_NoManualWalkout": {
-      "en": "The condom's off? I didn't agree to that. I'm leaving."
+      "en": "You took it off? I never agreed to that! I'm leaving."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_NoRisk": {
-      "en": "No. I don't want to risk a pregnancy. Keep the condom on."
+      "en": "No. I don't want to risk a pregnancy."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_RefusalAccept": {
-      "en": "Okay. We'll keep the condom on."
+      "en": "All right. We can keep going."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_RefusalReassure": {
-      "en": "Come here. We can leave it on."
+      "en": "Of course. Come here."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_RefusalWalkout": {
-      "en": "Forget it. I don't want to be here anymore."
+      "en": "Forget it! I'm done here."
     },
     "mod_SpeechBubble_SceneZOIPregnancy_Reassure": {
-      "en": "Thank you. I feel better with the condom back on."
+      "en": "Thank you. I can relax now."
     }
   }
 }
