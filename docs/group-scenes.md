@@ -29,7 +29,7 @@ The actor's excitement task must report the `orgasm` completion event. Declare t
 
 The shared SceneZOI panel can tell the player who stopped and why. For example, “Minah ended the encounter after Jaewoo removed the condom.” When the partner who asked is the one to leave, the wording changes to “Jaewoo ended the encounter after Minah asked to keep the condom on.” The notice appears after cleanup. Background endings follow SceneZOI's usual visibility rules.
 
-English is the development language. Translators can add a culture to `StopReasons.lua`, reorder `{leaver}` and `{partner}`, and translate the unnamed fallbacks. SceneZOI supplies the localized “Session ended” heading. The stable reason for gameplay integrations is `protection_disagreement`.
+The notice follows the game language. Translators can reorder `{leaver}` and `{partner}` in `StopReasons.lua` to suit each language. SceneZOI supplies the localized “Session ended” heading. The stable reason for gameplay integrations is `protection_disagreement`.
 
 ## Reaction playtest
 

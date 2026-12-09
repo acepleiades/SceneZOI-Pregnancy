@@ -682,6 +682,18 @@ the pair's Milestones remained empty. A Full-autonomy retest used the
 native Parenting ambition and wrote the distinct decision to try for a
 baby to both relationship histories.
 
-The authored speech and memory text stays English while the dialogue
-is being tuned. Translate and verify all 15 supported languages before
-the first public package.
+The mod ships player-facing text in all 15 base-game languages. The native
+`workspace/Content/StringTableExport` tables cover dialogue, Relationship Log
+entries, moodlets and the First Aid Kit. Add or update every translation when
+editing a row, including its English `Entries` fallback and `Texts.en` value.
+Use the native export culture names `en` and `ko` for those two languages.
+Walkout notices live in `StopReasons.lua` and take their culture from the
+game's setting. Keep `{leaver}` and `{partner}` in the named notices so the
+mod can insert the two Zois' names.
+
+Run `python tools/sync_speech_timing.py` after editing speech. It preserves the
+English reading time and gives a longer translation the extra time it needs
+in its own language. The native expiry uses the longest duration so the game
+can keep each line visible even at higher simulation speeds. The test runner
+checks that every native row has all 15 translations and that the generated
+speech timings are current.

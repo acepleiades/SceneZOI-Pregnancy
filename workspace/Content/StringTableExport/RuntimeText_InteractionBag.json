@@ -6,10 +6,38 @@
   },
   "Texts": {
     "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraception": {
-      "en": "Take Emergency Contraception"
+      "en": "Take Emergency Contraception",
+      "ko": "응급 피임약 복용하기",
+      "de-DE": "Notfallverhütung einnehmen",
+      "es-ES": "Tomar anticoncepción de urgencia",
+      "fr-FR": "Prendre une contraception d’urgence",
+      "it-IT": "Prendi la contraccezione d’emergenza",
+      "ja-JP": "緊急避妊薬を飲む",
+      "nl-NL": "Noodanticonceptie innemen",
+      "pl-PL": "Weź tabletkę antykoncepcji awaryjnej",
+      "pt-BR": "Tomar contracepção de emergência",
+      "pt-PT": "Tomar contraceção de emergência",
+      "ru-RU": "Принять средство экстренной контрацепции",
+      "tr-TR": "Acil Doğum Kontrol Hapı Al",
+      "zh-CN": "服用紧急避孕药",
+      "zh-TW": "服用緊急避孕藥"
     },
     "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraceptionHint": {
-      "en": "Prevents pregnancy from encounters in the past 12 in-game hours. Finish taking the dose before time runs out."
+      "en": "Prevents pregnancy from encounters in the past 12 in-game hours. Finish taking the dose before time runs out.",
+      "ko": "게임 내 지난 12시간 동안의 관계로 인한 임신을 예방합니다. 시간이 다 되기 전에 약을 다 복용하세요.",
+      "de-DE": "Verhindert eine Schwangerschaft durch Sex in den letzten 12 Spielstunden. Nimm die Dosis vollständig ein, bevor die Zeit abläuft.",
+      "es-ES": "Evita un embarazo por relaciones de las últimas 12 horas de juego. Termina de tomar la dosis antes de que se acabe el tiempo.",
+      "fr-FR": "Empêche une grossesse liée aux rapports des 12 dernières heures de jeu. Termine la prise avant la fin du délai.",
+      "it-IT": "Previene una gravidanza dovuta a rapporti nelle ultime 12 ore di gioco. Finisci di prendere la dose prima che scada il tempo.",
+      "ja-JP": "ゲーム内の過去12時間の性行為による妊娠を防ぎます。制限時間内に薬を飲み終えてください。",
+      "nl-NL": "Voorkomt zwangerschap na seks in de afgelopen 12 uur in het spel. Zorg dat je de dosis hebt ingenomen voordat de tijd om is.",
+      "pl-PL": "Zapobiega ciąży po stosunku w ciągu ostatnich 12 godzin w grze. Dokończ przyjmowanie dawki przed upływem tego czasu.",
+      "pt-BR": "Previne a gravidez decorrente de encontros nas últimas 12 horas do jogo. Termine de tomar a dose antes de o prazo acabar.",
+      "pt-PT": "Evita uma gravidez devida a relações nas últimas 12 horas de jogo. Termina a toma antes de acabar o prazo.",
+      "ru-RU": "Предотвращает беременность после секса за последние 12 игровых часов. Успейте закончить приём до истечения этого срока.",
+      "tr-TR": "Son 12 oyun saati içindeki ilişkilerden doğabilecek gebeliği önler. Süre dolmadan dozu almayı tamamla.",
+      "zh-CN": "可防止游戏内过去12小时的性行为导致怀孕。请在时限内服完这一剂。",
+      "zh-TW": "可避免遊戲內過去12小時的性行為造成懷孕。請在時限內服完這一劑。"
     }
   }
 }

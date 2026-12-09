@@ -10,6 +10,26 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT / "workspace" / "lua"
+NATIVE_CULTURES = {"en", "ko", "de-DE", "es-ES", "fr-FR", "it-IT", "ja-JP", "nl-NL", "pl-PL",
+                   "pt-BR", "pt-PT", "ru-RU", "tr-TR", "zh-CN", "zh-TW"}
+
+
+def check_localization():
+    directory = ROOT / "workspace" / "Content" / "StringTableExport"
+    for name in ("Buff", "InteractionBag", "RelationshipRecord", "SpeechBubble"):
+        path = directory / f"RuntimeText_{name}.json"
+        table = json.loads(path.read_text(encoding="utf-8"))
+        entries, translations = table["Entries"], table["Texts"]
+        if not entries or entries.keys() != translations.keys():
+            raise ValueError(f"{path.name}: translated rows and source rows differ")
+        for key, english in entries.items():
+            localized = translations[key]
+            if localized.keys() != NATIVE_CULTURES or localized["en"] != english:
+                raise ValueError(f"{path.name}: missing cultures or different English source for {key}")
+            for culture, text in localized.items():
+                if not isinstance(text, str) or not text.strip() or (culture != "en" and text == english):
+                    raise ValueError(f"{path.name}: missing translation for {key} in {culture}")
+        print(f"PASS {path.name} ({len(entries)} rows in {len(NATIVE_CULTURES)} languages)", flush=True)
 
 
 def bind(lua):
@@ -49,6 +69,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--modkit-root", type=Path, required=True)
     options = parser.parse_args()
+    check_localization()
     subprocess.run([sys.executable, str(ROOT / "tools/sync_speech_timing.py"), "--check"], check=True)
     dll = options.modkit_root.resolve() / "inZOIModKit" / "Binaries" / "Win64" / "Lua.dll"
     if not dll.is_file():

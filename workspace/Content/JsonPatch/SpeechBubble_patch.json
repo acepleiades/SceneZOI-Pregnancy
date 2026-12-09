@@ -15,7 +15,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 21,
+            "LifeTime": 22,
             "bOverride": true,
             "Probability": 1
           }
@@ -35,7 +35,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 20,
+            "LifeTime": 21,
             "bOverride": true,
             "Probability": 1
           }
@@ -55,7 +55,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 25,
+            "LifeTime": 29,
             "bOverride": true,
             "Probability": 1
           }
@@ -75,7 +75,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 17,
+            "LifeTime": 20,
             "bOverride": true,
             "Probability": 1
           }
@@ -95,7 +95,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 20,
+            "LifeTime": 22,
             "bOverride": true,
             "Probability": 1
           }
@@ -155,7 +155,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 21,
+            "LifeTime": 24,
             "bOverride": true,
             "Probability": 1
           }
@@ -175,7 +175,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 22,
+            "LifeTime": 23,
             "bOverride": true,
             "Probability": 1
           }
@@ -255,7 +255,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 18,
+            "LifeTime": 19,
             "bOverride": true,
             "Probability": 1
           }
@@ -355,7 +355,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 17,
+            "LifeTime": 18,
             "bOverride": true,
             "Probability": 1
           }
@@ -375,7 +375,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 18,
+            "LifeTime": 19,
             "bOverride": true,
             "Probability": 1
           }
@@ -395,7 +395,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 23,
+            "LifeTime": 27,
             "bOverride": true,
             "Probability": 1
           }
@@ -415,7 +415,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 21,
+            "LifeTime": 22,
             "bOverride": true,
             "Probability": 1
           }
@@ -435,7 +435,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 17,
+            "LifeTime": 19,
             "bOverride": true,
             "Probability": 1
           }
@@ -455,7 +455,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 17,
+            "LifeTime": 18,
             "bOverride": true,
             "Probability": 1
           }
@@ -475,7 +475,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 17,
+            "LifeTime": 21,
             "bOverride": true,
             "Probability": 1
           }
@@ -495,7 +495,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 19,
+            "LifeTime": 21,
             "bOverride": true,
             "Probability": 1
           }
@@ -515,7 +515,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 19,
+            "LifeTime": 20,
             "bOverride": true,
             "Probability": 1
           }
@@ -535,7 +535,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 23,
+            "LifeTime": 25,
             "bOverride": true,
             "Probability": 1
           }
@@ -595,7 +595,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 20,
+            "LifeTime": 23,
             "bOverride": true,
             "Probability": 1
           }
@@ -615,7 +615,7 @@
             "Icon": "None",
             "SpeechBubbleOption": "Basic",
             "IntervalSec": 0.2,
-            "LifeTime": 17,
+            "LifeTime": 18,
             "bOverride": true,
             "Probability": 1
           }

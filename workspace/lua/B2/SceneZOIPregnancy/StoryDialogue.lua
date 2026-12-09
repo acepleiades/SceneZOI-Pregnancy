@@ -25,8 +25,9 @@ local function considerate(profile)
     return has(profile, "Peacemaker") or has(profile, "Helper")
 end
 
-local function line(speaker, key)
-    return {speaker_id = speaker, line = key, seconds = SpeechBubbles[key].seconds}
+local function line(speaker, key, language)
+    local bubble = SpeechBubbles[key]
+    return {speaker_id = speaker, line = key, seconds = bubble.localized and bubble.localized[language] or bubble.seconds}
 end
 
 local function opening(result, profile, motive)
@@ -67,14 +68,15 @@ function StoryDialogue.exchange(context, result, profiles)
     local manual = result.decision_origin == "player" and not result.player_answer
     local motive = not manual and (result.asker_motive or result.motive) or nil
     local story = {motive = OPENERS[motive] and motive or nil}
+    local language = context and context.language
 
     if result.player_answer == true then
         if result.status ~= "yes" then return end
         -- The player's concrete answer was the existing Barrier OFF switch.
-        story.lines = {line(responderId, "yes_player")}
+        story.lines = {line(responderId, "yes_player", language)}
         return story
     end
-    local first = line(askerId, manual and "manual_remove" or opening(result, asker, story.motive))
+    local first = line(askerId, manual and "manual_remove" or opening(result, asker, story.motive), language)
     story.lines = {first}
     if result.status == "player_reply_required" then return story end
     if result.status ~= "yes" and result.status ~= "hesitate" and result.status ~= "no" then return end
@@ -82,29 +84,29 @@ function StoryDialogue.exchange(context, result, profiles)
     local mutual = not manual and result.status == "yes" and not result.hesitant and not responder.worried
         and story.motive == "conceive_now" and result.responder_motive == "conceive_now"
     story.mutualConception = mutual
-    story.lines[2] = line(responderId, answer(result, responder, manual, mutual, context and context.conception_capable))
+    story.lines[2] = line(responderId, answer(result, responder, manual, mutual, context and context.conception_capable), language)
     local canLeave = context and context.canLeave
     if result.status == "no" then
         if manual then
             if responder.angry and canLeave and canLeave(responderId) == true then
                 story.endEncounter = responderId
-                story.lines[2] = line(responderId, "no_manual_walkout")
+                story.lines[2] = line(responderId, "no_manual_walkout", language)
             end
         elseif result.request_origin == "autonomy" then
             if asker.angry and not considerate(asker) and canLeave and canLeave(askerId) == true then
                 story.endEncounter = askerId
-                story.lines[3] = line(askerId, "refusal_walkout")
+                story.lines[3] = line(askerId, "refusal_walkout", language)
             else
-                story.lines[3] = line(askerId, considerate(asker) and "refusal_reassure" or "refusal_accept")
+                story.lines[3] = line(askerId, considerate(asker) and "refusal_reassure" or "refusal_accept", language)
             end
         end
     end
     return story
 end
 
-function StoryDialogue.restoration(chooser, responder)
-    local lines = {line(chooser, "manual_restore")}
-    if responder and responder ~= chooser then lines[2] = line(responder, "reassure") end
+function StoryDialogue.restoration(chooser, responder, language)
+    local lines = {line(chooser, "manual_restore", language)}
+    if responder and responder ~= chooser then lines[2] = line(responder, "reassure", language) end
     return lines
 end
 

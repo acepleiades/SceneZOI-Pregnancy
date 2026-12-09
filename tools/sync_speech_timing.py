@@ -33,13 +33,20 @@ def sync(check):
         if key in seen or key != "mod_SpeechBubble_SceneZOIPregnancy_" + suffix or not re.fullmatch("[A-Z][A-Za-z0-9]*", suffix):
             raise ValueError(f"Invalid or duplicate speech row {key}")
         seen.add(key)
-        texts = [strings["Entries"][key], *strings["Texts"][key].values()]
-        seconds = max(display_seconds(text) for text in texts)
+        seconds = display_seconds(strings["Entries"][key])
+        durations = {("ko-kr" if culture == "ko" else culture.lower()): display_seconds(text)
+                     for culture, text in strings["Texts"][key].items()}
+        extra_time = [f'["{culture}"] = {duration:g}' for culture, duration in sorted(durations.items())
+                      if duration > seconds]
         name = re.sub(r"(?<!^)([A-Z])", r"_\1", suffix).lower()
-        catalog.append(f'    {name} = {{row = "{suffix}", seconds = {seconds:g}}},')
+        if extra_time:
+            catalog.append(f'    {name} = {{row = "{suffix}", seconds = {seconds:g},')
+            catalog.append("        localized = {" + ", ".join(extra_time) + "}},")
+        else:
+            catalog.append(f'    {name} = {{row = "{suffix}", seconds = {seconds:g}}},')
         # Lua explicitly clears each line on a real-time clock. Keep native
         # expiry beyond that deadline even at four times simulation speed.
-        bubble["LifeTime"] = math.ceil(seconds * 4 + 1)
+        bubble["LifeTime"] = math.ceil(max(seconds, *durations.values()) * 4 + 1)
     if seen != strings["Entries"].keys() or seen != strings["Texts"].keys():
         raise ValueError("Speech rows and localized text keys differ")
     for path, content in ((CATALOG, "\n".join([*catalog, "}", ""])),

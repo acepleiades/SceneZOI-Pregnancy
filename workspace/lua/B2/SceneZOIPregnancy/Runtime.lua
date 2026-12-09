@@ -142,6 +142,7 @@ function Runtime.new(options)
         end)
     end
     local function converse(context, result, profiles, onDone, onDelivered)
+        context.language = settings:language()
         context.canLeave = function(id) return mayLeave(context, id) end
         local story = StoryDialogue.exchange(context, result, profiles)
         if not story then
@@ -187,7 +188,7 @@ function Runtime.new(options)
             sequence:cancel(context.session_id, context.actor_id)
             if not context.focused then return end
             local responder, onDone = aftermath:restorationReply(context, chooser)
-            sequence:play(context, StoryDialogue.restoration(chooser, responder), onDone)
+            sequence:play(context, StoryDialogue.restoration(chooser, responder, settings:language()), onDone)
         end,
     })
     staged = StagedProtection.new({
