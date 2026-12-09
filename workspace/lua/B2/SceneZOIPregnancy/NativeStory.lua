@@ -1,44 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local Profiles = require("SceneZOIPregnancy.ConversationProfiles")
+local SpeechBubbles = require("SceneZOIPregnancy.SpeechBubbles")
 local NativeStory = {}
 
-local BUBBLES = {
-    ask_conceive = "AskConceive",
-    ask_conceive_direct = "AskConceiveDirect",
-    ask_conceive_candid = "AskConceiveCandid",
-    ask_remove = "AskRemove",
-    ask_sensation = "AskSensation",
-    ask_sensation_direct = "AskSensationDirect",
-    ask_thrill = "AskThrill",
-    ask_thrill_direct = "AskThrillDirect",
-    ask_closeness = "AskCloseness",
-    ask_closeness_direct = "AskClosenessDirect",
-    ask_closeness_candid = "AskClosenessCandid",
-    ask_swept_up = "AskSweptUp",
-    ask_swept_up_direct = "AskSweptUpDirect",
-    manual_remove = "ManualRemove",
-    manual_restore = "ManualRestore",
-    yes = "Yes",
-    yes_player = "YesPlayer",
-    yes_conceive = "YesConceive",
-    yes_reluctant = "YesReluctant",
-    yes_anxious = "YesAnxious",
-    yes_love = "YesLove",
-    yes_eager = "YesEager",
-    yes_warm = "YesWarm",
-    hesitate = "Hesitate",
-    hesitate_manual = "HesitateManual",
-    hesitate_tired = "HesitateTired",
-    hesitate_worried = "HesitateWorried",
-    no = "No",
-    no_manual = "NoManual",
-    no_manual_walkout = "NoManualWalkout",
-    no_risk = "NoRisk",
-    refusal_accept = "RefusalAccept",
-    refusal_reassure = "RefusalReassure",
-    refusal_walkout = "RefusalWalkout",
-    reassure = "Reassure",
-}
 local RELATIONSHIP_RECORDS = {
     agreed = "Agreed",
     conceive_agreement = "ConceiveAgreement",
@@ -88,25 +52,25 @@ local function speech(kind, speaker, partner, suffix)
 end
 
 function NativeStory.speak(speakerId, otherId, key)
-    local suffix = BUBBLES[key]
-    if not suffix or speakerId == otherId then return false end
+    local bubble = SpeechBubbles[key]
+    if not bubble or speakerId == otherId then return false end
     local ok, shown = pcall(function()
         local speaker, partner = Profiles.findAdult(speakerId), Profiles.findAdult(otherId)
         if not speaker or not partner then return false end
-        speech("AddSpeechBubble", speaker:GetEntityId(), partner:GetEntityId(), suffix)
+        speech("AddSpeechBubble", speaker:GetEntityId(), partner:GetEntityId(), bubble.row)
         return true
     end)
     return ok and shown == true
 end
 
 function NativeStory.clearSpeech(speakerId, otherId, key)
-    local suffix = BUBBLES[key]
-    if not suffix then return false end
+    local bubble = SpeechBubbles[key]
+    if not bubble then return false end
     -- Cleanup can run after the participants unload. Address only our own bubble.
     local ok, cleared = pcall(function()
         local speaker = entityId(speakerId)
         if not speaker then return false end
-        speech("RemoveSpeechBubble", speaker, entityId(otherId) or speaker, suffix)
+        speech("RemoveSpeechBubble", speaker, entityId(otherId) or speaker, bubble.row)
         return true
     end)
     return ok and cleared == true

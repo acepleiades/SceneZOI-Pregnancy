@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local StorySequence = {}
 
-local LINE_SECONDS = 1.7
+local SPEAKER_GAP = 0.65
 local CONTROL_TIMEOUT = 1
 local TASK = "excitement"
 local CAPABILITIES = {"attachments", "tasks", "interrupt"}
@@ -94,7 +94,7 @@ function StorySequence.new(options)
             if type(line) ~= "table" or type(line.line) ~= "string" or line.line == ""
                 or not member[line.speaker_id] then return false end
             local partner = line.partner_id or (line.speaker_id == roster[1] and roster[2] or roster[1])
-            local seconds = line.seconds or LINE_SECONDS
+            local seconds = line.seconds
             if not member[partner] or partner == line.speaker_id or type(seconds) ~= "number"
                 or not (seconds > 0 and seconds < math.huge) then return false end
             queue[#queue + 1] = {speaker_id = line.speaker_id, partner_id = partner, line = line.line, seconds = seconds}
@@ -150,12 +150,17 @@ function StorySequence.new(options)
         end
         local line = story.lines[story.index + 1]
         if not line then return stop(true) end
-        clearLine(story)
+        if story.visible then
+            clearLine(story)
+            story.nextLine = clock() + SPEAKER_GAP
+            return
+        end
         story.index = story.index + 1
-        story.nextLine = now + line.seconds
         if options.say(line.speaker_id, line.partner_id, line.line) == false then return stop() end
         story.visible = line
-        report("story_speech", story, line, now)
+        local sent = clock()
+        story.nextLine = sent + line.seconds
+        report("story_speech", story, line, sent)
         if story.onDelivered then story.onDelivered(story.index) end
     end
 

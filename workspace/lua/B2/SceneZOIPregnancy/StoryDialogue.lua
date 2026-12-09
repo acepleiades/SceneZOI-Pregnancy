@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
+local SpeechBubbles = require("SceneZOIPregnancy.SpeechBubbles")
 local StoryDialogue = {}
 
 local OPENERS = {
@@ -12,12 +13,6 @@ local RECORD_MOTIVE = {
     conceive_now = "conceive", sensation = "sensation", thrill = "thrill",
     closeness = "closeness", swept_up = "swept_up",
 }
-local LONG_LINE = {
-    ask_conceive_candid = true, ask_sensation_direct = true, ask_thrill = true,
-    ask_closeness_candid = true, ask_swept_up = true, yes_anxious = true,
-    hesitate_manual = true, hesitate_worried = true,
-}
-
 local function has(profile, trait)
     return profile.traits and profile.traits[trait] == true
 end
@@ -31,7 +26,7 @@ local function considerate(profile)
 end
 
 local function line(speaker, key)
-    return {speaker_id = speaker, line = key, seconds = LONG_LINE[key] and 2.2 or nil}
+    return {speaker_id = speaker, line = key, seconds = SpeechBubbles[key].seconds}
 end
 
 local function opening(result, profile, motive)

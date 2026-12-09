@@ -20,7 +20,7 @@ story = Dialogue.exchange({}, pending, {["101"] = {traits = {Arrogant = true}}})
 checkLine(story, 1, "101", "ask_conceive_direct")
 story = Dialogue.exchange({}, pending, {["101"] = {traits = {Romantic = true}}})
 checkLine(story, 1, "101", "ask_conceive_candid")
-assert(story.lines[1].seconds == 2.2)
+assert(story.lines[1].seconds > Dialogue.exchange({}, pending).lines[1].seconds)
 
 local player = exchange("yes", "conceive_now")
 player.player_answer, player.decision_origin = true, "player"
@@ -43,7 +43,7 @@ assert(Dialogue.memory(accepted, "responder", story) == "conceive_agreement_resp
 local affectionate = exchange("yes", "closeness")
 story = Dialogue.exchange({}, affectionate, {["202"] = {worried = true, closeness = 2, traits = {Romantic = true}}})
 checkLine(story, 2, "202", "yes_anxious")
-assert(story.lines[2].seconds == 2.2)
+assert(story.lines[2].seconds > Dialogue.exchange({}, player).lines[1].seconds)
 story = Dialogue.exchange({}, affectionate, {["202"] = {closeness = 2, traits = {Romantic = true}}})
 checkLine(story, 2, "202", "yes_love")
 story = Dialogue.exchange({}, affectionate, {["202"] = {closeness = 1, traits = {Romantic = true}}})

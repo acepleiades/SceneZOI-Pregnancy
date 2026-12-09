@@ -6,8 +6,8 @@ local context = {
     focused = true,
 }
 local lines = {
-    {speaker_id = "12", line = "ask"},
-    {speaker_id = "11", line = "answer"},
+    {speaker_id = "12", line = "ask", seconds = 7.5},
+    {speaker_id = "11", line = "answer", seconds = 5.5},
 }
 
 local function fixture()
@@ -49,7 +49,9 @@ do
     state.failedLine = "answer"
     assert(state:play())
     sequence:tick()
-    state.now = 11.8
+    state.now = 17.5
+    sequence:tick()
+    state.now = 18.2
     sequence:tick()
     assert(not sequence:active() and state.outcomes[1] == false, "A failed reply cannot commit the exchange")
     assert(#state.lines == 2 and state.lines[2][1] == "clear")
@@ -68,16 +70,24 @@ do
     end
     sequence:tick()
     assert(table.concat(state.lines[1], "|") == "say|12|11|ask")
-    state.now = 11.6
+    state.now = 17.49
     sequence:tick()
     assert(#state.lines == 1 and #state.outcomes == 0)
-    state.now = 11.8
+    state.now = 17.5
     sequence:tick()
     assert(table.concat(state.lines[2], "|") == "clear|12|11|ask")
+    state.now = 18.1
+    sequence:tick()
+    assert(#state.lines == 2 and state.delivered == 1 and #state.operations == 3)
+    state.now = 18.2
+    sequence:tick()
     assert(table.concat(state.lines[3], "|") == "say|11|12|answer")
     assert(#state.outcomes == 0 and state.delivered == 2)
     assert(#state.operations == 3 and sequence:active())
-    state.now = 13.6
+    state.now = 23.6
+    sequence:tick()
+    assert(sequence:active() and #state.outcomes == 0, "Let the final reply finish before committing")
+    state.now = 23.8
     sequence:tick()
     assert(table.concat(state.lines[4], "|") == "clear|11|12|answer")
     assert(not sequence:active() and #state.outcomes == 1 and state.outcomes[1] == true)
@@ -111,6 +121,19 @@ end
 
 do
     local sequence, state = fixture()
+    assert(state:play())
+    sequence:tick()
+    state.now = 17.5
+    sequence:tick()
+    sequence:cancel(context.session_id)
+    state.now = 20
+    sequence:tick()
+    assert(#state.lines == 2 and state.delivered == 1 and state.outcomes[1] == false)
+    assert(#state.operations == 5, "Canceling between speakers releases both task holds")
+end
+
+do
+    local sequence, state = fixture()
     state.legacy = true
     assert(state:play({lines[1]}))
     sequence:tick()
@@ -129,11 +152,11 @@ do
         {speaker_id="13", partner_id="12", line="third", seconds=3},
         {speaker_id="12", partner_id="13", line="fourth", seconds=1},
     }, group))
-    for _, tick in ipairs({10, 12, 13, 16, 16.9}) do state.now=tick; sequence:tick() end
+    for _, tick in ipairs({10, 12, 12.7, 13.7, 14.4, 17.4, 18.1, 19}) do state.now=tick; sequence:tick() end
     assert(#state.operations == 4 and #state.outcomes == 0, "Hold every participant through the fourth line")
     assert(table.concat(state.lines[5], "|") == "say|13|12|third")
     assert(table.concat(state.lines[7], "|") == "say|12|13|fourth")
-    state.now = 17
+    state.now = 19.2
     sequence:tick()
     assert(#state.operations == 7 and state.outcomes[1] == true)
     for i=1,3 do assert(state.operations[i+4].args.rate_multiplier == 1) end

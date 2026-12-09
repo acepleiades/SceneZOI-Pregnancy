@@ -358,8 +358,9 @@ and recheck native permissions before applying an agreement.
 
 Treat dialogue as an ordered list of speakers and lines. While the exchange
 is visible, suspend excitement progress and completion for both participants
-until the final line has had its reading time. Derive the duration from the
-lines actually shown so a longer exchange has room to breathe. A scene
+until the final line has had its reading time. Each bubble gets time to
+fade in and time to read the sentence. Longer lines stay up longer.
+Clear one speaker's bubble and leave a short gap before showing the reply. A scene
 change, control switch, or Exit clears an interrupted exchange and releases
 its hold.
 

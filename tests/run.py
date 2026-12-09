@@ -4,6 +4,8 @@ import argparse
 import ctypes
 import json
 from pathlib import Path
+import subprocess
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +49,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--modkit-root", type=Path, required=True)
     options = parser.parse_args()
+    subprocess.run([sys.executable, str(ROOT / "tools/sync_speech_timing.py"), "--check"], check=True)
     dll = options.modkit_root.resolve() / "inZOIModKit" / "Binaries" / "Win64" / "Lua.dll"
     if not dll.is_file():
         parser.error(f"ModKit Lua runtime does not exist at {dll}")
