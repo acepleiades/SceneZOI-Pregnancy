@@ -17,7 +17,7 @@ local StagedProtection = require("SceneZOIPregnancy.StagedProtection")
 local EmergencyKit = require("SceneZOIPregnancy.EmergencyKit")
 local DoseReceipts = require("SceneZOIPregnancy.DoseReceipts")
 local PregnancyNews = require("SceneZOIPregnancy.PregnancyNews")
-local StorySequence = require("SceneZOIPregnancy.StorySequence")
+local StorySequence = require("SceneZOIPregnancy.SessionSpeech")
 local StoryDialogue = require("SceneZOIPregnancy.StoryDialogue")
 local NativeStory = require("SceneZOIPregnancy.NativeStory")
 
@@ -26,7 +26,7 @@ local Runtime = {}
 local EVENTS = {
     "session_started", "session_ending", "session_ended", "node_preparing", "node_entered", "node_leaving",
     "appearance_changed", "addon_control_changed", "task_completed",
-    "plan_stage_changed", "plan_auto_mode_changed", "game_clock_changed",
+    "plan_stage_changed", "plan_auto_mode_changed", "game_clock_changed", "speech_changed",
 }
 
 local function log(kind, data)
@@ -100,6 +100,7 @@ function Runtime.new(options)
     local sequence = StorySequence.new({
         request = function(...) return connection.request(...) end,
         supports = function() return connection.supports("live_controls") == 1 end,
+        shared = function() return connection.supports("session_speech") == 1 end,
         say = NativeStory.speak,
         clear = NativeStory.clearSpeech,
         controlled = controlled,
@@ -130,19 +131,19 @@ function Runtime.new(options)
             if onDone then onDone(false) end
             return false
         end
-        local function finish(completed)
+        local function finish(completed, release, speechKey)
             if completed and result.status ~= "player_reply_required" then
                 aftermath:exchanged(context, result, profiles[result.asker_id], profiles[result.responder_id], story)
                 if result.decision_origin == "player" then aftermath:confirmed(context, result) end
             end
-            if onDone then onDone(completed) end
+            if onDone then onDone(completed, release, speechKey) elseif release then release() end
             if completed and story.endEncounter then walkOut(context, story.endEncounter) end
         end
         if not context.focused then
             finish(true)
             return true
         end
-        if sequence:play(context, story.lines, finish, onDelivered) then return true end
+        if sequence:play(context, story.lines, finish, onDelivered, onDone ~= nil and result.status == "yes") then return true end
         finish(false)
         return false
     end
@@ -195,6 +196,7 @@ function Runtime.new(options)
     connection = Connection.new(addonId, EVENTS, report,
         function(event, instance)
             sequence:onEvent(event, instance)
+            if event.name == "speech_changed" then return end
             if event.name == "session_ended" then
                 attempts:finish(event, instance)
                 aftermath:finish(event, instance)

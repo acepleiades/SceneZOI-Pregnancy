@@ -106,17 +106,18 @@ function StagedProtection.new(options)
         })
     end
 
-    local function apply(state, ctx, row, result)
+    local function apply(state, ctx, row, result, release, speechKey)
         state.stopped = true
         local function rejected(reply)
             if reply.ok == false and state.change then
                 report("staged_protection_rejected", ctx, result, reply.code)
                 state.change = nil
+                if release then release() end
             end
         end
-        state.change = {context=ctx, result=result}
+        state.change = {context=ctx, result=result, release=release}
         local id = options.request("set_participant_policy", {
-            session_id=ctx.session_id, policy_id=POLICY, participant_id=ctx.actor_id, mode="off",
+            session_id=ctx.session_id, speech_key=speechKey, policy_id=POLICY, participant_id=ctx.actor_id, mode="off",
             expected_revision=ctx.revision, expected_policy_revision=row.policy_revision,
             expected_on=row.on, expected_auto=true, scope={action=ACTION, other_id=ctx.target_id},
         }, rejected)
@@ -150,6 +151,7 @@ function StagedProtection.new(options)
         if not change then return end
         if not change.received then
             change.received = true
+            if change.release then change.release(); change.release=nil end
             report("staged_protection_committed", change.context, change.result, change.request_id)
         end
         if not row.auto and row.on == false and not change.active then
@@ -218,30 +220,38 @@ function StagedProtection.new(options)
             if pending and index == 1 then state.playerProposal = result end
             if index == 2 then exchange.unheardReply = false end
         end
-        local function settle(completed)
-            if not current() or exchange.proofRequested then return end
+        local function settle(completed, release, speechKey)
+            if not current() or exchange.proofRequested then
+                if release then release() end
+                return
+            end
             if completed == true then
                 if pending then delivered(1) end
                 exchange.unheardReply = false
             end
             if result.status ~= "yes" or completed ~= true then
                 abandon(state)
+                if release then release() end
                 return
             end
             exchange.proofRequested = true
             if not options.request("get_session", {session_id=id}, function(reply)
-                if not current() then return end
+                if not current() then if release then release() end; return end
                 state.conversation = nil
                 local snapshot = reply.ok and reply.instance_id == ctx.instance_id and reply.result and reply.result.session
-                if not snapshot or snapshot.game_scale == 0 then return end
+                if not snapshot or snapshot.game_scale == 0 then if release then release() end; return end
                 local latest, wearer = context(snapshot, ctx.instance_id, options.addonId)
                 if not latest or latest.session_id ~= id or latest.node_id ~= ctx.node_id or latest.stage ~= ctx.stage
                     or latest.revision ~= ctx.revision or latest.focused ~= ctx.focused
-                    or wearer.policy_revision ~= policyRevision or wearer.on ~= expectedOn then return end
-                if Autonomy.allowsRemoval(state.model, result, latest, options.mode(), decisionFacts(latest, wearer)) then
-                    apply(state, latest, wearer, result)
+                    or wearer.policy_revision ~= policyRevision or wearer.on ~= expectedOn then
+                    if release then release() end
+                    return
                 end
+                if Autonomy.allowsRemoval(state.model, result, latest, options.mode(), decisionFacts(latest, wearer)) then
+                    apply(state, latest, wearer, result, release, speechKey)
+                elseif release then release() end
             end) and current() then
+                if release then release() end
                 state.conversation = nil
             end
         end
@@ -266,7 +276,7 @@ function StagedProtection.new(options)
         if facts.manual_override or not facts.participants[ctx.actor_id].allow_pregnancy
             or not facts.participants[ctx.target_id].allow_pregnancy then return end
         if not options.registered() then
-            options.request("register_integration", {capabilities={"attachments","tasks","interrupt"}})
+            options.request("register_integration", {capabilities={"attachments","tasks","interrupt","presentation"}})
             return
         end
         if not options.adults(ctx.actor_id, ctx.target_id) then return end

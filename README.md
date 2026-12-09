@@ -356,6 +356,8 @@ SceneZOI's temporary autonomy lock. The lock keeps ordinary interactions
 from interrupting playback. Use the permission recorded before that lock
 and recheck native permissions before applying an agreement.
 
+On a SceneZOI host with `session_speech`, submit the whole decision at priority 100. Witness reactions and passing remarks wait their turn. On an older host, use the local sequence.
+
 Treat dialogue as an ordered list of speakers and lines. While the exchange
 is visible, suspend excitement progress and completion for both participants
 until the final line has had its reading time. Each bubble gets time to

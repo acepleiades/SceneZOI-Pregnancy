@@ -33,6 +33,8 @@ node tests/journal-view.cjs
 `workspace/lua/B2/SceneZOIAddon/` is a copy of the public SceneZOI 1.8.6 SDK.
 Keep it in sync with a reviewed upstream version.
 
+`SessionSpeech.lua` negotiates the shared queue and waits for its ticket. An autonomous agreement holds the two tasks through the scoped policy change acknowledgement. A manual choice or refusal releases on completion.
+
 After editing speech in `RuntimeText_SpeechBubble.json`, run
 `python tools/sync_speech_timing.py`. It updates the Lua reading times and
 the native bubble lifetimes. The test runner checks that both match the
