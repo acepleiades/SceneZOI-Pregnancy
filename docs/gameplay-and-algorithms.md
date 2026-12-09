@@ -4,6 +4,8 @@ This is the implementation companion to the [design proposal](../README.md).
 The first table describes what players and Zois experience. The second uses
 the same numbered ideas to specify what the mod reads, decides, and changes.
 
+In group scenes, track each conversation and its outcome by session, wearer and recipient. Attribute an answer to the participant who spoke or used the switch. A partner change can start a separate conversation. An angry departure can stop the whole session and give the two partners distinct Relationship Log entries. The panel names the Zoi who ended the encounter and explains the decision. [Group scene behavior and finish declarations](group-scenes.md)
+
 SceneZOI Pregnancy handles conception during adult encounters. inZOI owns the
 pregnancy itself, including testing, progression, birth, genetics, and the
 family tree. First-playable dependencies are SceneZOI, Barrier Protection, and

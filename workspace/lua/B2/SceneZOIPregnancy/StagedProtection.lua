@@ -3,6 +3,7 @@ local Client = require("SceneZOIAddon.Client")
 local Conversation = require("SceneZOIPregnancy.Conversation")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local Autonomy = require("SceneZOIPregnancy.Autonomy")
+local Pairs = require("SceneZOIPregnancy.ContactPairs")
 
 local StagedProtection = {}
 local POLICY, ACTION = "barrier_protection.external", "vaginal_sex"
@@ -13,21 +14,29 @@ local function intent(snapshot)
     local stage = snapshot.addon_context["hzoi.gameplay"].stage_intent
     if type(stage) ~= "table" or stage.version ~= 1 or stage.contact_action ~= ACTION
         or stage.lead_in_stage ~= 2 or stage.preferred_contact_stage ~= 3 or stage.late_stage ~= 4
-        or type(stage.participant_ids) ~= "table" or #stage.participant_ids ~= 2
+        or type(stage.participant_ids) ~= "table" or #stage.participant_ids < 2
         or stage.participant_ids[1] ~= snapshot.start_origin.initiator_id then return end
     local people = snapshot.participants
-    if type(people) ~= "table" or #people ~= 2 or people[1].id == people[2].id then return end
-    local actor, target
+    if type(people) ~= "table" then return end
+    local roster, declared = {}, {}
     for _, person in ipairs(people) do
-        if person.id ~= stage.participant_ids[1] and person.id ~= stage.participant_ids[2] then return end
-        if person.body == "male" then actor = person.id end
-        if person.body == "female" then target = person.id end
+        if type(person.id) ~= "string" or roster[person.id] then return end
+        roster[person.id] = person
     end
-    if actor and target then return stage, actor, target, origin end
+    local actor, target
+    for _, id in ipairs(stage.participant_ids) do
+        if not roster[id] or declared[id] then return end
+        declared[id] = true
+        if #stage.participant_ids == 2 then
+            if roster[id].body == "male" then actor = id end
+            if roster[id].body == "female" then target = id end
+        end
+    end
+    return stage, actor, target, origin
 end
 
-local function context(snapshot, host, addonId)
-    local stage, actor, target, origin = intent(snapshot)
+local function context(snapshot, host, addonId, actor, target)
+    local stage, intendedActor, intendedTarget, origin = intent(snapshot)
     local plan, session = snapshot.plan, snapshot.session_id or snapshot.id
     if type(session) ~= "string" or type(snapshot.node_id) ~= "string" or type(snapshot.revision) ~= "number"
         or snapshot.phase ~= "playing" or snapshot.node_kind ~= "loop" or snapshot.content_rating ~= "EXPLICIT" then
@@ -42,20 +51,9 @@ local function context(snapshot, host, addonId)
     end
 
     local people = snapshot.participants
-    if type(people) ~= "table" or #people ~= 2 or type(people[1].id) ~= "string"
-        or type(people[2].id) ~= "string" or people[1].id == people[2].id then return end
-
-    local coital, anal
-    for _, action in ipairs(Client.actions(snapshot)) do
-        if action.type == ACTION then
-            actor, target = actor or action.actor, target or action.target
-            if action.actor ~= actor or action.target ~= target then return end
-            coital = true
-        elseif action.type == "anal_sex" then
-            anal = true
-        end
-    end
-    if anal or not actor or not target or actor == target then return end
+    local contacts, ambiguous = Pairs.contacts(snapshot)
+    local coital = contacts[actor] == target
+    if ambiguous[actor] or (not coital and (next(contacts) or actor ~= intendedActor or target ~= intendedTarget)) then return end
     local policy = (snapshot.participant_policies or {})[POLICY]
     local row = policy and policy.visible and policy.participants and policy.participants[actor]
     if not row or type(row.policy_revision) ~= "number" then return end
@@ -79,8 +77,10 @@ local function context(snapshot, host, addonId)
     end
     local beforeLease = {}
     for _, person in ipairs(people) do
-        if type(person.autonomy_at_entry) ~= "boolean" then return end
-        beforeLease[person.id] = person.autonomy_at_entry
+        if person.id == actor or person.id == target then
+            if type(person.autonomy_at_entry) ~= "boolean" then return end
+            beforeLease[person.id] = person.autonomy_at_entry
+        end
     end
     return {
         instance_id = host, session_id = session, scene_id = session,
@@ -88,13 +88,17 @@ local function context(snapshot, host, addonId)
         origin = origin, actor_id = actor, target_id = target, protection = "on",
         active_seconds = tonumber((snapshot.result_facts or {}).playing_seconds) or 0,
         conception_capable = true, lead_in = leadIn, focused = snapshot.focused == true,
-        before_lease = beforeLease,
+        before_lease = beforeLease, task_holds = Pairs.speechTasks(snapshot),
     }, row
 end
 
 function StagedProtection.new(options)
     local sessions, monitor = {}, {}
     local self = {}
+
+    local function pairState(id, actor, target)
+        return sessions[id] and sessions[id][Pairs.key(actor, target)]
+    end
 
     local function report(kind, ctx, result, extra)
         options.report(kind, {
@@ -127,10 +131,19 @@ function StagedProtection.new(options)
         end
     end
 
+    -- The host exposes one scope per wearer, even while AUTO has restored
+    -- protection for a different partner. Only replace our own dormant scope.
+    local function available(ctx, row)
+        if row.auto ~= true then return false end
+        if not row.scope then return true end
+        return row.scope.action == ACTION and row.scope.other_id ~= ctx.target_id
+            and row.change and row.change.addon_id == options.addonId
+    end
+
     local function decisionFacts(ctx, row)
         return {
-            controlled_id=options.controlled(), manual_override=row.auto ~= true or row.scope ~= nil
-                or options.manuallyAsked(ctx.session_id),
+            controlled_id=options.controlled(), manual_override=not available(ctx, row)
+                or options.manuallyAsked(ctx.session_id, ctx.actor_id),
             participants={[ctx.actor_id]=options.authority(ctx.actor_id,ctx.before_lease[ctx.actor_id]),
                 [ctx.target_id]=options.authority(ctx.target_id,ctx.before_lease[ctx.target_id])},
         }
@@ -162,9 +175,9 @@ function StagedProtection.new(options)
     end
 
     function self:conceptionAuthority(snapshot, host, actor, target)
-        local state = sessions[snapshot.session_id]
+        local state = pairState(snapshot.session_id, actor, target)
         if not state then return end
-        local ctx, row = context(snapshot, host, options.addonId)
+        local ctx, row = context(snapshot, host, options.addonId, actor, target)
         if not ctx or ctx.lead_in or ctx.actor_id ~= actor or ctx.target_id ~= target
             or row.on ~= false or row.auto ~= false then return end
         local change = committedChange(state, ctx, row)
@@ -173,7 +186,7 @@ function StagedProtection.new(options)
         local automated = {result.asker_id}
         if result.answer_origin == "autonomy" then automated[2] = result.responder_id end
         local facts = decisionFacts(ctx, row)
-        facts.manual_override = options.manuallyAsked(ctx.session_id)
+        facts.manual_override = options.manuallyAsked(ctx.session_id, actor)
         if not facts.participants[actor].allow_pregnancy or not facts.participants[target].allow_pregnancy then return end
         for _, id in ipairs(automated) do
             if not Autonomy.canDecide(options.mode(), facts, id) then return end
@@ -182,7 +195,7 @@ function StagedProtection.new(options)
     end
 
     function self:takePlayerProposal(ctx, chooser)
-        local state = sessions[ctx.session_id]
+        local state = pairState(ctx.session_id, ctx.actor_id, ctx.target_id)
         local pending = state and state.playerProposal
         local scope = pending and pending.scope
         if not scope or pending.responder_id ~= chooser or scope.instance_id ~= ctx.instance_id
@@ -213,7 +226,7 @@ function StagedProtection.new(options)
         if result.status == "yes" or result.status == "no" then state.stopped = true end
 
         local function current()
-            return sessions[id] == state and state.conversation == exchange
+            return pairState(id, ctx.actor_id, ctx.target_id) == state and state.conversation == exchange
         end
         local function delivered(index)
             if not current() then return end
@@ -240,7 +253,7 @@ function StagedProtection.new(options)
                 state.conversation = nil
                 local snapshot = reply.ok and reply.instance_id == ctx.instance_id and reply.result and reply.result.session
                 if not snapshot or snapshot.game_scale == 0 then if release then release() end; return end
-                local latest, wearer = context(snapshot, ctx.instance_id, options.addonId)
+                local latest, wearer = context(snapshot, ctx.instance_id, options.addonId, ctx.actor_id, ctx.target_id)
                 if not latest or latest.session_id ~= id or latest.node_id ~= ctx.node_id or latest.stage ~= ctx.stage
                     or latest.revision ~= ctx.revision or latest.focused ~= ctx.focused
                     or wearer.policy_revision ~= policyRevision or wearer.on ~= expectedOn then
@@ -258,19 +271,36 @@ function StagedProtection.new(options)
         if options.converse(ctx, result, profiles, settle, delivered) == false and current() then settle(false) end
     end
 
-    local function refresh(snapshot, host)
+    local function refreshPair(snapshot, host, actor, target)
         local id = snapshot.session_id or snapshot.id
-        local state = id and sessions[id]
-        if not state then return end
-        local ctx, row = context(snapshot, host, options.addonId)
-        if ctx then observeCommit(state, ctx, row) end
+        local ctx, row = context(snapshot, host, options.addonId, actor, target)
+        if not ctx then return end
+        local key = Pairs.key(actor, target)
+        local state = sessions[id][key]
+        if not state then
+            state = {model=Conversation.new(), beats={}}
+            sessions[id][key] = state
+        end
+        observeCommit(state, ctx, row)
         local mode = options.mode()
-        if mode == "off" or options.manuallyAsked(id) or row and (row.auto ~= true or row.scope) then
+        if mode == "off" or options.manuallyAsked(id, actor) or not available(ctx, row) then
             abandon(state)
-            if options.manuallyAsked(id) then state.stopped = true end
+            if options.manuallyAsked(id, actor) then state.stopped = true end
             return
         end
-        if not ctx or state.stopped or state.conversation or state.playerProposal then return end
+        local previous = state.change
+        if previous and previous.active and row.scope and row.on and not ctx.lead_in and snapshot.game_scale ~= 0 then
+            local facts = decisionFacts(ctx, row)
+            local origin = previous.result.scope
+            if origin and origin.mode == mode and origin.controlled_id == facts.controlled_id
+                and previous.context.origin == ctx.origin and facts.participants[actor].allow_pregnancy
+                and facts.participants[target].allow_pregnancy and Autonomy.canDecide(mode, facts, actor)
+                and Autonomy.canDecide(mode, facts, target) then
+                apply(state, ctx, row, previous.result)
+            end
+            return
+        end
+        if state.stopped or state.conversation or state.playerProposal or (ctx.focused and options.speechBusy and options.speechBusy()) then return end
         local facts = decisionFacts(ctx, row)
         if snapshot.game_scale == 0 or state.beats[ctx.beat] or not options.supports() then return end
         if facts.manual_override or not facts.participants[ctx.actor_id].allow_pregnancy
@@ -300,6 +330,18 @@ function StagedProtection.new(options)
         converse(state, ctx, row, result, profiles)
     end
 
+    local function refresh(snapshot, host)
+        local contacts = Pairs.contacts(snapshot)
+        if not next(contacts) then
+            local _, actor, target = intent(snapshot)
+            if actor and target then refreshPair(snapshot, host, actor, target) end
+            return
+        end
+        for _, person in ipairs(snapshot.participants) do
+            if contacts[person.id] then refreshPair(snapshot, host, person.id, contacts[person.id]) end
+        end
+    end
+
     function self:onEvent(snapshot, host)
         local id = snapshot.session_id or snapshot.id
         if type(id) ~= "string" then return end
@@ -309,13 +351,13 @@ function StagedProtection.new(options)
             return
         end
         if not sessions[id] and (intent(snapshot) or SceneTrust.origin(snapshot) == "manual_picker") then
-            sessions[id] = {model=Conversation.new(), beats={}}
+            sessions[id] = {}
             monitor[id] = {host=host}
         end
         local state = sessions[id]
         if not state then return end
         if name == "node_leaving" or name == "node_preparing" or name == "plan_stage_changed" then
-            abandon(state)
+            for _, pair in pairs(state) do abandon(pair) end
             return
         end
         refresh(snapshot, host)
@@ -324,10 +366,12 @@ function StagedProtection.new(options)
     function self:tick(now)
         local enabled = options.mode() ~= "off"
         for id, watch in pairs(monitor) do
-            local state = sessions[id]
-            local awaitingReceipt = state.change and not state.change.active
-            if (awaitingReceipt or (enabled and not state.stopped and not state.conversation and not state.playerProposal))
-                and not watch.pending and now ~= watch.polledAt then
+            local polling = enabled and not next(sessions[id])
+            for _, state in pairs(sessions[id]) do
+                polling = polling or (state.change and not state.change.active)
+                    or (enabled and not state.stopped and not state.conversation and not state.playerProposal)
+            end
+            if polling and not watch.pending and now ~= watch.polledAt then
                 watch.pending, watch.polledAt = true, now
                 if not options.request("get_session", {session_id=id}, function(reply)
                     if monitor[id] ~= watch then return end

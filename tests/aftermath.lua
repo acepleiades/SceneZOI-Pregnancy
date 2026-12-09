@@ -2,7 +2,8 @@
 local Aftermath = require("SceneZOIPregnancy.Aftermath")
 
 local host, actor, target = "host.1", "101", "202"
-local context = {instance_id = host, session_id = "session.1", origin = "manual_picker", beat = "middle"}
+local context = {instance_id = host, session_id = "session.1", origin = "manual_picker", beat = "middle",
+    actor_id = actor, target_id = target}
 local ending = {
     session_id = context.session_id, phase = "ended",
     start_origin = {source = "manual_picker", operation = "start", background = false, planned = false, initiator_id = actor},
@@ -105,3 +106,22 @@ ending.result_facts = {cleanup_complete=true, cleanup_code="addon_requested", st
     stop_origin={addon_id="scenezoi.pregnancy", reason="protection_disagreement"}}
 test:finish(ending, host)
 assert(memories[#memories - 1].kind == "walkout_self" and memories[#memories].kind == "walkout_partner")
+
+local third = "303"
+local secondContext = {instance_id=host,session_id=context.session_id,origin="manual_picker",actor_id=actor,target_id=third}
+local secondDecision = {status="yes",asker_id=third,responder_id=actor,decision_origin="player"}
+test:exchanged(context, planned, asker, responder, {mutualConception=true})
+test:confirmed(context, planned)
+test:exchanged(secondContext, secondDecision, responder, asker, {})
+test:confirmed(secondContext, secondDecision)
+local before = #memories
+ending.result_facts = {cleanup_complete=true,cleanup_code="ok",stop_reason="ok",stop_origin={source="framework"}}
+test:finish(ending,host)
+local recipients = {}
+for i=before+1,#memories do
+    local m=memories[i]
+    recipients[m.owner..":"..m.other]=m.kind
+end
+assert(#memories==before+4)
+assert(recipients[actor..":"..target]=="mutual_conception" and recipients[target..":"..actor]=="mutual_conception")
+assert(recipients[third..":"..actor]=="manual_agreement_asker" and recipients[actor..":"..third]=="manual_agreement_responder")

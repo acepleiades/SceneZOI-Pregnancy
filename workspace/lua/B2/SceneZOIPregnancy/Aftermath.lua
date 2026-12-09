@@ -2,6 +2,7 @@
 local Consequences = require("SceneZOIPregnancy.Consequences")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local StoryDialogue = require("SceneZOIPregnancy.StoryDialogue")
+local Pairs = require("SceneZOIPregnancy.ContactPairs")
 local Aftermath = {}
 
 function Aftermath.new(options)
@@ -18,7 +19,9 @@ function Aftermath.new(options)
 
     function self:exchanged(context, result, asker, responder, story)
         if not SceneTrust.playerOrigin(context.origin) and context.origin ~= "hzoi_npc" then return end
-        exchanges[context.session_id] = {
+        local session = exchanges[context.session_id] or {}
+        exchanges[context.session_id] = session
+        session[Pairs.key(context.actor_id, context.target_id)] = {
             context = context, result = result, story = story,
             facts = {asker_at_decision = asker, responder_at_decision = responder, beat = context.beat,
                 refusal_shared = result.status == "no"},
@@ -26,30 +29,31 @@ function Aftermath.new(options)
     end
 
     function self:confirmed(context, result)
-        local entry = exchanges[context.session_id]
+        local session = exchanges[context.session_id]
+        local entry = session and session[Pairs.key(context.actor_id, context.target_id)]
         if entry and entry.result == result and entry.context.instance_id == context.instance_id then
             entry.facts.removal_committed = true
         end
     end
 
     function self:restorationReply(context, chooser)
-        local entry = exchanges[context.session_id]
+        local session = exchanges[context.session_id]
+        local key = Pairs.key(context.actor_id, context.target_id)
+        local entry = session and session[key]
         if not entry or entry.context.instance_id ~= context.instance_id or entry.context.node_id ~= context.node_id then return end
         local result, responder = entry.result, entry.facts.responder_at_decision
         if result.decision_origin ~= "player" or result.asker_id ~= chooser
             or (result.status ~= "no" and result.status ~= "hesitate")
             or not responder or (responder.closeness ~= 1 and responder.closeness ~= 2) then return end
         return result.responder_id, function(completed)
-            if completed and exchanges[context.session_id] == entry then
+            if completed and exchanges[context.session_id] == session and session[key] == entry then
                 entry.facts.reassurance = {concern_expressed = true, offered = true, accepted = true}
             end
         end
     end
 
-    function self:finish(event, instance)
-        local entry = exchanges[event.session_id]
-        if not entry or entry.context.instance_id ~= instance then return end
-        exchanges[event.session_id] = nil
+    local function settle(entry, event, instance)
+        if entry.context.instance_id ~= instance then return end
         local result = event.result_facts
         local walkedOut = SceneTrust.protectionWalkout(event, options.addonId)
         local ordinaryExit = result and result.stop_reason == "ok" and result.cleanup_code == "ok"
@@ -74,6 +78,18 @@ function Aftermath.new(options)
             entry.finishedAt = options.minutes()
             if entry.finishedAt then delayed[#delayed + 1] = entry end
         end
+    end
+
+    function self:finish(event, instance)
+        local session = exchanges[event.session_id]
+        if not session then return end
+        for key, entry in pairs(session) do
+            if entry.context.instance_id == instance then
+                settle(entry, event, instance)
+                session[key] = nil
+            end
+        end
+        if not next(session) then exchanges[event.session_id] = nil end
     end
 
     function self:tick()

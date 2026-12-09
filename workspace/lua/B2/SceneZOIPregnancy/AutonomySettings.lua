@@ -14,10 +14,14 @@ function AutonomySettings.new(options)
     local carrier, sender, expected, requestedAt, selected, kitReady, readAt
     local sequence, nextRead = 0, 0
     local settings = {}
+    local language
+
+    function settings:language() return language or "en-us" end
 
     function settings:reset()
         carrier, sender, expected, requestedAt, selected, kitReady, readAt = nil, nil, nil, nil, nil, nil, nil
         nextRead = 0
+        language = nil
     end
 
     local function fresh(now)
@@ -52,7 +56,8 @@ function AutonomySettings.new(options)
 
     function settings:receive(content, id, now)
         if not expected or not id or id.Value ~= carrier or type(content) ~= "string" or #content > 112 then return end
-        local token, mode, kit = content:match("^([^|]+)|([^|]*)|([01])$")
+        local token, mode, kit, culture = content:match("^([^|]+)|([^|]*)|([01])|([%w-]+)$")
+        if not token then token, mode, kit = content:match("^([^|]+)|([^|]*)|([01])$") end
         -- Older presentation relays supply the autonomy preference only.
         if not token then token, mode = content:match("^([^|]+)|([^|]*)$") end
         if token ~= expected then return end
@@ -60,6 +65,7 @@ function AutonomySettings.new(options)
         if now < requestedAt or now - requestedAt >= FRESH_SECONDS then return end
         selected = (mode == "npc_only" or mode == "full") and mode or "off"
         kitReady = kit == "1"
+        language = culture
         readAt = requestedAt
     end
 

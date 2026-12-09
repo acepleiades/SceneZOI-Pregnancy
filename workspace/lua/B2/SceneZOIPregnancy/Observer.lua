@@ -70,7 +70,7 @@ function Observer.new(report, conceptionAuthority)
 
         local target, ambiguous = finishTarget(Client.actions(event, actor), actor)
         if not target and not ambiguous then return end
-        local status, visualStatus = ambiguous and "ambiguous_finish" or SceneTrust.finish(event)
+        local status, visualStatus = ambiguous and "ambiguous_finish" or SceneTrust.finish(event, actor, target)
         if status == "reviewed" then
             status, visualStatus = protection(event, actor)
         end

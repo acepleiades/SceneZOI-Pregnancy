@@ -21,6 +21,7 @@ local PregnancyNews = require("SceneZOIPregnancy.PregnancyNews")
 local StorySequence = require("SceneZOIPregnancy.SessionSpeech")
 local StoryDialogue = require("SceneZOIPregnancy.StoryDialogue")
 local NativeStory = require("SceneZOIPregnancy.NativeStory")
+local StopReasons = require("SceneZOIPregnancy.StopReasons")
 
 local Runtime = {}
 
@@ -124,14 +125,20 @@ function Runtime.new(options)
             participants={[id]=Profiles.authority(id, before)},
         }, id)
     end
-    local function walkOut(context, id)
+    local function walkOut(context, id, result)
         connection.request("get_session", {session_id=context.session_id}, function(reply)
             local live = reply.ok and reply.instance_id == context.instance_id and reply.result and reply.result.session
             if not live or live.phase ~= "playing" or live.game_scale == 0
                 or live.node_id ~= context.node_id or live.revision ~= context.revision
                 or (live.plan and live.plan.stage) ~= context.stage or live.focused ~= context.focused
                 or not mayLeave(context, id) then return end
-            connection.request("request_stop", {session_id=context.session_id, reason="protection_disagreement"})
+            local args = {session_id=context.session_id, reason="protection_disagreement"}
+            if connection.supports("stop_session_display_reason") == 1 then
+                local other = id == result.asker_id and result.responder_id or result.asker_id
+                args.display_reason = StopReasons.describe(settings:language(), result.decision_origin == "player",
+                    id, other, Profiles.findAdult)
+            end
+            connection.request("request_stop", args)
         end)
     end
     local function converse(context, result, profiles, onDone, onDelivered)
@@ -147,7 +154,7 @@ function Runtime.new(options)
                 if result.decision_origin == "player" then aftermath:confirmed(context, result) end
             end
             if onDone then onDone(completed, release, speechKey) elseif release then release() end
-            if completed and story.endEncounter then walkOut(context, story.endEncounter) end
+            if completed and story.endEncounter then walkOut(context, story.endEncounter, result) end
         end
         if not context.focused then
             finish(true)
@@ -162,8 +169,9 @@ function Runtime.new(options)
         adults = Profiles.adults,
         removed = function(context, result, profiles)
             local pending = staged:takePlayerProposal(context, result.asker_id)
-            manuallyChanged[context.session_id] = true
-            sequence:cancel(context.session_id)
+            manuallyChanged[context.session_id] = manuallyChanged[context.session_id] or {}
+            manuallyChanged[context.session_id][context.actor_id] = true
+            sequence:cancel(context.session_id, context.actor_id)
             report("manual_protection_decision", {session_id=context.session_id, decision_maker_id=result.asker_id,
                 wearer_id=context.actor_id, partner_id=result.responder_id, status=result.status, reason=result.reason})
             if pending then
@@ -174,8 +182,9 @@ function Runtime.new(options)
             converse(context, result, profiles)
         end,
         restored = function(context, chooser)
-            manuallyChanged[context.session_id] = true
-            sequence:cancel(context.session_id)
+            manuallyChanged[context.session_id] = manuallyChanged[context.session_id] or {}
+            manuallyChanged[context.session_id][context.actor_id] = true
+            sequence:cancel(context.session_id, context.actor_id)
             if not context.focused then return end
             local responder, onDone = aftermath:restorationReply(context, chooser)
             sequence:play(context, StoryDialogue.restoration(chooser, responder), onDone)
@@ -188,10 +197,11 @@ function Runtime.new(options)
         mode = function() return settings:mode(os.time()) end,
         supports = function() return connection.supports("participant_policy_action_scope") == 1 end,
         registered = function() return connection.registered() end,
-        manuallyAsked = function(id) return manuallyChanged[id] == true end,
+        manuallyAsked = function(id, actor) return manuallyChanged[id] and manuallyChanged[id][actor] == true end,
+        speechBusy = function() return sequence:active() end,
         converse = converse,
         conceptionCapable = function(context, snapshot)
-            return context.lead_in == true or SceneTrust.reviewedScene(snapshot)
+            return context.lead_in == true or SceneTrust.internalFinish(snapshot, context.actor_id, context.target_id)
         end,
         committed = function(...) aftermath:confirmed(...) end,
         request = function(...) return connection.request(...) end,

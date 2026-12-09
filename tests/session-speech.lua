@@ -31,3 +31,21 @@ assert(#requests==3 and requests[3][1]=="finish_speech")
 event("finished",2); assert(#results==1)
 assert(api:play(ctx,lines,function(ok) assert(not ok) end))
 api:cancel("s"); assert(requests[#requests][1]=="cancel_speech")
+
+local secondPair = {session_id="s",instance_id="host",node_id="scene",revision=2,
+    focused=true,actor_id="3",target_id="2",task_holds={"1","2","3"}}
+local secondLines = {{speaker_id="2",line="manual_remove",seconds=3.667},{speaker_id="3",line="yes",seconds=3.667}}
+local firstDone, secondDone, stale = nil,nil,nil
+assert(api:play(ctx,lines,function(ok) firstDone=ok end))
+local firstKey = requests[#requests][2].key
+assert(api:play(secondPair,secondLines,function(ok) stale=ok end))
+api:cancel("s","3")
+assert(stale==false and firstDone==nil and requests[#requests][1]=="queue_speech")
+assert(api:play(secondPair,secondLines,function(ok) secondDone=ok end))
+api:onEvent({name="speech_changed",session_id="s",key=firstKey,state="finished",line_index=2},"host")
+api:tick()
+local secondArgs=requests[#requests][2]
+assert(firstDone and secondDone==nil and secondArgs.key~=firstKey and #secondArgs.hold_tasks==3)
+assert(secondArgs.lines[1].target_id=="3" and secondArgs.lines[2].target_id=="2")
+api:onEvent({name="speech_changed",session_id="s",key=secondArgs.key,state="finished",line_index=2},"host")
+assert(secondDone and not api:active())

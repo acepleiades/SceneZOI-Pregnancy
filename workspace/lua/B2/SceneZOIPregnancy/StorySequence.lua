@@ -88,7 +88,7 @@ function StorySequence.new(options)
             if type(id) ~= "string" or id == "" or member[id] then return false end
             roster[#roster + 1], member[id] = id, true
         end
-        if #roster < 2 or not member[viewer] then return false end
+        if #roster < 2 then return false end
         local queue = {}
         for _, line in ipairs(lines) do
             if type(line) ~= "table" or type(line.line) ~= "string" or line.line == ""
@@ -100,7 +100,7 @@ function StorySequence.new(options)
             queue[#queue + 1] = {speaker_id = line.speaker_id, partner_id = partner, line = line.line, seconds = seconds}
         end
         local story = {host = context.instance_id, session = context.session_id, node = context.node_id,
-            participantIds = roster, viewer = viewer, lines = queue,
+            participantIds = context.task_holds or roster, viewer = viewer, lines = queue,
             onDone = onDone, onDelivered = onDelivered, index = 0, requestedControls = {}, awaiting = 0,
             acquireUntil = clock() + CONTROL_TIMEOUT}
         current = story

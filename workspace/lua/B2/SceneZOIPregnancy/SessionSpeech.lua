@@ -6,6 +6,7 @@ local M = {}
 function M.new(options)
     local legacy=Legacy.new(options)
     local self,serial,current={},0,nil
+    local waiting, currentWearer = {}, nil
 
     local function update(story,row)
         if current~=story or row.key~=story.key then return end
@@ -33,7 +34,8 @@ function M.new(options)
         end
     end
 
-    function self:play(ctx,lines,done,delivered,handoff)
+    local function start(ctx,lines,done,delivered,handoff)
+        currentWearer = ctx.actor_id
         if not options.shared() then return legacy:play(ctx,lines,done,delivered) end
         if current or not ctx.focused or not ctx.revision then return false end
         serial=serial+1
@@ -41,7 +43,7 @@ function M.new(options)
             viewer=options.controlled(),lines=lines,delivered=0,done=done or function() end,onDelivered=delivered}
         local args={session_id=story.session,revision=ctx.revision,key=story.key,priority=100,
             hold_tasks={},lines={},handoff_seconds=handoff and 5 or nil}
-        for _,id in ipairs(ctx.participant_ids or {ctx.actor_id,ctx.target_id}) do
+        for _,id in ipairs(ctx.task_holds or ctx.participant_ids or {ctx.actor_id,ctx.target_id}) do
             args.hold_tasks[#args.hold_tasks+1]={participant_id=id,task_id="excitement"}
         end
         for i,line in ipairs(lines) do
@@ -65,7 +67,32 @@ function M.new(options)
         return true
     end
 
-    function self:cancel(id)
+    local function playing()
+        return current ~= nil or legacy:active()
+    end
+
+    function self:active()
+        return playing() or #waiting > 0
+    end
+
+    function self:play(ctx,lines,done,delivered,handoff)
+        if self:active() then
+            waiting[#waiting+1] = {ctx=ctx, lines=lines, done=done, delivered=delivered,
+                handoff=handoff, viewer=options.controlled()}
+            return true
+        end
+        return start(ctx,lines,done,delivered,handoff)
+    end
+
+    function self:cancel(id, wearer)
+        for i=#waiting,1,-1 do
+            local item=waiting[i]
+            if (not id or item.ctx.session_id==id) and (not wearer or item.ctx.actor_id==wearer) then
+                table.remove(waiting,i)
+                if item.done then item.done(false) end
+            end
+        end
+        if wearer and wearer~=currentWearer then return end
         legacy:cancel(id)
         local story=current
         if not story or (id and story.session~=id) then return end
@@ -75,6 +102,10 @@ function M.new(options)
     end
 
     function self:onEvent(event,host)
+        if event.name=="node_leaving" or event.name=="node_preparing" or event.name=="session_ending"
+            or event.name=="session_ended" or event.name=="plan_stage_changed" or event.focused==false then
+            if event.session_id then self:cancel(event.session_id) end
+        end
         legacy:onEvent(event,host)
         local story=current
         if not story then return end
@@ -87,6 +118,13 @@ function M.new(options)
 
     function self:tick()
         legacy:tick()
+        if not playing() and #waiting>0 then
+            local nextItem=table.remove(waiting,1)
+            if nextItem.viewer~=options.controlled() or not start(nextItem.ctx,nextItem.lines,nextItem.done,
+                nextItem.delivered,nextItem.handoff) then
+                if nextItem.done then nextItem.done(false) end
+            end
+        end
         local s=current
         if not s then return end
         if options.controlled()~=s.viewer then return self:cancel() end

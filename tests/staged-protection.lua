@@ -249,3 +249,59 @@ superseded.event()
 superseded.manual=true
 superseded.settle(true)
 assert(not superseded.change)
+
+-- The initiator may be the spectator. Consent follows the anatomical roles,
+-- including when the animation is led by the recipient.
+local group = fixture("full", "303", "player")
+local snap = group.snapshot
+snap.participants[3] = {id="303",role="guest",body="female",autonomy_at_entry=true}
+snap.participants[4] = {id="404",role="guest2",body="male"}
+snap.focused = true
+snap.start_origin = {source="manual_picker",operation="start",planned=false,background=false,initiator_id="303"}
+snap.plan, snap.addon_id = nil, nil
+group.row.on = true
+snap.actions = {{type="vaginal_sex",actor="a",target="b",performer="b"},
+    {type="anal_sex",actor="guest2",target="guest"}}
+group.event()
+assert(group.dialogue.context.actor_id=="101" and group.dialogue.context.target_id=="202")
+group.settle(true)
+assert(group.change.scope.other_id=="202")
+group.row.on, group.row.auto = false, false
+group.row.scope, group.row.change = group.change.scope, {addon_id=ADDON,request_id="client.1.2"}
+group.event()
+assert(group.authority(HOST,"101","202"))
+group.row.on, group.row.auto = true, true
+snap.actions[1].target, snap.node_id, snap.revision = "guest","test.switch",2
+group.change, group.dialogue = nil,nil
+group.row.change.addon_id = "some.other.addon"
+group.event()
+assert(not group.dialogue, "Never displace another add-on's choice")
+group.row.change.addon_id = ADDON
+group.event()
+assert(group.dialogue.context.target_id=="303" and not group.authority(HOST,"101","202"))
+group.settle(true)
+assert(group.change.scope.other_id=="303")
+group.row.on, group.row.auto = false,false
+group.row.scope = group.change.scope
+group.event()
+assert(group.authority(HOST,"101","303"))
+snap.actions[1].target, snap.node_id, snap.revision = "b","test.return",3
+group.row.on, group.row.auto = true,true
+group.change, group.dialogue = nil,nil
+group.event()
+assert(not group.dialogue and group.change.scope.other_id=="202", "Restore only the returning pair's own agreement")
+
+-- An offscreen group invitation does not identify a couple until contact.
+local offscreen = fixture("npc_only", "909", "npc")
+local planned = offscreen.snapshot
+planned.participants[3] = {id="303", role="guest", body="female", autonomy_at_entry=true}
+planned.addon_context["hzoi.gameplay"].stage_intent.participant_ids[3] = "303"
+offscreen.event()
+assert(not offscreen.dialogue and not offscreen.change)
+planned.plan.stage, planned.node_id, planned.revision = 3, "test.group.contact", 2
+planned.actions = {{type="vaginal_sex", actor="a", target="guest", performer="guest"}}
+offscreen.row.on = true
+offscreen.event()
+assert(offscreen.dialogue.context.focused==false and offscreen.dialogue.context.target_id=="303")
+offscreen.settle(true)
+assert(offscreen.change.scope.other_id=="303")

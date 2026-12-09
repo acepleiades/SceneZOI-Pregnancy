@@ -1,5 +1,7 @@
 # Development
 
+For the current group-scene and walkout behavior, see [Group conversations and the reaction playtest](group-scenes.md). The checkpoints below describe the builds used at each stage of development.
+
 ## First checkpoint
 
 The initial B2 add-on subscribed to SceneZOI's public completion events for all

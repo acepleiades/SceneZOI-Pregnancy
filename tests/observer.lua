@@ -56,6 +56,26 @@ end
 
 do
     local snapshot = event()
+    snapshot.node_id = "example.group"
+    local action = snapshot.actions[1]
+    action.addon_data = {["scenezoi.pregnancy"]={version=1,finish="internal"}}
+    snapshot.actions[2] = {type="anal_sex",actor="performer",target="target"}
+    local result = status(snapshot, "unprotected_candidate")
+    assert(result.actor_id == ACTOR and result.target_id == TARGET)
+    snapshot.task.completion_event = "other"
+    status(snapshot, "unreviewed_finish")
+    snapshot.task.completion_event = "orgasm"
+    action.addon_data["scenezoi.pregnancy"].version = 2
+    status(snapshot, "unreviewed_finish")
+    action.addon_data["scenezoi.pregnancy"].version = 1
+    snapshot.actions[2].actor = "actor"
+    status(snapshot, "unreviewed_finish")
+    snapshot.actions[2] = {type="vaginal_sex",actor="actor",target="performer"}
+    status(snapshot, "ambiguous_finish")
+end
+
+do
+    local snapshot = event()
     local report = status(snapshot, "unprotected_candidate")
     assert(report.instance_id == HOST and report.session_id == snapshot.session_id)
     assert(report.node_id == snapshot.node_id and report.completion_index == snapshot.task.completion_index)

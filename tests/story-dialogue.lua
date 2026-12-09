@@ -78,6 +78,9 @@ assert(Dialogue.memory(manual, "asker", story, true) == "walkout_partner")
 assert(Dialogue.memory(manual, "responder", story, true) == "walkout_self")
 
 local refused = exchange("no", "thrill")
+refused.reason = "risk_averse"
+checkLine(Dialogue.exchange({conception_capable=true},refused), 2, "202", "no_risk")
+checkLine(Dialogue.exchange({conception_capable=false},refused), 2, "202", "no")
 refused.reason = "avoiding"
 local personalities = {["101"] = {angry = true}, ["202"] = {traits = {Helper = true}}}
 story = Dialogue.exchange(canLeave, refused, personalities)

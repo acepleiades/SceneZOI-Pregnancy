@@ -7,6 +7,19 @@ local READ = "uimod.cfg_load mod_id=SceneZOIPregnancy_77FD0233 section=pregnancy
 local BAG = "SceneZOIPregnancy_TakeEmergencyContraception"
 local AVAILABLE = "SceneZOIPregnancy_EmergencyContraceptionAvailable"
 local kitReady, checkedAt
+local language, nextLanguageRead = "en-us", 0
+
+local function gameLanguage()
+    local now = os.time()
+    if now >= nextLanguageRead then
+        nextLanguageRead = now + 10
+        local called, ok, label, data = pcall(inzoi.cli.execute, "gameplay.get_settings")
+        local raw = called and ok and (data or label)
+        local value = type(raw) == "string" and raw:match('"[Ll]anguage"%s*:%s*"([%w_-]+)"')
+        if value then language = value:lower():gsub("_", "-"):gsub("%-mod$", "") end
+    end
+    return language
+end
 
 local function tableRow(alias, row)
     local called, ok, label, data = pcall(inzoi.cli.execute, "data.table_get alias=" .. alias .. " row=" .. row)
@@ -44,7 +57,7 @@ function SettingsRelay.receive(component, kind, content)
     local actor = component:GetOwner()
     local id = actor and actor:GetEntityId()
     if id and id.Value > 0 then
-        pcall(inzoi.message.send_to_sim, id, REPLY, content .. "|" .. storedMode() .. "|" .. (kitSupported() and "1" or "0"))
+        pcall(inzoi.message.send_to_sim, id, REPLY, table.concat({content, storedMode(), kitSupported() and "1" or "0", gameLanguage()}, "|"))
     end
 end
 

@@ -16,6 +16,7 @@ end}
 local settings, lastRequest
 inzoi = {
     cli = {execute = function(command)
+        if command == "gameplay.get_settings" then return true, "", '{"Language":"pt_BR-MOD"}' end
         local alias, row = command:match("^data%.table_get alias=(%w+) row=([%w_]+)$")
         if alias then
             dataReads = dataReads + 1
@@ -44,6 +45,7 @@ assert(settings:mode(now) == "off")
 assert(not settings:kitSupported(now))
 settings:tick(first, now)
 assert(settings:mode(now) == "npc_only" and cliReads == 1)
+assert(settings:language() == "pt-br")
 settings:tick(first, now)
 assert(cliReads == 1, "Poll at most once per second")
 

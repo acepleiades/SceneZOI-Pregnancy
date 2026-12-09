@@ -36,3 +36,20 @@ row.policy_revision, row.on = 4, false
 row.player_change = {participant_id=MALE, mode="off", toggle="enabled", previous_on=true}
 manual:onEvent(event, "host")
 assert(#choices == 2 and choices[2].responder_id == FEMALE and choices[2].status ~= choices[1].status)
+
+event.participants[3] = {id="303",role="guest"}
+event.actions[2] = {type="anal_sex",actor="guest",target="female"}
+row.policy_revision = 5
+row.player_change.participant_id = "303"
+manual:onEvent(event, "host")
+assert(#choices == 2, "Clicking as a bystander cannot invent dialogue for the bystander")
+row.player_change.participant_id = FEMALE
+manual:onEvent(event, "host")
+assert(#choices == 2, "A bystander's previous click cannot become an answer on a later snapshot")
+row.policy_revision = 6
+manual:onEvent(event, "host")
+assert(#choices == 3 and choices[3].responder_id == MALE)
+row.policy_revision = 7
+event.actions[2] = {type="vaginal_sex",actor="male",target="guest"}
+manual:onEvent(event, "host")
+assert(#choices == 3, "Do not assign one wearer's choice to two possible partners")

@@ -38,7 +38,7 @@ local function opening(result, profile, motive)
     return pool.question
 end
 
-local function answer(result, responder, manual, mutual)
+local function answer(result, responder, manual, mutual, conceptionCapable)
     if result.status == "yes" then
         if mutual then return "yes_conceive" end
         if responder.worried then return "yes_anxious" end
@@ -55,7 +55,7 @@ local function answer(result, responder, manual, mutual)
         return "hesitate"
     end
     if manual then return "no_manual" end
-    if result.reason == "avoiding" then return "no_risk" end
+    if result.reason == "avoiding" or (conceptionCapable and result.reason == "risk_averse") then return "no_risk" end
     return "no"
 end
 
@@ -82,7 +82,7 @@ function StoryDialogue.exchange(context, result, profiles)
     local mutual = not manual and result.status == "yes" and not result.hesitant and not responder.worried
         and story.motive == "conceive_now" and result.responder_motive == "conceive_now"
     story.mutualConception = mutual
-    story.lines[2] = line(responderId, answer(result, responder, manual, mutual))
+    story.lines[2] = line(responderId, answer(result, responder, manual, mutual, context and context.conception_capable))
     local canLeave = context and context.canLeave
     if result.status == "no" then
         if manual then
