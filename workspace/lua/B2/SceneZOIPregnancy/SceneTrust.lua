@@ -1,38 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local Client = require("SceneZOIAddon.Client")
 local SceneTrust = {}
-
-local REVIEWED = {
-    ["hzoi.standing_rear"] = {owner = "hzoi", fingerprint = "fnv1a64:f4c5b6159b98f2e0"},
-}
-
-function SceneTrust.reviewedScene(event)
-    local expected, actual = REVIEWED[event.node_id], event.scene_identity
-    return expected ~= nil and type(actual) == "table" and expected.owner == actual.owner
-        and expected.fingerprint == actual.fingerprint
-end
-
-function SceneTrust.internalFinish(event, actor, target)
-    if REVIEWED[event.node_id] then return SceneTrust.reviewedScene(event) end
-    if not actor or not target or not event.scene_identity or type(event.scene_identity.owner) ~= "string"
-        or event.scene_identity.owner == "" then return false end
-    local found = false
-    for _, action in ipairs(Client.actions(event, actor)) do
-        if action.actor == actor and action.type == "vaginal_sex" then
-            local data = (action.addon_data or {})["scenezoi.pregnancy"]
-            if action.target ~= target or type(data) ~= "table" or data.version ~= 1
-                or data.finish ~= "internal" then return false end
-            found = true
-        elseif action.actor == actor and action.type == "anal_sex" then return false end
-    end
-    return found
-end
-
-function SceneTrust.finish(event, actor, target)
-    if event.task.completion_event ~= "orgasm" then return "unreviewed_finish" end
-    if SceneTrust.internalFinish(event, actor, target) then return "reviewed" end
-    return REVIEWED[event.node_id] and "unverified_scene" or "unreviewed_finish"
-end
 
 function SceneTrust.origin(event)
     local origin = event.start_origin

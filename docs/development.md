@@ -1,6 +1,34 @@
 # Development
 
-For the current group-scene and walkout behavior, see [Group conversations and the reaction playtest](group-scenes.md). The checkpoints below describe the builds used at each stage of development.
+For current group-scene, finish, and walkout behavior, see [Group conversations and the reaction playtest](group-scenes.md). The checkpoints below describe the builds used at each stage of development.
+
+## Current finish rule
+
+Pregnancy reads the completing male Zoi's `excitement` task and the
+active directed `vaginal_sex` action from the same SceneZOI event.
+A reported `orgasm` identifies the finish. The actor's committed barrier
+state, encounter provenance and native eligibility determine whether an
+exposure can be recorded. HZoi's standing, bed and sofa scenes use this
+same rule. Earlier prototypes used a reviewed scene ID, then a fingerprint
+or an internal-finish marker. Those requirements belonged to the builds
+described in the historical checkpoints below.
+
+The ModKit Lua suite passed with this rule. An offline check replayed
+male excitement completions from all eight current HZoi vaginal loops.
+The original scene declarations classified as `unprotected_candidate`
+with protection OFF and `protected` with it ON. Replays of a completion
+were counted once. The earlier retail checkpoints cover the native
+pregnancy handoff.
+
+In **Pregnancy playtest 2**, the packaged fix ran **Bed Mounted Sex and
+Kissing** on a queen bed and **Sofa Rear** on a stock sofa. With Barrier
+Protection ON, each completion was classified as protected and generated
+no roll. With protection OFF, normal rolls passed on the first bed
+attempt and the sixth sofa attempt. In both cases the test advanced the
+game clock past the emergency contraception window after clean Exit.
+inZOI reported Minah Koo in its hidden `PregnancyTest` state, with the
+native test ready and Jaewoo Kwon as the genetic parent. The original
+save was used for both tests, with changes discarded between them.
 
 ## First checkpoint
 
@@ -13,13 +41,13 @@ wrote `finish_observed` to the inZOI Lua log. The result categories are
 observations during the Lua run. Later checkpoints added candidate
 evaluation and a journal-guarded native handoff.
 
-The reviewed case is HZoi 1.5.1's Standing Rear Sex loop
+The reviewed case at that checkpoint was HZoi 1.5.1's Standing Rear Sex loop
 (`hzoi.standing_rear`), with SceneZOI 1.8.6 and Barrier Protection 1.0.0.
 The reviewed scene declaration, serialized with recursive key sorting,
 UTF-8 and no optional JSON whitespace, has SHA-256
 `c4e95a88d4895f2b5577793c9ef0476dfa33eaeb23c9aa18942ac76f026d5b3e`.
 The public API at that checkpoint supplied the scene ID and event shape.
-The later scene identity API lets the observer check the deployed
+A later prototype used the scene identity API to compare the deployed
 declaration against the reviewed one.
 
 ## Offline tests
@@ -46,6 +74,9 @@ gap between speakers. The final
 reply keeps its full reading time before an autonomous decision takes effect.
 
 ## Prepare the first retail test
+
+These steps reproduce the first observer checkpoint. See the current
+finish rule above for current expectations.
 
 1. Create an empty ModKit project for SceneZOI Pregnancy and copy
    `workspace/lua/` and `workspace/ui/` into the corresponding Lua and UI
@@ -112,8 +143,8 @@ for the later retail checks.
 
 ## Scene cleanup checkpoint
 
-An eligible, reviewed finish with committed protection OFF gets one draw.
-The current development threshold is 10% per eligible finish. A winning
+At this checkpoint an eligible, reviewed finish with committed protection
+OFF received one draw. The threshold is 10% per eligible finish. A winning
 attempt waits for a later `session_ended` from the same SceneZOI host and
 session. It requires successful framework cleanup and rechecks native
 eligibility before handing off. Saving, aborted cleanup,
@@ -135,8 +166,8 @@ and encounter origin checks are still being verified.
 
 ## Save journal checkpoint
 
-The attempt queue now records the reviewed completion identity, its event
-index, the draw when one was made, and the result. A live attempt must
+The attempt queue records the completion identity, its event index,
+the draw when one was made, and the result. A live attempt must
 claim its journal entry before calling the handoff. Restored entries are
 receipts. Even a recorded winning draw awaiting cleanup has no permission
 to start a pregnancy after reload. The Lua and UI storage layers share a
@@ -233,9 +264,9 @@ The original development save's checksum was unchanged.
 
 ## Scene identity and launch source
 
-The observer now requires the active node's `scene_identity` to match
-the reviewed owner and declaration fingerprint before it classifies a
-finish as eligible for a roll. The reviewed HZoi 1.5.1 Standing Rear Sex
+At this checkpoint, the observer required the active node's
+`scene_identity` to match the reviewed owner and declaration fingerprint
+before it classified a finish as eligible for a roll. The reviewed HZoi 1.5.1 Standing Rear Sex
 loop loads as `hzoi` and `fnv1a64:f4c5b6159b98f2e0`. Its canonical
 SHA-256 agreed with the installed `Text_UI` patch. The host fingerprint
 covers the scene declaration and its asset references. A reviewed
@@ -243,8 +274,8 @@ declaration is one part of validating the installed pack and assets.
 
 HZoi 1.5.1 has seven other loops with a vaginal action. The sofa rear
 loop and the queen and single variants of the mounted, missionary and
-spooning loops have no authored internal-finish marker. They remain
-unreviewed. In retail, Standing Rear Sex observed the expected directed
+spooning loops had no authored internal-finish marker and were outside
+that checkpoint's allow-list. In retail, Standing Rear Sex observed the expected directed
 finish with protection ON and OFF. Queen Bed Mounted Sex and Kissing
 reported a separate fingerprint and an unreviewed finish.
 
@@ -261,16 +292,16 @@ Unknown versions, missing evidence, and mismatched initiators keep the
 generic `addon` classification. Current focus and playback Auto are
 independent of the recorded origin.
 
-The queue can evaluate a reviewed finish from a verified player
-invitation when the session reaches ordinary framework cleanup. NPC
-invitation starts remain observation-only for conception while the
-native autonomous pregnancy context is being verified.
+The queue at this checkpoint could evaluate a reviewed finish from a
+verified player invitation after ordinary framework cleanup. NPC
+invitation starts were observation-only for conception while the native
+autonomous pregnancy context was being verified.
 
 In retail, a native Romance invitation completed the acceptance and
 venue arrival path. Pregnancy logged `hzoi_player` at SceneZOI session
 start and kept that origin as the plan changed stages. The protection
 question appeared in the coital stage. That particular HZoi scene's
-finish is outside the reviewed conception set. The NPC launch annotation
+finish was outside that build's reviewed conception set. The NPC launch annotation
 and the comparison against the host were exercised in Lua fixtures.
 
 ## First protection conversation
@@ -317,7 +348,7 @@ journal first opens in provisional mode. The original build needed a save
 and reload before `journal_ready` reported `source=restored`. The First
 Aid Kit section describes how the current build also accepts a save in a
 known live view. A provisional journal can record attempts. The normal
-roll remains 10% per eligible, reviewed finish.
+roll remains 10% per eligible finish.
 
 In retail build `20261208.17895.W-364526`, a disposable Save As copy was
 saved and reloaded with an empty journal. The test used the real protection
@@ -406,8 +437,8 @@ no closes the conversation. Scope is supported by
 `features.participant_policy_action_scope`.
 
 The protection decision, player answer or autonomous answer, and encounter
-origin are recorded independently. A reviewed finish with an active scoped
-OFF decision is logged as `autonomous_unprotected`.
+origin are recorded independently. A qualifying finish with an active
+scoped OFF decision is logged as `autonomous_unprotected`.
 
 Retail checks used the existing development save with autosave disabled
 and fixture personality scores to make the decision repeatable. A
@@ -437,9 +468,10 @@ condition ran in the autonomous context in both.
 
 Pregnancy accepts staged OFF only when SceneZOI's live policy receipt
 matches this mod's accepted request for the exact action and pair.
-The finish still requires the reviewed scene identity and completing
-actor. The same 10% draw and save-scoped claim apply as for the player
-route. Staged agreements retain native `Autonomy` even when a player
+The finish comes from the completing actor's active directed vaginal
+action. At the time of these retail checks it also required a reviewed
+scene identity. The same 10% draw and save-scoped claim apply as for the
+player route. Staged agreements retain native `Autonomy` even when a player
 supplied the answer. Once SceneZOI restores the Zois, eligibility checks
 the native options again, including effective free will for the Zois who
 decided autonomously. The native handoff happens after the journal
@@ -473,7 +505,7 @@ reports the actor, bag and target on interaction events. The Lua binding
 resolves the queue identity and the player play reason from the native
 interaction before accepting its completion.
 
-After a reviewed finish and clean cleanup, the save journal opens an
+After a qualifying finish and clean cleanup, the save journal opens an
 exposure with one draw and its original simulation tick. The window ends
 720 in-game minutes after the finish, regardless of pause, fast-forward,
 or day length. A completed dose covers prior exposures still within their

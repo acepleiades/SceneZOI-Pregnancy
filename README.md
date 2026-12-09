@@ -49,9 +49,10 @@ ever a roll.
 ## How it fits into inZOI
 
 - **Required.** SceneZOI 1.8.5 or newer, SceneZOI Barrier Protection, and a
-  content pack with a verified conception-capable finish. HZoi supplies the
-  first supported scene. The current development build also needs
-  SceneZOI's `scene_identity` and `session_start_origin` API features.
+  content pack with scenes that use the directed `vaginal_sex` action
+  and SceneZOI's excitement task. HZoi includes standing, bed and sofa
+  scenes. The current development build also needs SceneZOI's
+  `session_start_origin` API feature.
   Automatic decisions use `participant_policy_delegation` and a Barrier
   Protection build that delegates its protection policy to Pregnancy. A
   player's decision uses SceneZOI's committed `player_change` record for
@@ -169,7 +170,8 @@ playback stages and can stay in the same scene or take a fallback route.
 Use `plan_stage_changed` to mark timing and a ready scene snapshot to
 confirm coitus. For manual sessions, use first ready entry and one later
 rise of the relevant `excitement` task if available. Scene progression
-chooses when to talk. A verified finish is still needed to record exposure.
+chooses when to talk. Exposure is evaluated when the male Zoi's
+excitement task reports an orgasm during that directed vaginal action.
 [HZoi Gameplay stage builder](https://github.com/acepleiades/HZoi-Gameplay/blob/main/prototype/queen-bed/HZoiGameplay_4BD2AC16/lua/B2/EncounterArguments.lua) ·
 [SceneZOI plans and events](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md)
 
@@ -216,15 +218,11 @@ conflicting decisions in multi-Zoi scenes.
 ## Which events can start a pregnancy
 
 1. **Identify the finish.** Subscribe to `task_completed` across sessions.
-   For `excitement`, use `Client.actions(event, participant_id)` to find a
-   `vaginal_sex` action whose actor is the completing Zoi and whose target is
-   the receiving Zoi. The performer field only describes movement. Support
-   adult Zois and verify an internal finish from pack-authored metadata or
-   a case reviewed for that pack version. The first reviewed case is HZoi
-   **Standing Rear Sex**, where the finish was tested in place. A generic
-   coital tag and a full meter leave the finish unknown. If a pack plays a
-   separate climax after routing, qualify at the authored finish once that
-   scene plays. A route selected in advance is insufficient evidence.
+   When `excitement` reports an `orgasm` during a playing loop, use
+   `Client.actions(event, participant_id)` to find the active
+   `vaginal_sex` action whose actor is the completing male Zoi and whose
+   target is the receiving Zoi. The performer field describes movement.
+   The standard action and task supply the finish for any content pack.
 2. **Read protection at that moment.** Use the actor's row under
    `event.participant_policies["barrier_protection.external"].participants`.
    `on == true` skips the roll. `on == false` may qualify. A missing row is
@@ -235,8 +233,8 @@ conflicting decisions in multi-Zoi scenes.
    completion and one protected ON completion and recorded the two different
    decisions without creating a pregnancy.
    For a staged HZoi Gameplay decision, the OFF receipt must match a
-   confirmed agreement for that exact pair and action. A verified finish
-   can qualify in the foreground or offscreen.
+   confirmed agreement for that exact pair and action. A qualifying finish
+   can occur in the foreground or offscreen.
 3. **Record one decision.** Check native reproductive eligibility and store
    the result keyed by host instance, session, completing actor, task,
    completion index, and distinct receiving Zoi. A scene can describe the
@@ -387,7 +385,7 @@ awards its own pregnancy milestones when a Zoi learns the news.
 
 After the encounter, some Zois can have second thoughts about a decision
 they actually carried out. A significant shared refusal or appreciated
-reassurance can affect native Romance. The reviewed Standing Rear Sex
+reassurance can affect native Romance. An eligible unprotected vaginal
 finish can start an ordinary inZOI pregnancy after a passing draw and
 clean scene Exit. On an existing save, save once with Pregnancy enabled
 so the game can collect the journal that authorizes the handoff.
@@ -403,8 +401,8 @@ so the game can collect the journal that authorizes the handoff.
    interrupting the same Exit path while its claim awaits acknowledgement.
    Check native and add-on autonomy in the reported roommate case and in
    an inactive household.
-2. **Build the first playable loop.** Support the reviewed HZoi finish,
-   committed protection, and one roll. Add in-scene requests, a small set
+2. **Build the first playable loop.** Support the standard coital
+   completion, committed protection, and one roll. Add in-scene requests, a small set
    of distinct motives, delayed regret, and bounded relationship changes.
    Test a protected encounter that still matters, a hesitant yes that
    leads to regret without a finish, an unwanted pregnancy, and a warmly

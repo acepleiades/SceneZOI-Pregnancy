@@ -310,7 +310,6 @@ function StagedProtection.new(options)
             return
         end
         if not options.adults(ctx.actor_id, ctx.target_id) then return end
-        if options.conceptionCapable then ctx.conception_capable = options.conceptionCapable(ctx, snapshot) == true end
         if state.askedAt and ctx.active_seconds - state.askedAt < 4 then return end
         local profiles = {}
         for _, participant in ipairs({ctx.actor_id,ctx.target_id}) do

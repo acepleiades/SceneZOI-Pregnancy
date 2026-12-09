@@ -201,9 +201,6 @@ function Runtime.new(options)
         manuallyAsked = function(id, actor) return manuallyChanged[id] and manuallyChanged[id][actor] == true end,
         speechBusy = function() return sequence:active() end,
         converse = converse,
-        conceptionCapable = function(context, snapshot)
-            return context.lead_in == true or SceneTrust.internalFinish(snapshot, context.actor_id, context.target_id)
-        end,
         committed = function(...) aftermath:confirmed(...) end,
         request = function(...) return connection.request(...) end,
         report = report,

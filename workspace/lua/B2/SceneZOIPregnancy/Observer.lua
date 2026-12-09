@@ -28,14 +28,24 @@ local function protection(event, actor)
 end
 
 local function finishTarget(actions, actor)
-    local target
+    local target, conflictingAction
     for _, action in ipairs(actions) do
-        local recipient = action.target
-        if action.type == "vaginal_sex" and action.actor == actor and validId(recipient) and recipient ~= actor then
-            if target and target ~= recipient then return nil, true end
-            target = recipient
+        if action.actor == actor then
+            if action.type == "vaginal_sex" then
+                local recipient = action.target
+                if not validId(recipient) or recipient == actor then
+                    conflictingAction = true
+                elseif target and target ~= recipient then
+                    return nil, true
+                else
+                    target = recipient
+                end
+            elseif action.type == "anal_sex" then
+                conflictingAction = true
+            end
         end
     end
+    if target and conflictingAction then return nil, true end
     return target, false
 end
 
@@ -70,8 +80,12 @@ function Observer.new(report, conceptionAuthority)
 
         local target, ambiguous = finishTarget(Client.actions(event, actor), actor)
         if not target and not ambiguous then return end
-        local status, visualStatus = ambiguous and "ambiguous_finish" or SceneTrust.finish(event, actor, target)
-        if status == "reviewed" then
+        local status, visualStatus
+        if ambiguous then
+            status = "ambiguous_finish"
+        elseif task.completion_event ~= "orgasm" then
+            status = "unreviewed_finish"
+        else
             status, visualStatus = protection(event, actor)
         end
         local automated

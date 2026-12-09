@@ -10,9 +10,8 @@ local function event()
     return {
         name = "task_completed",
         phase = "playing",
-        node_id = "hzoi.standing_rear",
+        node_id = "hzoi.bed_queen_female_mounted_sex_kissing",
         node_kind = "loop",
-        scene_identity = {owner = "hzoi", fingerprint = "fnv1a64:f4c5b6159b98f2e0"},
         session_id = "session.1",
         participant_id = ACTOR,
         task = { id = "excitement", completed = true, completion_index = 1, completion_event = "orgasm" },
@@ -57,19 +56,11 @@ end
 do
     local snapshot = event()
     snapshot.node_id = "example.group"
-    local action = snapshot.actions[1]
-    action.addon_data = {["scenezoi.pregnancy"]={version=1,finish="internal"}}
     snapshot.actions[2] = {type="anal_sex",actor="performer",target="target"}
     local result = status(snapshot, "unprotected_candidate")
     assert(result.actor_id == ACTOR and result.target_id == TARGET)
-    snapshot.task.completion_event = "other"
-    status(snapshot, "unreviewed_finish")
-    snapshot.task.completion_event = "orgasm"
-    action.addon_data["scenezoi.pregnancy"].version = 2
-    status(snapshot, "unreviewed_finish")
-    action.addon_data["scenezoi.pregnancy"].version = 1
     snapshot.actions[2].actor = "actor"
-    status(snapshot, "unreviewed_finish")
+    assert(status(snapshot, "ambiguous_finish").target_id == nil)
     snapshot.actions[2] = {type="vaginal_sex",actor="actor",target="performer"}
     status(snapshot, "ambiguous_finish")
 end
@@ -117,16 +108,9 @@ end
 
 do
     local snapshot = event()
-    snapshot.node_id = "hzoi.unreviewed_loop"
-    status(snapshot, "unreviewed_finish")
-
-    snapshot = event()
-    snapshot.scene_identity = nil
-    status(snapshot, "unverified_scene")
-
-    snapshot = event()
-    snapshot.scene_identity.fingerprint = "fnv1a64:0000000000000000"
-    status(snapshot, "unverified_scene")
+    snapshot.node_id = "hzoi.standing_rear"
+    snapshot.scene_identity = {owner = "hzoi", fingerprint = "fnv1a64:0000000000000000"}
+    status(snapshot, "unprotected_candidate")
 
     snapshot = event()
     snapshot.task.completion_event = "other"
@@ -143,6 +127,8 @@ do
     local snapshot = event()
     snapshot.actions[1].type = "handjob"
     noReport(snapshot, "non-coital action")
+    snapshot.actions[1].type = "anal_sex"
+    noReport(snapshot, "anal action alone")
 
     snapshot = event()
     snapshot.participant_id = PERFORMER
@@ -190,6 +176,7 @@ end
 do
     local observer, reports = capture()
     local snapshot = event()
+    snapshot.node_id = "hzoi.sofa_rear"
     snapshot.actions[2] = {
         type = "vaginal_sex", actor = "actor", target = "target", performer = "target",
     }

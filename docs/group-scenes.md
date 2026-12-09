@@ -2,28 +2,17 @@
 
 Jaewoo and Minah can discuss protection while a third Zoi participates in the scene. Pregnancy reads the anatomical `actor` and `target` of each `vaginal_sex` action. The optional `performer` designates who leads the animation. A scene in which Minah leads the movement can still identify Jaewoo as the wearer and Minah as the recipient.
 
-The same pair supplies the two personalities, the barrier choice, the Relationship Log recipients and the potential genetic parents. A player controlling a third participant can watch an autonomous exchange. A click from that participant does not supply a spoken answer on behalf of either partner. Each wearer has a separate protection control. If one wearer has two possible recipients at the same instant, Pregnancy skips that ambiguous contact. A separate action involving another wearer can continue independently.
+The same pair supplies the two personalities, the barrier choice, the Relationship Log recipients and the potential genetic parents. A player controlling a third participant can watch an autonomous exchange. A click from that participant does not supply a spoken answer on behalf of either partner. Each wearer has a separate protection control. Pregnancy skips an ambiguous finish when one wearer has multiple possible recipients or when the wearer has both a vaginal and an anal action active. A separate action involving another wearer can continue independently.
 
 An agreement follows the partners through navigation. A change of partner restores automatic protection and gives the new partner a separate decision. Returning to a prior pairing can restore its agreement while the same participants still have permission to decide for themselves. A manual choice takes precedence for that wearer.
 
 HZoi Gameplay can also declare an intended couple before contact. When a stage names a larger group and gives no directed contact yet, Pregnancy waits for the action to identify the partners. During a conversation the mod holds the participants' active excitement tasks so another participant reaching completion cannot cut off the reply.
 
-## Declaring an internal finish in a content pack
+## Supporting conception in a content pack
 
-On a loop where the actor's excitement completion represents an internal vaginal finish, add the following metadata to that action. Replace the example role names with the names in the scene.
+Use SceneZOI's standard `vaginal_sex` action on the loop where that activity takes place. Set `actor` to the male Zoi's role and `target` to the receiving Zoi's role. When the actor's excitement task emits `orgasm` in that loop, Pregnancy reads the committed barrier state for the actor from the same event. The action and task are sufficient for standing, bed and sofa scenes. Two entries describing the same pair count as one finish even if their performers differ.
 
-```json
-{
-  "type": "vaginal_sex",
-  "actor": "wearer",
-  "target": "partner",
-  "addon_data": {
-    "scenezoi.pregnancy": { "version": 1, "finish": "internal" }
-  }
-}
-```
-
-The actor's excitement task must report the `orgasm` completion event. Declare the finish on the loop where it happens. Leave it unspecified on withdrawal, external finishes and transitions. If the same action appears more than once for one wearer, each declaration must agree. HZoi's previously reviewed Standing Rear Sex loop retains its existing identity check. Pregnancy still checks the encounter origin, barrier state and both Zois' eligibility before opening an emergency contraception window.
+When the activity changes, give the new loop actions that describe what is happening. A finish after switching to a non-coital loop follows the new action list. Pregnancy checks the encounter origin, barrier state and both Zois' native eligibility before opening an emergency contraception window.
 
 ## When a Zoi ends the encounter
 
@@ -51,7 +40,7 @@ The replay selected the rare branches explicitly. Separate encounters used the i
 
 The [dialogue cases](../tests/fixtures/dialogue-cases.lua) are also run with the speaker roles reversed in the ModKit Lua suite. Adding a speech row without a case fails the suite.
 
-The group playtest used standing-idle animations and explicit action metadata. With Xinyu watching, Jaewoo and Minah reached a mutual decision. Switching the target to Xinyu produced a separate exchange. Switching back to Minah restored the first agreement without another question. At Exit, the two completed finishes opened separate windows for Minah and Xinyu and produced the corresponding records for both sides of each relationship. Removing the finish annotation produced `unreviewed_finish`.
+The group playtest used standing-idle animations and explicit action metadata. With Xinyu watching, Jaewoo and Minah reached a mutual decision. Switching the target to Xinyu produced a separate exchange. Switching back to Minah restored the first agreement without another question. At Exit, the two completed finishes opened separate windows for Minah and Xinyu and produced the corresponding records for both sides of each relationship. In that prototype, removing the finish annotation produced `unreviewed_finish`. The current rule uses the standard action and task event.
 
 In a three-Zoi scene with two wearers, changing protection for the wearer involved in a separate anal action produced no pregnancy dialogue or exposure for that wearer. In a four-Zoi scene, Minah changed both wearers’ controls one second apart. Xinyu answered Minah’s first request with an objection. Minah spoke again and Jaewoo gave a reluctant yes. Jaewoo’s finish opened a window for Minah. The fourth Zoi received no lines. SceneZOI restored every participant on exit in both tests.
 
