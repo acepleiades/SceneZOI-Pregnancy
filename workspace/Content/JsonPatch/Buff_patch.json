@@ -72,6 +72,170 @@
         "IntervalScriptIdList": []
       },
       "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "Buff",
+      "Value": {
+        "Id": "SceneZOIPregnancy_DoseRegret",
+        "BuffBasicInfo": {
+          "IsEssential": false,
+          "Duration": 120,
+          "ExpireTime": {
+            "AfterDay": -1,
+            "TargetHour": -1,
+            "TargetMinute": -1
+          },
+          "TickInterval": 0,
+          "ScriptInterval": 0,
+          "EmotionId": "Sad",
+          "EmotionValue": 2,
+          "EmotionReasonPriority": "Invalid",
+          "Tags": [],
+          "TagIconId": "Buff_Icon_Sad"
+        },
+        "BuffDisplayInfo": {
+          "DisplayTextId": "mod_Buff_SceneZOIPregnancy_DoseRegretTitle",
+          "ReasonTextId": "mod_Buff_SceneZOIPregnancy_DoseRegretReason",
+          "IconId": "None",
+          "EmotionColorId1": "None",
+          "EmotionColorId2": "None",
+          "HiddenFromUI": false,
+          "AlarmIconMaterialId": "None",
+          "IsHighlight": false,
+          "EmotionReasonTitleTextId": "mod_Buff_SceneZOIPregnancy_DoseRegretTitle",
+          "EmotionReasonDescTextId": "mod_Buff_SceneZOIPregnancy_DoseRegretReason"
+        },
+        "AddScriptIdList": [],
+        "CancelScriptIdList": [],
+        "FinishScriptIdList": [],
+        "TickScriptIdList": [],
+        "IntervalScriptIdList": []
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "Buff",
+      "Value": {
+        "Id": "SceneZOIPregnancy_DoseMixed",
+        "BuffBasicInfo": {
+          "IsEssential": false,
+          "Duration": 120,
+          "ExpireTime": {
+            "AfterDay": -1,
+            "TargetHour": -1,
+            "TargetMinute": -1
+          },
+          "TickInterval": 0,
+          "ScriptInterval": 0,
+          "EmotionId": "Uneasy",
+          "EmotionValue": 2,
+          "EmotionReasonPriority": "Invalid",
+          "Tags": [],
+          "TagIconId": "Buff_Icon_Uneasy"
+        },
+        "BuffDisplayInfo": {
+          "DisplayTextId": "mod_Buff_SceneZOIPregnancy_DoseMixedTitle",
+          "ReasonTextId": "mod_Buff_SceneZOIPregnancy_DoseMixedReason",
+          "IconId": "None",
+          "EmotionColorId1": "None",
+          "EmotionColorId2": "None",
+          "HiddenFromUI": false,
+          "AlarmIconMaterialId": "None",
+          "IsHighlight": false,
+          "EmotionReasonTitleTextId": "mod_Buff_SceneZOIPregnancy_DoseMixedTitle",
+          "EmotionReasonDescTextId": "mod_Buff_SceneZOIPregnancy_DoseMixedReason"
+        },
+        "AddScriptIdList": [],
+        "CancelScriptIdList": [],
+        "FinishScriptIdList": [],
+        "TickScriptIdList": [],
+        "IntervalScriptIdList": []
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "Buff",
+      "Value": {
+        "Id": "SceneZOIPregnancy_DoseRelief",
+        "BuffBasicInfo": {
+          "IsEssential": false,
+          "Duration": 120,
+          "ExpireTime": {
+            "AfterDay": -1,
+            "TargetHour": -1,
+            "TargetMinute": -1
+          },
+          "TickInterval": 0,
+          "ScriptInterval": 0,
+          "EmotionId": "Calm",
+          "EmotionValue": 2,
+          "EmotionReasonPriority": "Invalid",
+          "Tags": [],
+          "TagIconId": "Buff_Icon_Joyful"
+        },
+        "BuffDisplayInfo": {
+          "DisplayTextId": "mod_Buff_SceneZOIPregnancy_DoseReliefTitle",
+          "ReasonTextId": "mod_Buff_SceneZOIPregnancy_DoseReliefReason",
+          "IconId": "None",
+          "EmotionColorId1": "None",
+          "EmotionColorId2": "None",
+          "HiddenFromUI": false,
+          "AlarmIconMaterialId": "None",
+          "IsHighlight": false,
+          "EmotionReasonTitleTextId": "mod_Buff_SceneZOIPregnancy_DoseReliefTitle",
+          "EmotionReasonDescTextId": "mod_Buff_SceneZOIPregnancy_DoseReliefReason"
+        },
+        "AddScriptIdList": [],
+        "CancelScriptIdList": [],
+        "FinishScriptIdList": [],
+        "TickScriptIdList": [],
+        "IntervalScriptIdList": []
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "Buff",
+      "Value": {
+        "Id": "SceneZOIPregnancy_DoseReflect",
+        "BuffBasicInfo": {
+          "IsEssential": false,
+          "Duration": 120,
+          "ExpireTime": {
+            "AfterDay": -1,
+            "TargetHour": -1,
+            "TargetMinute": -1
+          },
+          "TickInterval": 0,
+          "ScriptInterval": 0,
+          "EmotionId": "Calm",
+          "EmotionValue": 2,
+          "EmotionReasonPriority": "Invalid",
+          "Tags": [],
+          "TagIconId": "Buff_Icon_Joyful"
+        },
+        "BuffDisplayInfo": {
+          "DisplayTextId": "mod_Buff_SceneZOIPregnancy_DoseReflectTitle",
+          "ReasonTextId": "mod_Buff_SceneZOIPregnancy_DoseReflectReason",
+          "IconId": "None",
+          "EmotionColorId1": "None",
+          "EmotionColorId2": "None",
+          "HiddenFromUI": false,
+          "AlarmIconMaterialId": "None",
+          "IsHighlight": false,
+          "EmotionReasonTitleTextId": "mod_Buff_SceneZOIPregnancy_DoseReflectTitle",
+          "EmotionReasonDescTextId": "mod_Buff_SceneZOIPregnancy_DoseReflectReason"
+        },
+        "AddScriptIdList": [],
+        "CancelScriptIdList": [],
+        "FinishScriptIdList": [],
+        "TickScriptIdList": [],
+        "IntervalScriptIdList": []
+      },
+      "Enabled": true
     }
   ]
 }

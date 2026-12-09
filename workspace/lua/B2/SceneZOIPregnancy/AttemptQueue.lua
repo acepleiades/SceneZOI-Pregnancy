@@ -4,7 +4,6 @@ local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local AttemptQueue = {}
 
 local CHANCE_PER_FINISH = 0.10
-local TREATED_CHANCE = 0.25 * CHANCE_PER_FINISH
 
 local function nonempty(value)
     return type(value) == "string" and value ~= ""
@@ -381,9 +380,10 @@ function AttemptQueue.new(options)
                     if row.automated ~= "target" then attempt.automated[1] = row.actor_id end
                     if row.automated ~= "actor" then attempt.automated[#attempt.automated + 1] = row.target_id end
                 end
-                local threshold = row.treated and TREATED_CHANCE or CHANCE_PER_FINISH
-                if row.draw >= threshold then
-                    if journal:grantExposure(row, ticks) then resolve(attempt, "roll_missed") end
+                if row.treated or row.draw >= CHANCE_PER_FINISH then
+                    if journal:grantExposure(row, ticks) then
+                        resolve(attempt, row.treated and "prevented_by_dose" or "roll_missed")
+                    end
                 else
                     local eligibility = nativeResult(inspect, attempt, "native_unavailable")
                     if eligibility.status ~= "participant_unavailable" and journal:grantExposure(row, ticks) then

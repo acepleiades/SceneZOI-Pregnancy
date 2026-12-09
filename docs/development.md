@@ -475,11 +475,18 @@ After a reviewed finish and clean cleanup, the save journal opens an
 exposure with one draw and its original simulation tick. The window ends
 720 in-game minutes after the finish, regardless of pause, fast-forward,
 or day length. A finished dose marks prior untreated exposures still
-inside their windows and reduces their passing threshold from 10% to
-2.5%. A draw that would already miss still offers the kit action and
-retains the same deadline. At the deadline, a passing draw follows the
+inside their windows. Each treated exposure resolves as `prevented_by_dose`
+at its deadline, including a saved draw of zero. A draw that would already
+miss still offers the kit action. Only an untreated draw below 10% follows the
 existing claim and native eligibility checks. An existing native
 pregnancy closes the pending exposure as ineligible.
+
+The completed interaction evaluates one private moodlet for the person taking
+the dose. An active Parenting ambition can produce sadness, or ambivalence if
+the Zoi is worried, Risk-averse or a Perfectionist. Without that ambition,
+those same signs of caution can produce relief. A Romantic or Adventurer can
+reflect on the choice. Other profiles receive no moodlet. Restoring a saved
+dose or reaching the deadline does not replay the reaction.
 
 On an older save with no Pregnancy data, an ordinary save or Save As can
 activate the journal without a reload. The live relay must already know

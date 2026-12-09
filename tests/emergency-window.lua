@@ -58,7 +58,7 @@ local function fixture(draw, options)
 end
 
 do
-    local queue,state=fixture(0.05)
+    local queue,state=fixture(0)
     state.expose(1)
     state.time=state.time+HOUR
     state.expose(2)
@@ -66,12 +66,17 @@ do
     assert(queue:treat(TARGET)=="window_closed" and not queue:canTreat(TARGET))
     assert(state.calls==0)
     local snapshot=queue:snapshot()
-    for _, row in ipairs(snapshot.records) do assert(row.treated and row.draw==0.05) end
+    for _, row in ipairs(snapshot.records) do assert(row.treated and row.draw==0) end
     assert(queue:restore(snapshot))
     state.time=state.time+Journal.WINDOW_TICKS
     queue:tickExposures()
     assert(state.calls==0 and state.draws==2)
-    for _, row in ipairs(queue:snapshot().records) do assert(row.status=="roll_missed") end
+    for _, row in ipairs(queue:snapshot().records) do assert(row.status=="prevented_by_dose") end
+    state.expose(3)
+    assert(queue:canTreat(TARGET), "A later encounter has its own window")
+    state.time=state.time+Journal.WINDOW_TICKS
+    queue:tickExposures()
+    assert(state.calls==1 and queue:snapshot().records[3].status=="started")
 end
 
 do
@@ -129,7 +134,7 @@ do
     queue:tickExposures()
     queue:tickExposures()
     local row=queue:snapshot().records[1]
-    assert(row.status=="roll_missed" and row.treated and row.draw==0.05)
+    assert(row.status=="prevented_by_dose" and row.treated and row.draw==0.05)
     assert(row.exposed_at==staleSnapshot.records[1].exposed_at and state.draws==1 and state.calls==0)
     assert(state.events[#state.events-1].name=="dose_recovered")
 

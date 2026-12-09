@@ -81,11 +81,13 @@ function Profiles.read(who, other, snapshot)
     end
     local otherId = zoiId(other)
     local spouse = optional(function()
+        if not otherId then return end
         local partner = bio:GetSpouseCharacter()
         if not partner then return false end
         return partner:GetEntityId().Value == otherId.Value
     end)
     local function score(stat)
+        if not otherId then return end
         return optional(function()
             local component = zoi:GetComponent(components.Relationship)
             local value = component and component:FindRelationshipStatData(otherId, stat)
@@ -99,9 +101,10 @@ function Profiles.read(who, other, snapshot)
     profile.unfamiliar = spouse == false and romance ~= nil and romance < 30
     -- Parenting is a native ambition item. It is a motive only with this partner's
     -- directed closeness and can still lose to another motive or a cautious reply.
-    profile.family_context = profile.closeness > 0 and optional(function()
+    profile.parenting = optional(function()
         return parentingActive(zoi, components)
     end) == true
+    profile.family_context = profile.closeness > 0 and profile.parenting
     local mood = optional(function()
         return zoi:GetComponent(components.Emotion):GetCurrentEmotionType()
     end)

@@ -20,6 +20,7 @@ local reclaimableStatuses = {
     invalid_draw = true,
     journal_unconfirmed = true,
     origin_unverified = true,
+    prevented_by_dose = true,
     roll_missed = true,
     save_interrupted = true,
     started = true,
@@ -72,6 +73,7 @@ local function exposureTick(value)
 end
 
 local function validExposure(row)
+    if row.status == "prevented_by_dose" and row.treated ~= true then return false end
     if row.exposed_at == nil then
         return row.status ~= EXPOSURE and row.native_origin == nil and row.automated == nil and row.treated == nil
     end

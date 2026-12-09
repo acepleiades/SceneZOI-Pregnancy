@@ -26,6 +26,7 @@
     }
 
     function validExposure(row) {
+        if (row.status === 'prevented_by_dose' && row.treated !== true) return false;
         const {status, draw, exposed_at, native_origin, automated, treated} = row;
         if (exposed_at === undefined) {
             return status !== 'exposure_open' && native_origin === undefined && automated === undefined && treated === undefined;

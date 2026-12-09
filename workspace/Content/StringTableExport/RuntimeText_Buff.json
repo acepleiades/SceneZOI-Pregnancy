@@ -2,7 +2,15 @@
   "TableId": "ST_Buff_A8F5B022",
   "Entries": {
     "mod_Buff_b9e791ef9f6d": "Second Thoughts",
-    "mod_Buff_2319f0a75e47": "I wish I’d left protection on."
+    "mod_Buff_2319f0a75e47": "I wish I’d left protection on.",
+    "mod_Buff_SceneZOIPregnancy_DoseRegretTitle": "The Family I Imagined",
+    "mod_Buff_SceneZOIPregnancy_DoseRegretReason": "For a moment I could picture a child at our table. I took the medicine, and now I keep looking at that empty chair.",
+    "mod_Buff_SceneZOIPregnancy_DoseMixedTitle": "Two Things Can Be True",
+    "mod_Buff_SceneZOIPregnancy_DoseMixedReason": "I'm glad I took it. I still wish the timing had been different.",
+    "mod_Buff_SceneZOIPregnancy_DoseReliefTitle": "Room to Breathe",
+    "mod_Buff_SceneZOIPregnancy_DoseReliefReason": "I hadn't realized how tense I was until I put the kit away. I can breathe again.",
+    "mod_Buff_SceneZOIPregnancy_DoseReflectTitle": "What If?",
+    "mod_Buff_SceneZOIPregnancy_DoseReflectReason": "I made my choice. Part of me still wonders where the other road would have led."
   },
   "Texts": {
     "mod_Buff_b9e791ef9f6d": {
@@ -10,6 +18,30 @@
     },
     "mod_Buff_2319f0a75e47": {
       "en": "I wish I’d left protection on."
+    },
+    "mod_Buff_SceneZOIPregnancy_DoseRegretTitle": {
+      "en": "The Family I Imagined"
+    },
+    "mod_Buff_SceneZOIPregnancy_DoseRegretReason": {
+      "en": "For a moment I could picture a child at our table. I took the medicine, and now I keep looking at that empty chair."
+    },
+    "mod_Buff_SceneZOIPregnancy_DoseMixedTitle": {
+      "en": "Two Things Can Be True"
+    },
+    "mod_Buff_SceneZOIPregnancy_DoseMixedReason": {
+      "en": "I'm glad I took it. I still wish the timing had been different."
+    },
+    "mod_Buff_SceneZOIPregnancy_DoseReliefTitle": {
+      "en": "Room to Breathe"
+    },
+    "mod_Buff_SceneZOIPregnancy_DoseReliefReason": {
+      "en": "I hadn't realized how tense I was until I put the kit away. I can breathe again."
+    },
+    "mod_Buff_SceneZOIPregnancy_DoseReflectTitle": {
+      "en": "What If?"
+    },
+    "mod_Buff_SceneZOIPregnancy_DoseReflectReason": {
+      "en": "I made my choice. Part of me still wonders where the other road would have led."
     }
   }
 }

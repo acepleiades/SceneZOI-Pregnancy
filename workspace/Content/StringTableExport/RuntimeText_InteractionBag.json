@@ -2,14 +2,14 @@
   "TableId": "ST_InteractionBag_77FD0233",
   "Entries": {
     "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraception": "Take Emergency Contraception",
-    "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraceptionHint": "Take within 12 in-game hours of the encounter."
+    "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraceptionHint": "Prevents pregnancy from encounters in the past 12 in-game hours. Finish taking the dose before time runs out."
   },
   "Texts": {
     "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraception": {
       "en": "Take Emergency Contraception"
     },
     "mod_InteractionBag_SceneZOIPregnancy_EmergencyContraceptionHint": {
-      "en": "Take within 12 in-game hours of the encounter."
+      "en": "Prevents pregnancy from encounters in the past 12 in-game hours. Finish taking the dose before time runs out."
     }
   }
 }

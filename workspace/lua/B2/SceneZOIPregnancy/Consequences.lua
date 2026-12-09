@@ -21,6 +21,19 @@ local function participantId(value)
     return type(value) == "string" and value:match("^[1-9][0-9]*$") ~= nil
 end
 
+-- A dose is a private decision. Read the taker's own ambition and outlook;
+-- one dose can cover encounters with more than one partner.
+function Consequences.doseReaction(profile)
+    if not profileAvailable(profile) then return end
+    local cautious = hasTrait(profile, "Risk-averse") or hasTrait(profile, "Perfectionist")
+    if profile.parenting then
+        if cautious or profile.worried then return "DoseMixed" end
+        return "DoseRegret"
+    end
+    if cautious or profile.worried then return "DoseRelief" end
+    if hasTrait(profile, "Romantic") or hasTrait(profile, "Adventurer") then return "DoseReflect" end
+end
+
 local function exchangeReady(result, facts)
     return type(result) == "table" and participantId(result.asker_id) and participantId(result.responder_id)
         and result.asker_id ~= result.responder_id and type(facts) == "table" and facts.cleanup_succeeded == true

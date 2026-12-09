@@ -322,8 +322,11 @@ Zoi's untreated exposures still inside their windows. A later exposure has
 its own deadline and draw. You can save as soon as the kit action finishes
 and reload with the dose still counted.
 
-At the deadline, the prototype compares the original draw with **10%**
-untreated or **2.5%** after a dose. These are gameplay values. If inZOI has
+In this mod, finishing the dose on time **guarantees prevention** for those
+encounters. An untreated eligible finish has a **10% playtest chance**.
+The Zoi who took the dose can privately feel relief, regret or mixed feelings
+depending on their traits, active Parenting ambition and mood. A Zoi can also
+move on without a moodlet. If inZOI has
 already started a pregnancy, including its hidden test stage, the exposure
 closes and the native pregnancy continues. The game runs the usual discovery
 and pregnancy stages after a successful conception.

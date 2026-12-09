@@ -70,6 +70,12 @@ function Runtime.new(options)
         supported = function() return settings:kitSupported(os.time()) end,
         available = function(actor) return attempts:canTreat(actor) end,
         completed = function(actor) return attempts:treat(actor) end,
+        notice = function(actor, status)
+            if status == "treated" then
+                local effect = NativeConsequences.doseMood(actor)
+                if effect then report("dose_reaction", {target_id=actor, native=effect}) end
+            end
+        end,
         report = report,
     })
     local function remember(owner, other, kind)

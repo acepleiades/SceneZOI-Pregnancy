@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local Profiles = require("SceneZOIPregnancy.ConversationProfiles")
+local Consequences = require("SceneZOIPregnancy.Consequences")
 local NativeConsequences = {}
 
 local function minutes()
@@ -13,18 +14,27 @@ function NativeConsequences.minutes()
     if ok and type(value) == "number" and value >= 0 and value < math.huge then return value end
 end
 
-function NativeConsequences.mood(effect, otherId)
-    local zoi = Profiles.findAdult(effect.participant_id)
-    local other = Profiles.findAdult(otherId)
-    if not zoi or not other then return {status = "participant_unavailable"} end
+local function mood(zoi, initiator, id)
+    if not zoi or not initiator then return {status = "participant_unavailable"} end
     local buffs = zoi:GetComponent(inzoi.EB2ComponentType.Buff)
     if not buffs then return {status = "native_unavailable"} end
-    local id = "SceneZOIPregnancy_SecondThoughts"
     if buffs:HasBuff(id) then return {status = "already_active", buff_id = id} end
     local detail = inzoi.FB1BuffDetail()
-    detail.Initiator, detail.Reason = other:GetEntityId(), inzoi.EB1ScriptReason.Coop
+    detail.Initiator, detail.Reason = initiator:GetEntityId(), inzoi.EB1ScriptReason.Coop
     buffs:AddBuffImmediately(id, detail, "None")
     return {status = buffs:HasBuff(id) == true and "applied" or "unconfirmed", buff_id = id}
+end
+
+function NativeConsequences.mood(effect, otherId)
+    return mood(Profiles.findAdult(effect.participant_id), Profiles.findAdult(otherId), "SceneZOIPregnancy_SecondThoughts")
+end
+
+function NativeConsequences.doseMood(who)
+    local reaction = Consequences.doseReaction(Profiles.read(who))
+    if reaction then
+        local zoi = Profiles.findAdult(who)
+        return mood(zoi, zoi, "SceneZOIPregnancy_" .. reaction)
+    end
 end
 
 local function score(zoi, target, stat)

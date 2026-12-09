@@ -3,6 +3,12 @@ local Consequences = require("SceneZOIPregnancy.Consequences")
 local Conversation = require("SceneZOIPregnancy.Conversation")
 
 local ASKER, PARTNER = "101", "202"
+assert(Consequences.doseReaction({available=true, parenting=true}) == "DoseRegret")
+assert(Consequences.doseReaction({available=true, parenting=true, worried=true}) == "DoseMixed")
+assert(Consequences.doseReaction({available=true, traits={["Risk-averse"]=true}}) == "DoseRelief")
+assert(Consequences.doseReaction({available=true, traits={Adventurer=true}}) == "DoseReflect")
+assert(Consequences.doseReaction({available=true}) == nil)
+assert(Consequences.doseReaction(nil) == nil)
 local requester = {available = true, closeness = 2, traits = {Romantic = true}}
 local cautious = {available = true, traits = {["Risk-averse"] = true}, unfamiliar = true}
 

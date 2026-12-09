@@ -48,6 +48,8 @@ inzoi = {
 }
 
 assert(Profiles.read("101", "202").family_context)
+assert(Profiles.read("101").parenting and not Profiles.read("101").family_context,
+    "The Zoi's own Parenting ambition is available for a private decision without a partner")
 assert(not Profiles.read("101", "303").family_context, "The motive uses directed closeness to this partner")
 ambition.step = -1
 assert(not Profiles.read("101", "202").family_context)
