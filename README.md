@@ -260,7 +260,7 @@ conflicting decisions in multi-Zoi scenes.
    The staged protection path uses native Autonomy and rechecks the
    game's Allow Pregnancy option for both Zois and effective autonomy for
    anyone who made an autonomous decision.
-   Builds with the First Aid Kit action open the treatment window after
+   Builds with the First Aid Kit action open the emergency contraception window after
    clean scene exit and settle the attempt when its deadline arrives.
 
 The retail prototype used native `Prepare` to stage the genetic partner
@@ -317,19 +317,18 @@ Keep pregnancy duration and testing on the game's own schedule.
 First Aid Kits for a controlled adult Zoi with an eligible exposure. Finish the
 action within **12 in-game hours** of the encounter. The kit's stock actions
 remain available under their usual conditions. The action is available
-regardless of the hidden draw. A completed dose applies once to all of that
-Zoi's untreated exposures still inside their windows. A later exposure has
-its own deadline and draw. You can save as soon as the kit action finishes
-and reload with the dose still counted.
+regardless of the hidden draw. A completed dose covers all of that Zoi's
+earlier eligible encounters whose windows are still open. A later encounter
+has its own deadline and draw. You can save as soon as the kit action
+finishes and reload with the dose still counted.
 
-In this mod, finishing the dose on time **guarantees prevention** for those
-encounters. An untreated eligible finish has a **10% playtest chance**.
+In this mod, a dose taken on time **prevents pregnancy from those encounters**.
+Without a dose, each eligible finish has a **10% chance** of starting a pregnancy.
 The Zoi who took the dose can privately feel relief, regret or mixed feelings
 depending on their traits, active Parenting ambition and mood. A Zoi can also
-move on without a moodlet. If inZOI has
-already started a pregnancy, including its hidden test stage, the exposure
-closes and the native pregnancy continues. The game runs the usual discovery
-and pregnancy stages after a successful conception.
+move on without a moodlet. If inZOI has already started a pregnancy,
+including its hidden test stage, the kit option closes and the pregnancy
+continues through the game's usual stages.
 [Vanilla First Aid Kit](https://playinzoi.com/en/news/11172) ·
 [Emergency contraception and established pregnancy](https://www.who.int/news-room/fact-sheets/detail/emergency-contraception)
 

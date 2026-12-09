@@ -474,12 +474,12 @@ interaction before accepting its completion.
 After a reviewed finish and clean cleanup, the save journal opens an
 exposure with one draw and its original simulation tick. The window ends
 720 in-game minutes after the finish, regardless of pause, fast-forward,
-or day length. A finished dose marks prior untreated exposures still
-inside their windows. Each treated exposure resolves as `prevented_by_dose`
-at its deadline, including a saved draw of zero. A draw that would already
-miss still offers the kit action. Only an untreated draw below 10% follows the
-existing claim and native eligibility checks. An existing native
-pregnancy closes the pending exposure as ineligible.
+or day length. A completed dose covers prior exposures still within their
+emergency contraception windows. Each exposure covered by a dose resolves
+as `prevented_by_dose` at its deadline, including a saved draw of zero.
+A draw that would already miss still offers the kit action. Without a
+dose, a draw below 10% follows the existing claim and native eligibility
+checks. An existing native pregnancy closes the pending exposure as ineligible.
 
 The completed interaction evaluates one private moodlet for the person taking
 the dose. An active Parenting ambition can produce sadness, or ambivalence if
@@ -499,36 +499,55 @@ pregnancy.
 
 The kit becomes available once the authorized save view acknowledges the
 original exposure. When the action finishes, Lua stamps a native entity
-tag on the recipient for each treated exposure before marking it treated in
-the journal. The tag travels with the Zoi's saved state and expires after
-seven in-game days. If the save view still holds an untreated row on
-reload, Lua checks for the exact tag before settling the original draw
+tag on the recipient for each exposure the dose covers before recording
+the dose in the journal. The tag travels with the Zoi's saved state and
+expires after seven in-game days. If the reloaded journal has yet to record
+the dose, Lua checks for the exact tag before settling the original draw
 and deadline. The Lua log records `exposures_treated` at completion and
-`dose_recovered` when a native tag restores a treatment to a stale journal.
+`dose_recovered` when a native tag restores the dose to the journal.
 The native handoff also rechecks the window immediately before its write
 in case the simulation clock changed while the claim was pending.
 
 In retail build `20261208.17895.W-364526`, both kits in the development
 household completed their native action on a disposable copy. The test
 used the reviewed Standing Rear Sex finish and a fixed draw of 0.05.
-Either kit kept the receiver unpregnant at expiry. The untreated control
+Either kit prevented pregnancy. The control run without a dose
 started the hidden native test state with the expected genetic parent.
 The countertop dose was exercised with the household's 24-hour day
 setting and the wall dose with the 48-minute day setting. The encounter
 tests used fast-forward and advanced the simulation clock past the
 deadline to observe the outcomes directly.
-The immediate-save test blocked the treatment write before it reached
+The immediate-save test blocked the dose record before it reached
 the journal view and saved as soon as the countertop action finished.
 Reload recovered the dose from native state and kept the original draw
 and deadline. The exposure settled without a pregnancy after the clock
 passed that deadline. The previous build loaded the same save and
-started a native pregnancy test from the original untreated journal row.
+started a native pregnancy test using the journal row that predated the dose.
 
 At the 96-minute setting, the QA fixture started an independent native
 pregnancy while an exposure was open. Both kits hid and rejected the
 action. The exposure closed as already pregnant and the native stage and
 genetic parent stayed the same. The QA restored the user's day-length
 setting after the tests.
+
+### Guaranteed prevention retail retest
+
+In **Pregnancy playtest 2**, the save request for the countertop dose was
+accepted about 0.2 real seconds after the test observed native completion.
+Reload restored the dose, the original draw, and the original deadline.
+Both kit actions disappeared, and the exposure resolved as
+`prevented_by_dose` at expiry. The wall kit completed on a fresh exposure
+and produced the same expiry result. The new native **The Family I
+Imagined** moodlet appeared for Minah with her active Parenting ambition.
+
+In the original countertop position, both the stock **Check First Aid
+Kit Condition** action and the mod's action stopped during the walk to
+the kit. The dose test temporarily moved the same object to clear
+kitchen floor space. The test restored its original transform afterward.
+
+For a paired comparison, wait for the kit to offer the dose before saving
+the baseline. In this retest, saving immediately after scene Exit could
+save the still-pending cleanup row. Reload left that row inactive.
 
 ## Native discovery and partner disclosure
 
