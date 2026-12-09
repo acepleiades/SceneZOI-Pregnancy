@@ -28,6 +28,7 @@ local function fixture(draw, options)
         receiverState=function(id) assert(id==TARGET); return state.native end,
         authorizeHandoff=options.authorizeHandoff,
         cachedExposure=function(row) return row.session_id~=state.uncached end,
+        windowReceipts=options.windowReceipts,
         doseReceipts={
             stamp=function(row)
                 if state.stampFails then return nil end
@@ -172,3 +173,68 @@ do
 end
 
 print("Emergency contraception window, hidden draws, restored exposures and existing pregnancy checks passed")
+
+do
+    local captured, reads = {}, 0
+    local windows = {
+        stamp=function(row)
+            local copy = {}
+            for k,v in pairs(row) do copy[k]=v end
+            copy.status="exposure_open"
+            captured[#captured+1]=copy
+            return true
+        end,
+        read=function() reads=reads+1; return captured end,
+        reset=function() end,
+    }
+    local queue,state=fixture(0.04,{windowReceipts=windows})
+    state.expose(1)
+    state.expose(2)
+    local open=queue:snapshot()
+    assert(#captured==2)
+    -- The save view got only the first pending row. Both clean Exits were
+    -- already in the native save with their exact draw and original time.
+    local first=open.records[1]
+    local pending={instance_id=first.instance_id,session_id=first.session_id,actor_id=ACTOR,target_id=TARGET,
+        event_index=first.event_index,completion_index=first.completion_index,status="pending_cleanup",draw=first.draw}
+    assert(queue:restore({version=1,records={pending}}))
+    state.ready=false
+    queue:tickExposures()
+    assert(reads==0)
+    state.ready=true
+    queue:tickExposures()
+    queue:tickExposures()
+    assert(reads==1 and state.draws==2 and queue:canTreat(TARGET))
+    local recovered=queue:snapshot()
+    assert(#recovered.records==2)
+    for i,row in ipairs(recovered.records) do
+        for k,v in pairs(open.records[i]) do assert(row[k]==v,k) end
+    end
+    assert(queue:treat(TARGET)=="treated")
+    assert(queue:restore(queue:snapshot()))
+    state.time=state.time+Journal.WINDOW_TICKS
+    queue:tickExposures()
+    assert(state.calls==0 and state.draws==2)
+    for _, row in ipairs(queue:snapshot().records) do assert(row.status=="prevented_by_dose") end
+    assert(queue:restore(queue:snapshot()))
+    queue:tickExposures()
+    assert(not queue:canTreat(TARGET) and state.calls==0)
+
+    -- A save before clean Exit, an older branch or an interrupted Exit has
+    -- no native receipt for that event. None can promote a pending row.
+    captured={}
+    assert(queue:restore({version=1,records={pending}}))
+    queue:tickExposures()
+    assert(queue:snapshot().records[1].status=="pending_cleanup" and state.calls==0)
+    captured={open.records[1]}
+    for _,status in ipairs({"save_interrupted","handoff_claimed","started"}) do
+        pending.status=status
+        assert(queue:restore({version=1,records={pending}}))
+        queue:tickExposures()
+        assert(queue:snapshot().records[1].status==status and state.calls==0)
+    end
+    pending.status,pending.draw="pending_cleanup",0.9
+    assert(queue:restore({version=1,records={pending}}))
+    queue:tickExposures()
+    assert(queue:snapshot().records[1].status=="pending_cleanup" and state.calls==0)
+end

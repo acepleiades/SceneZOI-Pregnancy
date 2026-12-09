@@ -16,6 +16,7 @@ local AutonomySettings = require("SceneZOIPregnancy.AutonomySettings")
 local StagedProtection = require("SceneZOIPregnancy.StagedProtection")
 local EmergencyKit = require("SceneZOIPregnancy.EmergencyKit")
 local DoseReceipts = require("SceneZOIPregnancy.DoseReceipts")
+local WindowReceipts = require("SceneZOIPregnancy.WindowReceipts")
 local PregnancyNews = require("SceneZOIPregnancy.PregnancyNews")
 local StorySequence = require("SceneZOIPregnancy.SessionSpeech")
 local StoryDialogue = require("SceneZOIPregnancy.StoryDialogue")
@@ -40,6 +41,7 @@ function Runtime.new(options)
     local kitPresent = false
     local nextExposureCheck = 0
     local settings, manuallyChanged = AutonomySettings.new(), {}
+    local windowReceipts = WindowReceipts.new()
     local attempts = AttemptQueue.new({
         addonId = options.addonId,
         inspect = Native.inspect,
@@ -55,6 +57,7 @@ function Runtime.new(options)
         authorizeHandoff = function(_, _, complete) return link:authorize(complete, os.time()) end,
         cachedExposure = function(row) return link:hasCachedExposure(row) end,
         doseReceipts = DoseReceipts,
+        windowReceipts = windowReceipts,
         journal = Journal.new(),
         onJournalChanged = function() link:changed() end,
         report = report,
@@ -64,6 +67,7 @@ function Runtime.new(options)
         snapshot = function() return attempts:snapshot() end,
         restore = function(snapshot) return attempts:restore(snapshot) end,
         interruptForSave = function() attempts:interruptForSave() end,
+        onCached = windowReceipts.cached,
         report = report,
     })
     kit = EmergencyKit.new({

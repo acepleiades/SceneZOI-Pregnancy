@@ -319,8 +319,10 @@ action within **12 in-game hours** of the encounter. The kit's stock actions
 remain available under their usual conditions. The action is available
 regardless of the hidden draw. A completed dose covers all of that Zoi's
 earlier eligible encounters whose windows are still open. A later encounter
-has its own deadline and draw. You can save as soon as the kit action
-finishes and reload with the dose still counted.
+has its own deadline and draw. You can save as soon as scene Exit finishes.
+Reloading gives the Zoi the time that was left on the original window.
+You can also save as soon as the kit action finishes and reload with the dose
+still counted.
 
 In this mod, a dose taken on time **prevents pregnancy from those encounters**.
 Without a dose, each eligible finish has a **10% chance** of starting a pregnancy.

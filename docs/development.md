@@ -493,9 +493,22 @@ activate the journal without a reload. The live relay must already know
 the journal view, and the game's SaveState collector must have taken a
 valid snapshot from that same view. Lua fences the save before accepting
 the new epoch. A replacement view can still become authoritative through
-a valid native load, which leaves restored pending and claimed rows inert.
+a valid native load. A pending row needs a matching native clean-Exit receipt
+to open its window. A restored handoff claim stays inert.
 A provisional or unverified view cannot offer the kit or start a native
 pregnancy.
+
+At clean Exit, after the eligibility recheck, Lua writes a tagged copy of the
+window to the receiving Zoi. It contains both participants, the completion
+and event IDs, the encounter origin used for the handoff, the exact draw and
+the original simulation tick. On reload, Lua reads the current save's native
+character tags once the journal is ready. A matching receipt fills a missing
+row or advances its matching pending row. The log reports `exposure_recovered`.
+Claimed, interrupted and settled rows keep their recorded outcome. The
+receipt expires after seven game days and can be removed earlier once the
+journal view acknowledges a state past the open window.
+Older saves continue to use their stored open windows. Only encounters
+completed with this build can supply a clean-Exit receipt for a missing row.
 
 The kit becomes available once the authorized save view acknowledges the
 original exposure. When the action finishes, Lua stamps a native entity
@@ -545,9 +558,10 @@ Kit Condition** action and the mod's action stopped during the walk to
 the kit. The dose test temporarily moved the same object to clear
 kitchen floor space. The test restored its original transform afterward.
 
-For a paired comparison, wait for the kit to offer the dose before saving
-the baseline. In this retest, saving immediately after scene Exit could
-save the still-pending cleanup row. Reload left that row inactive.
+This retest waited for the kit to offer the dose before saving the
+comparison point. At the time, an immediate save after scene Exit could
+still contain only the pending cleanup row. The following clean-Exit
+retest covers that race.
 
 A naturally generated draw of 0.00144 was replayed from the same saved
 window. Without a dose, the deadline started the hidden native pregnancy
@@ -556,6 +570,38 @@ during that pregnancy. Minah's stock toilet test advanced her to
 `PregnancyEarly`. On replay, the wall-kit dose survived an immediate save
 and reload. At the same deadline, the same draw settled as
 `prevented_by_dose` and Minah's native pregnancy state was `None`.
+
+### Clean-Exit save regression
+
+1. Observe one qualifying finish with protection off. Record the participant
+   IDs, completion and event indices, draw and `exposed_at` from
+   `attempt_evaluated`. Exit normally. Request the native save when SceneZOI
+   reports completed cleanup, before selecting a Zoi or opening the kit.
+2. Reload the same slot and select the receiver. Check the first restored
+   journal snapshot, the eventual open row and both native First Aid Kit menus.
+   If the first snapshot was missing the finish or still showed
+   `pending_cleanup`, expect one `exposure_recovered` for that finish. The
+   recovered row must have the original IDs, indices, draw and start tick.
+3. As a control, save during the scene after the finish and before Exit.
+   Reload and check that this finish contributes no window. Run the control
+   with no other open encounters to check the kit menus directly.
+
+In **Pregnancy playtest 2**, the previous package lost the entire entry
+when saving about 0.19 seconds after the window opened. With the fixed
+package, a normal immediate save restored the open row. Two more runs held
+the journal request file read-only until the save finished, first after the
+pending entry was cached and then before the finish. In both runs the game
+accepted Save about 0.17 seconds after SceneZOI reported clean Exit. The
+first snapshot on reload showed the pending entry and the missing entry,
+respectively. Each produced exactly one recovery with the original draw
+and simulation tick. Minah could use either kit. The interrupted-scene
+control reloaded its pending entry with both kit options absent.
+
+On replay of the missing-entry save, both kits offered Minah the dose
+three game minutes before the original deadline. One minute past it, both
+options had closed and the original draw of 0.16012691979191074 settled
+as `roll_missed`. Use normal simulation speed while checking the kit menus
+after advancing the clock so the game can refresh their availability.
 
 ## Native discovery and partner disclosure
 

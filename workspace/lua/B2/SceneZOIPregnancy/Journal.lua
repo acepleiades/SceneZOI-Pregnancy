@@ -301,6 +301,28 @@ function Journal:exposures()
     return exposures
 end
 
+-- A native clean-Exit receipt can fill a missing row or advance its exact
+-- pending copy. An interrupted, claimed or settled row keeps its decision.
+function Journal:recoverExposure(receipt)
+    if self.blocked or receipt.status ~= EXPOSURE or receipt.treated ~= nil
+        or not validIndex(receipt.event_index) or not validExposure(receipt) then return false end
+    local key = keyFor(receipt)
+    if not key or self.live[key] then return false end
+    local row = self.byKey[key]
+    if row then
+        if row.status ~= PENDING or row.draw ~= receipt.draw or row.event_index ~= receipt.event_index then
+            return false
+        end
+    elseif not self:record(receipt, PENDING, receipt.draw) then
+        return false
+    end
+    row = self.byKey[key]
+    row.status, row.exposed_at, row.native_origin, row.automated =
+        EXPOSURE, receipt.exposed_at, receipt.native_origin, receipt.automated
+    self.live[key] = nil
+    return true
+end
+
 function Journal:treatExposures(targetId, now, stamp)
     if self.blocked then return nil, self.blocked end
     if not validZoi(targetId) or type(now) ~= "number" or not math.tointeger(now) or now < 0 then

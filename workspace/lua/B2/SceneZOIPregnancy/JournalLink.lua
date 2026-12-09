@@ -189,6 +189,7 @@ function JournalLink.new(options)
                 verifyJournal("write_unconfirmed")
             else
                 remoteRevision, acknowledged, cachedSnapshot = reply.revision, request.version, request.snapshot
+                if options.onCached then pcall(options.onCached, cachedSnapshot) end
                 options.report("journal_cached", {record_count = #cachedSnapshot.records, revision = remoteRevision})
                 confirmClaims()
             end
@@ -231,6 +232,7 @@ function JournalLink.new(options)
                 return
             end
             cachedSnapshot = reply.snapshot
+            if options.onCached then pcall(options.onCached, cachedSnapshot) end
             local promoted = source == "provisional" and reply.source == "collected"
             source, saveEpoch, lastError, verifyBeforeWrite = reply.source, reply.save_epoch, nil, false
             if promoted then

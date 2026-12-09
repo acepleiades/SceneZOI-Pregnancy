@@ -32,6 +32,7 @@ function AttemptQueue.new(options)
     local inspect, roll, begin, report = options.inspect, options.roll, options.begin, options.report
     local authorizeHandoff = options.authorizeHandoff
     local cachedExposure, doseReceipts = options.cachedExposure, options.doseReceipts
+    local windowReceipts, restoreWindows, recoveryWarning = options.windowReceipts, false, false
     local onJournalChanged = options.onJournalChanged
     local nowTicks, mayOpenWindow, journalReady = options.nowTicks, options.mayOpenWindow, options.journalReady
     local receiverState = options.receiverState
@@ -277,11 +278,15 @@ function AttemptQueue.new(options)
                         instance_id = attempt.instance_id, session_id = attempt.session_id,
                         actor_id = attempt.actor_id, target_id = attempt.target_id,
                         completion_index = attempt.completion_index, event_index = attempt.event_index,
-                        exposed_at = attempt.exposed_at, native_origin = attempt.native_origin,
+                        draw = attempt.draw, exposed_at = attempt.exposed_at, native_origin = attempt.native_origin,
                         automated = actorDecided and (targetDecided and "both" or "actor")
                             or (targetDecided and "target" or nil),
                     }
                     if changeStatus(exposure, "exposure_open") then
+                        if windowReceipts then
+                            local ok, stamped = pcall(windowReceipts.stamp, exposure)
+                            if not (ok and stamped) then emit("window_receipt_unavailable", attempt, "exposure_open") end
+                        end
                         emit("exposure_opened", attempt, "exposure_open")
                     else
                         resolve(attempt, "journal_unavailable")
@@ -347,6 +352,21 @@ function AttemptQueue.new(options)
 
     function queue:tickExposures()
         if not journalReady or not journalReady() then return end
+        if restoreWindows then
+            local ok, rows = pcall(windowReceipts.read)
+            if ok and rows then
+                restoreWindows = false
+                for _, row in ipairs(rows) do
+                    if journal:recoverExposure(row) then
+                        notifyJournalChanged()
+                        emit("exposure_recovered", row, "exposure_open")
+                    end
+                end
+            elseif not ok and not recoveryWarning then
+                recoveryWarning = true
+                report("window_recovery_waiting", {detail=tostring(rows)})
+            end
+        end
         local ticks = nowTicks()
         if not ticks then return end
         local states = {}
@@ -438,7 +458,12 @@ function AttemptQueue.new(options)
 
     function queue:restore(snapshot)
         self:reset()
-        return journal:restore(snapshot)
+        local ok, errorCode = journal:restore(snapshot)
+        if windowReceipts then
+            windowReceipts.reset()
+            restoreWindows, recoveryWarning = ok, false
+        end
+        return ok, errorCode
     end
 
     return queue
