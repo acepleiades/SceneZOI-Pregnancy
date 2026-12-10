@@ -57,15 +57,35 @@ local function answer(result, responder, manual, mutual, conceptionCapable)
         return "hesitate"
     end
     if manual then return "no_manual" end
-    if result.reason == "avoiding" or (conceptionCapable and result.reason == "risk_averse") then return "no_risk" end
+    if conceptionCapable and (result.reason == "avoiding" or result.reason == "risk_averse") then return "no_risk" end
     return "no"
 end
 
 function StoryDialogue.prompt(result)
     if result.status ~= "player_reply_required" then return end
+    if result.after_oral_removal then
+        return "mod_SpeechBubble_SceneZOIPregnancy_" .. SpeechBubbles.ask_after_oral.row
+    end
     local pool = OPENERS[result.asker_motive or result.motive]
     local key = pool and pool.question or "ask_remove"
     return "mod_SpeechBubble_SceneZOIPregnancy_" .. SpeechBubbles[key].row
+end
+
+local function afterOral(context, result, responder, language)
+    local lines = {}
+    local story = {lines = lines}
+    if not result.player_answer then lines[1] = line(result.asker_id, "ask_after_oral", language) end
+    if result.status == "player_reply_required" then return story end
+    if result.status ~= "yes" and result.status ~= "no" and result.status ~= "hesitate" then return end
+
+    local reply = result.status == "yes" and "after_oral_continue" or "after_oral_restore"
+    lines[#lines + 1] = line(result.responder_id, reply, language)
+    if result.status == "no" and responder.angry and context and context.canLeave
+        and context.canLeave(result.responder_id) == true then
+        story.endEncounter = result.responder_id
+        lines[#lines + 1] = line(result.responder_id, "refusal_walkout", language)
+    end
+    return story
 end
 
 function StoryDialogue.exchange(context, result, profiles)
@@ -73,10 +93,11 @@ function StoryDialogue.exchange(context, result, profiles)
     if type(askerId) ~= "string" or type(responderId) ~= "string" or askerId == responderId then return end
     profiles = profiles or {}
     local asker, responder = profiles[askerId] or {}, profiles[responderId] or {}
+    local language = context and context.language
+    if result.after_oral_removal then return afterOral(context, result, responder, language) end
     local manual = result.decision_origin == "player" and not result.player_answer
     local motive = not manual and (result.asker_motive or result.motive) or nil
     local story = {motive = OPENERS[motive] and motive or nil, lines = {}}
-    local language = context and context.language
 
     if not result.player_answer then
         story.lines[1] = line(askerId, manual and "manual_remove" or opening(result, asker, story.motive), language)

@@ -189,6 +189,11 @@ reset()
 local started = expect(NativePregnancy.begin(SOURCE, RECEIVER, "player"), "started")
 assert(started.state == "PregnancyTest" and started.father_id == SOURCE and started.test_ready
     and started.pregnant and not started.visible)
+assert(not NativePregnancy.pregnancyKnown(RECEIVER), "The concealed test stage must not affect protection")
+all[tonumber(RECEIVER)].bio.state = "PregnancyEarly"
+assert(NativePregnancy.pregnancyKnown(RECEIVER), "The native discovered stage can affect protection")
+assert(not NativePregnancy.pregnancyKnown(SOURCE), "The father is not a pregnant participant")
+all[tonumber(RECEIVER)].bio.state = "PregnancyTest"
 assert(table.concat(effects, ",") == "prepare,stock_test")
 expect(NativePregnancy.begin(SOURCE, RECEIVER, "player"), "already_pregnant")
 assert(#effects == 2)

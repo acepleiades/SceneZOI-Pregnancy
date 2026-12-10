@@ -15,12 +15,15 @@ function ManualProtection.new(options)
         seen = {}
     end
 
-    local function observe(event, host, session, origin, actor, target, row)
+    local function observe(event, host, session, origin, actor, target, row, contact)
         local change = row and row.player_change
-        if not change or row.auto ~= false or change.toggle ~= "enabled"
-            or type(row.policy_revision) ~= "number" or (seen[session][actor] or 0) >= row.policy_revision then return end
-        seen[session][actor] = row.policy_revision
+        local stamp = change and (change.id or row.policy_revision)
+        if type(stamp) ~= "number" or (seen[session][actor] or 0) >= stamp then return end
+        seen[session][actor] = stamp
+        if options.changed then options.changed(event, host, actor, row, contact) end
+        if row.auto ~= false or change.toggle ~= "enabled" then return end
         if not target or (change.participant_id ~= actor and change.participant_id ~= target) then return end
+        if change.scope and (change.scope.other_id ~= target or change.scope.action) then return end
         if not options.adults(actor, target) then return end
 
         local chooser = change.participant_id
@@ -31,12 +34,13 @@ function ManualProtection.new(options)
         for _, participant in ipairs(event.participants) do
             beforeLease[participant.id] = participant.autonomy_at_entry
         end
+        local conceptionCapable = not (options.pregnancyKnown and options.pregnancyKnown(target))
         local context = {session_id=session, instance_id=host, scene_id=event.node_id, node_id=event.node_id,
             actor_id=actor, target_id=target, revision=event.revision, origin=origin,
             stage=event.plan and event.plan.stage, focused=event.focused == true, protection="on",
             before_lease=beforeLease, policy_revision=row.policy_revision, task_holds=Pairs.speechTasks(event),
             active_seconds=tonumber((event.result_facts or {}).playing_seconds) or 0,
-            beat=percent >= 75 and "late" or percent >= 45 and "middle" or "opening", conception_capable=true}
+            beat=percent >= 75 and "late" or percent >= 45 and "middle" or "opening", conception_capable=conceptionCapable}
         if change.mode == "on" and row.on == true and change.previous_on == false then
             options.restored(context, chooser)
             return
@@ -59,9 +63,14 @@ function ManualProtection.new(options)
         local policy = (event.participant_policies or {})[POLICY]
         if not policy or not policy.visible or not policy.participants then return end
         seen[session] = seen[session] or {}
-        local contacts = event.node_kind == "loop" and event.content_rating == "EXPLICIT" and Pairs.contacts(event) or {}
+        local eligible = event.node_kind == "loop" and event.content_rating == "EXPLICIT"
+        local contacts = eligible and Pairs.contacts(event) or {}
+        local nonCoital, conflicts, seenNonCoital = {}, {}, {}
+        if eligible then nonCoital, conflicts, seenNonCoital = Pairs.nonCoitalBarrierContacts(event) end
         for actor, row in pairs(policy.participants) do
-            observe(event, host, session, origin, actor, contacts[actor], row)
+            local contact = nonCoital[actor]
+            if not contacts[actor] and conflicts[actor] and seenNonCoital[actor] then contact = false end
+            observe(event, host, session, origin, actor, contacts[actor], row, contact)
         end
     end
 

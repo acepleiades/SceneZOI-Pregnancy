@@ -13,6 +13,39 @@ same rule. Earlier prototypes used a reviewed scene ID, then a fingerprint
 or an internal-finish marker. Those requirements belonged to the builds
 described in the historical checkpoints below.
 
+An effective pair agreement uses the exact committed receipt for the
+recipient to prove autonomous or player-approved authority. The Lua
+regression tests exercise this path through the NPC invitation, cleanup,
+the emergency contraception window and handoff. The legacy action-scoped
+receipt remains supported. The lower-priority default for a discovered
+pregnancy carries no decision authority.
+
+The discovered-pregnancy default activates with inZOI's visible pregnancy
+state. It can be registered during a playing lead-in and resolves for
+each matching barrier action with that partner. Starting directly on a
+matching action applies the default on the first guarded policy update.
+The hidden native test state keeps the player's usual policy and dialogue.
+
+A manual OFF click during a protected non-vaginal action applies to the
+current pair and activity. On the pair's first vaginal entry, protection
+is on while the partner reacts or answers a native choice card. The response
+then sets protection for that pair through the rest of the session. This
+uses the active action metadata, so both automatic stages and manual
+navigation work. A prior agreement already covers the pair. Turning
+protection back on cancels the pending exchange, and discovered pregnancy
+keeps the automatic transition silent.
+
+With a framework that supports `participant_policy_player_scope`, the
+Barrier button uses the currently resolved wearer and partner. A direct OFF
+click in a vaginal scene carries for that pair. The same button for a
+different partner keeps both pairs' decisions separate. Turning AUTO back
+on clears the active pair's explicit choice and restores its normal policy.
+A shared wearer with ambiguous contacts stays under the existing policy.
+
+In Pregnancy playtest 2, the installed build showed OFF with AUTO on
+through oral and vaginal activities after a confirmed native pregnancy.
+Manual ON survived navigation. Switching AUTO back on restored OFF.
+
 The ModKit Lua suite passed with this rule. An offline check replayed
 male excitement completions from all eight current HZoi vaginal loops.
 The original scene declarations classified as `unprotected_candidate`
@@ -58,7 +91,6 @@ Run from the repository root with the installed ModKit's Lua DLL.
 python tests/run.py --modkit-root "S:/Epic Games/inZOIModKit"
 node tests/journal-store.cjs
 node tests/journal-view.cjs
-node tests/protection-prompt.cjs
 ```
 
 `workspace/lua/B2/SceneZOIAddon/` is a copy of the public SceneZOI 1.8.6 SDK.
@@ -683,18 +715,30 @@ ordinary autonomy and rechecks live native permissions before committing
 an automatic agreement.
 
 If an eligible NPC asks a focused Zoi who needs a player answer, Pregnancy
-opens a modal with **(To Name)**, the localized question, and **Yes** and
-**No** buttons. The UI app pauses the game clock and releases its pause
-when the player answers or the request closes. A dismissal makes no choice.
+opens a native Common ChoiceCard with the two portraits, localized
+question, and contextual responses. inZOI pauses and resumes the game
+through its own popup lifecycle. Each card has a negative timeout default.
+A dismissal makes no choice.
 Before accepting a response, Pregnancy rechecks the active session and
 scene, the controlled responder, the directed pair, and the wearer's policy
-revision and committed state. **Yes** plays the reply before committing OFF
-for that pair, with lead-in agreements taking effect at the qualifying
-coital stage. **No** plays the personality-shaped refusal and follow-up
+revision and committed state. **Let’s go without it.** plays the reply before
+committing OFF for that pair. On a host with `participant_policy_pair_scope`, the
+agreement applies to later Barrier Protection actions between those Zois,
+including oral activity before coitus. Each partner has its own committed
+receipt. Conception still uses the directed vaginal action at task completion.
+**Let’s keep it on.** plays the personality-shaped refusal and follow-up
 while leaving the protection policy in place. A qualifying OFF finish
 with a confirmed prompt agreement is player-authorized, including in an
 NPC-started encounter. The encounter's recorded launch origin still
 identifies the NPC.
+
+In Pregnancy playtest 2, the native popup held the simulation clock and scene
+task progress under `ChoiceCardPopup`. Accepting played Jaewoo's reply and
+applied OFF. Declining or letting the timer expire kept protection on. A
+direct switch after declining still applied OFF with Jaewoo's native Allow
+Pregnancy disabled, and Minah responded. An accepted agreement also carried
+through fellatio and back to the vaginal scene in the same session.
+[Choice card manager](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/systems/fb2choicecardmanager/)
 
 In retail build `20261208.17895.W-364526`, Minah clicked OFF while
 Jaewoo wore protection. The switch receipt attributed the decision to

@@ -7,9 +7,14 @@ local function fixture(controlled, origin)
     local data = {controlled=controlled, calls={}, records={}, committed={}}
     local staged = Staged.new({
         addonId=ADDON, supports=function() return true end, registered=function() return true end,
+        pairScopes=function() return data.pairScopes == true end,
+        pregnancyKnown=function(id) return data.knownPregnancy == id end,
         adults=function() return true end, controlled=function() return data.controlled end,
         jitter=function() return 0 end,
-        manuallyAsked=function() return data.manual == true end,
+        manuallyAsked=function(session, actor, target)
+            assert(session == SESSION and actor == "101" and target)
+            return data.manual == true or data.manualTarget == target
+        end,
         authority=function(id, entry)
             return {autonomy_enabled=entry == true and id~=data.disabledZoi,
                 allow_pregnancy=not data.disallowPregnancy and id~=data.disallowedZoi}
@@ -40,6 +45,11 @@ local function fixture(controlled, origin)
             if op == "set_participant_policy" then
                 assert(not data.change, "duplicate policy write")
                 data.change = args
+                data.writeReply = complete
+                if data.pairScopes then
+                    data.writes = (data.writes or 0) + 1
+                    return "client.1." .. tostring(data.writes + 1)
+                end
                 return "client.1.2"
             elseif op == "get_session" then
                 if data.deferProof then data.reply = complete
@@ -64,7 +74,7 @@ local function fixture(controlled, origin)
         participant_policies={[POLICY]={visible=true,participants={["101"]=row},delegates={ADDON}}},
     }
     data.event = function() staged:onEvent(snap,HOST) end
-    data.tick = function() staged:tick(1) end
+    data.tick = function(now) staged:tick(now or 1) end
     data.settle = function(shown) data.dialogue.settle(shown) end
     data.authority = function(host, actor, target)
         return staged:conceptionAuthority(snap, host or HOST, actor or "101", target or "202")
@@ -78,6 +88,18 @@ disabled.snapshot.participants[1].autonomy_at_entry = false
 disabled.snapshot.participants[2].autonomy_at_entry = false
 disabled.event()
 assert(not disabled.change and #disabled.records==0)
+
+local pregnant = fixture("101", "player")
+pregnant.knownPregnancy = "202"
+pregnant.event()
+assert(not pregnant.dialogue and not pregnant.prompt and #pregnant.calls == 0,
+    "A discovered pregnancy needs no lead-in negotiation")
+pregnant.row.on = true
+pregnant.snapshot.plan.stage = 3
+pregnant.snapshot.actions = {{type="vaginal_sex", actor="a", target="b"}}
+pregnant.event()
+assert(not pregnant.dialogue and not pregnant.prompt and #pregnant.calls == 0,
+    "An explicit request to keep protection stays free of automatic pregnancy dialogue")
 
 local blocked = fixture("101","player")
 blocked.disallowPregnancy=true
@@ -96,6 +118,12 @@ local paused = fixture("101","player")
 paused.snapshot.game_scale=0
 paused.event()
 assert(not paused.change and #paused.records==0)
+
+local manualNavigation = fixture("101", "player")
+manualNavigation.snapshot.plan.auto_mode = false
+manualNavigation.event()
+assert(not manualNavigation.dialogue and not manualNavigation.change,
+    "Auto Mode off cannot start a new planned negotiation")
 
 local unknownAuthority = fixture("101","player")
 unknownAuthority.snapshot.participants[2].autonomy_at_entry = nil
@@ -197,6 +225,43 @@ local function contact(data, stage, node)
     data.snapshot.name = "node_entered"
     data.event()
 end
+
+local retry = fixture("101", "player")
+retry.pairScopes = true
+contact(retry, 3, "test.contact")
+local retryDialogue = retry.dialogue
+local retryReleases = 0
+retryDialogue.settle(true, function() retryReleases = retryReleases + 1 end, "speech.1")
+assert(retry.change.scope.other_id == "202")
+retry.writeReply({ok=false, code="session_not_ready"})
+retry.change = nil
+retry.snapshot.name = "addon_control_changed"
+retry.event()
+retry.tick(2)
+assert(retry.dialogue == retryDialogue and retry.writes == 2 and retry.change.scope.other_id == "202"
+    and retry.change.speech_key == "speech.1" and retryReleases == 0,
+    "A busy attachment retries the same verified choice without another exchange")
+retry.row.pair_scopes = {["202"] = {mode="off", change={addon_id=ADDON,request_id="client.1.3"}}}
+retry.row.active_pair_scopes = {["202"]=true}
+retry.row.on, retry.row.auto = false, false
+retry.event()
+retry.event()
+assert(retryReleases == 1 and #retry.committed == 1 and retry.authority(),
+    "An acknowledged retry commits and releases the speech hold once")
+
+local supersededRetry = fixture("101", "player")
+supersededRetry.pairScopes = true
+contact(supersededRetry, 3, "test.contact")
+local supersededReleases = 0
+supersededRetry.dialogue.settle(true, function() supersededReleases = supersededReleases + 1 end, "speech.2")
+supersededRetry.writeReply({ok=false, code="session_not_ready"})
+supersededRetry.change = nil
+supersededRetry.manualTarget = "202"
+supersededRetry.snapshot.name = "addon_control_changed"
+supersededRetry.event()
+supersededRetry.tick(2)
+assert(supersededRetry.writes == 1 and not supersededRetry.change and supersededReleases == 1,
+    "A manual choice for this partner invalidates the retry and releases its hold")
 
 local declined = fixture("101","player")
 declined.disallowedZoi="101"
@@ -406,3 +471,86 @@ offscreen.event()
 assert(offscreen.dialogue.context.focused==false and offscreen.dialogue.context.target_id=="303")
 offscreen.settle(true)
 assert(offscreen.change.scope.other_id=="303")
+
+-- An agreement at an unprotected lead-in stays dormant until the host
+-- resolves a policy contact. Oral contact can apply it before coitus.
+local dormant = fixture("101", "player")
+dormant.pairScopes = true
+dormant.event()
+assert(dormant.dialogue.context.lead_in and dormant.dialogue.result.status == "yes")
+dormant.settle(true)
+assert(not dormant.change.expected_on and dormant.change.scope.action == nil and dormant.change.scope.other_id == "202")
+dormant.row.pair_scopes = {["202"]={mode="off",change={addon_id=ADDON,request_id="client.1.2"}}}
+dormant.event()
+assert(#dormant.committed==0 and dormant.records[2].kind=="staged_protection_committed")
+dormant.snapshot.actions = {{type="fellatio", actor="b", target="a"}}
+dormant.snapshot.plan.stage, dormant.snapshot.revision, dormant.snapshot.node_id = 3, 2, "test.oral"
+dormant.row.active_pair_scopes = {["202"]=true}
+dormant.row.auto = false
+dormant.event()
+assert(#dormant.committed==1 and dormant.records[3].payload.stage==3 and not dormant.authority())
+dormant.snapshot.actions = {{type="vaginal_sex", actor="a", target="b"}}
+dormant.snapshot.plan.stage, dormant.snapshot.revision, dormant.snapshot.node_id = 4, 3, "test.contact"
+dormant.event()
+assert(#dormant.authority()==2 and dormant.writes==1 and #dormant.committed==1, "The same agreement carries forward once")
+dormant.snapshot.plan.auto_mode = false
+dormant.snapshot.name = "plan_auto_mode_changed"
+dormant.event()
+dormant.snapshot.node_id, dormant.snapshot.revision = "test.manual_contact", 4
+dormant.snapshot.name = "node_entered"
+dormant.event()
+assert(#dormant.authority()==2 and dormant.writes==1 and #dormant.committed==1,
+    "Manual navigation preserves an already accepted active pair agreement")
+
+-- In a group, a second consent adds its own receipt. Returning to the
+-- first partner picks up that receipt without another policy request.
+local multi = fixture("101", "player")
+multi.pairScopes = true
+local groupSnap = multi.snapshot
+groupSnap.participants[3] = {id="303", role="guest", body="female", autonomy_at_entry=true}
+groupSnap.start_origin = {source="manual_picker",operation="start",background=false,planned=false,initiator_id="101"}
+groupSnap.plan, groupSnap.addon_id, groupSnap.addon_context = nil, nil, nil
+groupSnap.actions = {{type="vaginal_sex", actor="a", target="b"}}
+multi.row.on = true
+multi.event()
+multi.settle(true)
+assert(multi.change.scope.other_id == "202" and multi.change.scope.action == nil)
+multi.row.pair_scopes = {["202"]={mode="off",change={addon_id=ADDON,request_id="client.1.2"}}}
+multi.row.active_pair_scopes = {["202"]=true}
+multi.row.on, multi.row.auto = false, false
+multi.event()
+assert(multi.authority(HOST,"101","202") and not multi.authority(HOST,"101","303"))
+
+groupSnap.actions = {{type="fellatio", actor="guest", target="a"}}
+groupSnap.node_id, groupSnap.revision = "test.other_oral", 2
+multi.row.active_pair_scopes = nil
+multi.row.on, multi.row.auto = true, true
+multi.change, multi.dialogue = nil, nil
+multi.event()
+assert(not multi.dialogue and not multi.change and not multi.authority(HOST,"101","303"))
+
+groupSnap.actions = {{type="vaginal_sex", actor="a", target="guest"}}
+groupSnap.node_id, groupSnap.revision = "test.other_partner", 3
+multi.event()
+assert(multi.dialogue.context.target_id=="303")
+multi.settle(true)
+assert(multi.change.scope.other_id=="303")
+multi.row.pair_scopes["303"] = {mode="off",change={addon_id=ADDON,request_id="client.1.3"}}
+multi.row.active_pair_scopes = {["303"]=true}
+multi.row.on, multi.row.auto = false, false
+multi.event()
+assert(multi.authority(HOST,"101","303") and not multi.authority(HOST,"101","202"))
+
+groupSnap.actions[1].target = "b"
+groupSnap.node_id, groupSnap.revision = "test.return_to_first", 4
+multi.row.active_pair_scopes = {["202"]=true}
+multi.event()
+assert(multi.writes==2 and multi.authority(HOST,"101","202") and #multi.committed==2)
+multi.manualTarget = "303"
+assert(multi.authority(HOST,"101","202"),
+    "The second partner's manual choice cannot invalidate the first partner's committed authority")
+multi.manualTarget = "202"
+assert(not multi.authority(HOST,"101","202"), "The current pair's manual choice supersedes its staged agreement")
+multi.manualTarget = nil
+multi.row.active_pair_scopes = {["303"]=true}
+assert(not multi.authority(HOST,"101","202"), "A dormant receipt cannot authorize a finish with the wrong partner")

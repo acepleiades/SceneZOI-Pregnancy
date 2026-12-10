@@ -85,7 +85,7 @@ local angry = {["202"] = {angry = true}}
 story = Dialogue.exchange({}, manual, angry)
 checkLine(story, 2, "202", "no_manual")
 assert(#story.lines == 2 and not story.endEncounter, "Only the NPC responds to a manual choice")
-local canLeave = {canLeave = function(id) return id == "202" end}
+local canLeave = {conception_capable = true, canLeave = function(id) return id == "202" end}
 story = Dialogue.exchange(canLeave, manual, angry)
 checkLine(story, 2, "202", "no_manual_walkout")
 assert(#story.lines == 2 and story.endEncounter == "202")
@@ -98,12 +98,13 @@ refused.reason = "risk_averse"
 checkLine(Dialogue.exchange({conception_capable=true},refused), 2, "202", "no_risk")
 checkLine(Dialogue.exchange({conception_capable=false},refused), 2, "202", "no")
 refused.reason = "avoiding"
+checkLine(Dialogue.exchange({conception_capable=false},refused), 2, "202", "no")
 local personalities = {["101"] = {angry = true}, ["202"] = {traits = {Helper = true}}}
 story = Dialogue.exchange(canLeave, refused, personalities)
 checkLine(story, 2, "202", "no_risk")
 checkLine(story, 3, "101", "refusal_accept")
 assert(not story.endEncounter and Dialogue.memory(refused, "asker", story) == "protected_refusal")
-local askerMayLeave = {canLeave = function(id) return id == "101" end}
+local askerMayLeave = {conception_capable = true, canLeave = function(id) return id == "101" end}
 story = Dialogue.exchange(askerMayLeave, refused, personalities)
 checkLine(story, 3, "101", "refusal_walkout")
 assert(story.endEncounter == "101")
@@ -131,3 +132,13 @@ story = {lines = Dialogue.restoration("202", "101")}
 checkLine(story, 1, "202", "manual_restore")
 checkLine(story, 2, "101", "reassure")
 assert(#Dialogue.restoration("202") == 1)
+
+local transition = exchange("player_reply_required", nil)
+transition.after_oral_removal = true
+assert(Dialogue.prompt(transition) == "mod_SpeechBubble_SceneZOIPregnancy_AskAfterOral")
+transition.status, transition.decision_origin = "no", "player"
+story = Dialogue.exchange(canLeave, transition, angry)
+checkLine(story, 1, "101", "ask_after_oral")
+checkLine(story, 2, "202", "after_oral_restore")
+checkLine(story, 3, "202", "refusal_walkout")
+assert(#story.lines == 3 and story.endEncounter == "202")

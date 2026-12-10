@@ -32,6 +32,17 @@ local function wholeBetween(value, minimum, maximum)
     return 0
 end
 
+local function commitmentBonus(profile, closeness)
+    return bit(profile.committed == true and closeness > 0)
+end
+
+function Conversation.closenessMotiveScore(profile)
+    local traits = type(profile.traits) == "table" and profile.traits or {}
+    local closeness = wholeBetween(profile.closeness, 0, 2)
+    return 1 + 2 * bit(traits.Romantic) + bit(traits.Needy) + closeness
+        + bit(profile.touched) + commitmentBonus(profile, closeness)
+end
+
 local function bestMotive(motives, participant, beat)
     local top, ties = -math.huge, {}
     for _, motive in ipairs(motives) do
@@ -61,13 +72,14 @@ local function score(profile, participant, context, proposing)
     local motives = {
         {name = "sensation", score = 1 + 2 * bit(traits.Adventurer) + bit(traits.Flirt) + heat},
         {name = "thrill", score = 1 + 3 * bit(traits.Cooperator) + bit(traits.Adventurer) + heat + unfamiliar - riskAverse},
-        {name = "closeness", score = 1 + 2 * bit(traits.Romantic) + bit(traits.Needy) + closeness + bit(profile.touched)},
+        {name = "closeness", score = Conversation.closenessMotiveScore(profile)},
     }
     local familyContext = bit(profile.family_context)
     if context.conception_capable == true and (trying == 1 or familyContext == 1) then
         motives[#motives + 1] = {
             name = "conceive_now",
-            score = 4 * trying + 3 * familyContext + closeness + positive - 3 * avoiding - unfamiliar,
+            score = 4 * trying + 3 * familyContext + closeness + positive - 3 * avoiding - unfamiliar
+                + commitmentBonus(profile, closeness),
         }
     end
     if late == 1 and (not proposing or profile.own_high == true or traits.Adventurer == true or traits.Cooperator == true) then

@@ -26,6 +26,31 @@ function M.key(actor, target)
     return actor .. ":" .. target
 end
 
+-- For these barrier actions the wearer is the target of the animation metadata.
+local oral = {fellatio=true, deep_throating=true, penile_licking=true}
+
+function M.nonCoitalBarrierContacts(snapshot)
+    local contacts, conflicts, seen = {}, {}, {}
+    for _, action in ipairs(Client.actions(snapshot)) do
+        local kind = action.type
+        if oral[kind] or kind == "anal_sex" or kind == "vaginal_sex" then
+            local wearer, partner = action.actor, action.target
+            if oral[kind] then wearer, partner = partner, wearer end
+            if wearer then
+                if kind ~= "vaginal_sex" then seen[wearer] = true end
+                local old = contacts[wearer]
+                if kind == "vaginal_sex" or not partner or wearer == partner or old and old.target ~= partner then
+                    conflicts[wearer] = true
+                elseif not old then
+                    contacts[wearer] = {target=partner, action=kind}
+                end
+            end
+        end
+    end
+    for wearer in pairs(conflicts) do contacts[wearer] = nil end
+    return contacts, conflicts, seen
+end
+
 function M.speechTasks(snapshot)
     local ids = {}
     for _, person in ipairs(snapshot.participants or {}) do

@@ -1,82 +1,113 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local PlayerPrompt = require("SceneZOIPregnancy.PlayerPrompt")
-local Json = require("SceneZOIAddon.Json")
-local Relay = dofile("workspace/lua/B1/SceneZOIPregnancy/PromptRelay.lua")
-
 local now = 100
 os.time = function() return now end
-local mailbox, answers, owner = {}, {}, {}
-local actor = {Value=101}
-local component = {GetOwner=function()
-    return {GetEntityId=function() return actor end}
+
+local accepted = "SceneZOIPregnancy_PromptAccepted"
+local declined = "SceneZOIPregnancy_PromptDeclined"
+local cardId = "SceneZOIPregnancy_Protection_AskConceive"
+local function adult(id)
+    local tags = {}
+    local person = {id={Value=id}, tags=tags}
+    function person:GetEntityId() return self.id end
+    function person:HasTag(tag) return self.tags[tag] == true end
+    function person:RemoveTag_WithLock(tag) self.tags[tag] = nil end
+    return person
+end
+
+local asker, responder, unrelated = adult(100), adult(101), adult(202)
+local people = {["100"]=asker, ["101"]=responder, ["202"]=unrelated}
+package.loaded["SceneZOIPregnancy.ConversationProfiles"] = {findAdult=function(id) return people[id] end}
+local cards = {CurrentEvent={ChoiceCardId="None"}, ChoiceCardEventQueue={}}
+function cards:AddChoiceCardEventByChoiceCardId(id, sender, receiver)
+    assert(id == cardId and sender.Value == asker.id.Value and receiver.Value == responder.id.Value)
+    self.event = {ChoiceCardId=id, SenderEntityId=sender, ReceiverEntityId=receiver}
+end
+function cards:OnFinishChoiceCardEvent()
+    error("The add-on must not close arbitrary native cards.")
+end
+
+inzoi = {getB2Manager=function(id)
+    assert(id == "FB2ChoiceCardManager")
+    return cards
 end}
-local prompt = PlayerPrompt.new()
-inzoi = {
-    FB1EntityId = function() return {} end,
-    cli = {execute=function(command)
-        local action, key, arg = command:match("^uimod%.cfg_(%a+) .* key=(%a+)(.*)$")
-        if action == "save" then
-            mailbox[key] = assert(arg:match("^ value=(.+)$"))
-            return true
-        end
-        if action == "load" then return true, "", Json.encode({value=mailbox[key]}) end
-        error(command)
-    end},
-    message = {
-        send_to_client=function(id, kind, content)
-            assert(id.Value == actor.Value and kind == Relay.REQUEST)
-            Relay.receive(owner, component, content)
-        end,
-        send_to_sim=function(id, kind, content)
-            assert(kind == PlayerPrompt.REPLY)
-            prompt:receive(content, id)
-        end,
-    },
-}
 
+local answers = {}
+local prompt = require("SceneZOIPregnancy.PlayerPrompt").new()
 local function request()
-    return Json.decode((mailbox.request:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end)))
+    return prompt:open("100", "101", "mod_SpeechBubble_SceneZOIPregnancy_AskConceive", function(answer)
+        answers[#answers+1] = answer == nil and "dismiss" or answer
+    end)
 end
 
-local function open()
-    return assert(prompt:open("101", "민아 구", "mod_SpeechBubble_SceneZOIPregnancy_AskConceive", "ko-kr", function(choice)
-        answers[#answers+1] = choice == nil and "dismiss" or choice
-    end))
-end
+cards.CurrentEvent = {ChoiceCardId="Stock_Relationship"}
+assert(request() == false and not prompt:isOpen(), "An active stock card takes precedence")
+cards.CurrentEvent = {ChoiceCardId="None"}
+cards.ChoiceCardEventQueue = {{}}
+assert(request() == false and not prompt:isOpen(), "A queued stock card takes precedence")
+cards.ChoiceCardEventQueue = {Num=function() return 1 end}
+assert(request() == false and not prompt:isOpen(), "Native wrapped queues take precedence")
+cards.ChoiceCardEventQueue = {}
 
-local close = open()
-local first = request()
-assert(first.open and first.name == "민아 구" and first.expires_at > now and first.language == "ko-kr")
-assert(first.target_id == "101" and first.question_id == "mod_SpeechBubble_SceneZOIPregnancy_AskConceive")
-prompt:receive(first.token .. "|yes", {Value=202})
-assert(#answers == 0)
-mailbox.reply = first.token .. "|shown"
-Relay.tick(owner)
-now = first.expires_at + 1
-Relay.tick(owner)
-assert(#answers == 0 and request().open, "A visible prompt can wait beyond its delivery timeout")
-mailbox.reply = first.token .. "|no"
-now = now + 1
-Relay.tick(owner)
-assert(answers[1] == false and not request().open)
-prompt:receive(first.token .. "|yes", actor)
-assert(#answers == 1)
+responder.tags[accepted] = true
+local closeFirst = assert(request())
+assert(not responder:HasTag(accepted), "Reopening clears stale receipt tags")
+assert(request() == false and prompt:isOpen())
+cards.CurrentEvent = cards.event
+prompt:tick()
+now = now + 9
+prompt:tick()
+assert(#answers == 0 and prompt:isOpen(), "Visible cards use the native timer")
 
-open()
-local second = request()
-assert(second.token ~= first.token)
-close()
-assert(request().open and request().token == second.token, "An older close cannot remove a later prompt")
-mailbox.reply = second.token .. "|yes"
-Relay.tick(owner)
-assert(answers[2] == true and not request().open)
+cards.CurrentEvent = {ChoiceCardId="None"}
+responder.tags[declined] = true
+prompt:tick()
+assert(answers[1] == false and not prompt:isOpen(), "A native decline or negative timeout keeps protection")
+assert(not responder:HasTag(declined))
 
-open()
-now = request().expires_at
-Relay.tick(owner)
-assert(answers[3] == "dismiss" and not request().open, "An undelivered prompt expires without a choice")
+assert(request())
+closeFirst()
+assert(prompt:isOpen(), "A retired cancel callback cannot cancel a newer card")
+responder.tags[accepted] = true
+prompt:tick()
+assert(answers[2] == true and not prompt:isOpen(), "A receipt arriving before the first presentation tick is accepted")
+assert(not responder:HasTag(accepted))
 
-open()
+assert(request())
+asker.tags[accepted], unrelated.tags[accepted] = true, true
+now = now + 8
+prompt:tick()
+assert(answers[3] == "dismiss" and not prompt:isOpen(), "A failed delivery or other person's receipt cannot accept")
+
+assert(request())
+cards.CurrentEvent = cards.event
+prompt:tick()
+cards.CurrentEvent = {ChoiceCardId="Stock_Visitor"}
+prompt:tick()
+assert(prompt:isOpen(), "Native completion gets time to commit its receipt")
+now = now + 2
+prompt:tick()
+assert(answers[4] == "dismiss" and not prompt:isOpen(), "A popup closed without an answer leaves no decision")
+assert(cards.CurrentEvent.ChoiceCardId == "Stock_Visitor")
+cards.CurrentEvent = {ChoiceCardId="None"}
+
+assert(request())
+responder.tags[accepted], responder.tags[declined] = true, true
+prompt:tick()
+assert(answers[5] == "dismiss" and not prompt:isOpen(), "Conflicting receipts cannot accept")
+
+assert(request())
 prompt:reset()
-assert(not request().open and #answers == 3)
-print("Pregnancy prompt relay tests passed")
+responder.tags[accepted] = true
+prompt:tick()
+assert(not prompt:isOpen() and #answers == 5, "A late answer to a cancelled request cannot resolve it")
+assert(request() and not responder:HasTag(accepted))
+prompt:reset()
+
+cardId = "SceneZOIPregnancy_Protection_AskAfterOral"
+assert(prompt:open("100", "101", "mod_SpeechBubble_SceneZOIPregnancy_AskAfterOral", function(answer)
+    answers[#answers+1] = answer
+end))
+responder.tags[accepted] = true
+prompt:tick()
+assert(answers[6] == true and not prompt:isOpen(), "The transition card uses the same recipient-only answer receipt")
+print("Pregnancy native ChoiceCard tests passed")

@@ -16,7 +16,7 @@ NATIVE_CULTURES = {"en", "ko", "de-DE", "es-ES", "fr-FR", "it-IT", "ja-JP", "nl-
 
 def check_localization():
     directory = ROOT / "workspace" / "Content" / "StringTableExport"
-    for name in ("Buff", "InteractionBag", "RelationshipRecord", "SpeechBubble"):
+    for name in ("Buff", "ChoiceCard", "InteractionBag", "RelationshipRecord", "SpeechBubble"):
         path = directory / f"RuntimeText_{name}.json"
         table = json.loads(path.read_text(encoding="utf-8"))
         entries, translations = table["Entries"], table["Texts"]
@@ -30,6 +30,47 @@ def check_localization():
                 if not isinstance(text, str) or not text.strip() or (culture != "en" and text == english):
                     raise ValueError(f"{path.name}: missing translation for {key} in {culture}")
         print(f"PASS {path.name} ({len(entries)} rows in {len(NATIVE_CULTURES)} languages)", flush=True)
+
+
+def check_choice_cards():
+    directory = ROOT / "workspace" / "Content"
+
+    def table(name):
+        path = directory / "StringTableExport" / f"RuntimeText_{name}.json"
+        return json.loads(path.read_text(encoding="utf-8"))["Texts"]
+
+    def rows(name):
+        path = directory / "JsonPatch" / f"{name}_patch.json"
+        patch = json.loads(path.read_text(encoding="utf-8"))
+        return {entry["Value"]["Id"]: entry["Value"] for entry in patch["PatchList"]}
+
+    speech_prefix = "mod_SpeechBubble_SceneZOIPregnancy_"
+    card_prefix = "SceneZOIPregnancy_Protection_"
+    text_prefix = "mod_ChoiceCard_SceneZOIPregnancy_"
+    questions = {key.removeprefix(speech_prefix): line for key, line in table("SpeechBubble").items()
+                 if key.startswith(speech_prefix + "Ask")}
+    texts = table("ChoiceCard")
+    cards = rows("ChoiceCard")
+    scripts = rows("Script_ChoiceCard")
+    if cards.keys() != {card_prefix + question for question in questions}:
+        raise ValueError("Native ChoiceCards must cover all protection questions")
+    for question, translations in questions.items():
+        card = cards[card_prefix + question]
+        if card["DefaultSelect"] != "Negative" or card["ChoiceCardType"] != "Common":
+            raise ValueError(f"{question}: timeout must choose to keep protection")
+        if card["MessageStrId"] != text_prefix + question or texts[card["MessageStrId"]] != translations:
+            raise ValueError(f"{question}: the speech bubble and native card must match in every language")
+        for side, suffix in (("Positive", "Accepted"), ("Negative", "Declined")):
+            answer, = card[f"{side}ChoiceCardAnswers"]
+            tag = "SceneZOIPregnancy_Prompt" + suffix
+            if answer["FinishScriptIds"] != [tag] or any(
+                answer[field] for field in ("TitleStrId", "ResultStrId", "AnswerStrId")
+            ):
+                raise ValueError(f"{question}: {side.lower()} must resolve directly with its own receipt")
+            receipt, = scripts[tag]["Scripts"][0]["Executes"]
+            if receipt["BaseObject"] != "Self" or receipt["Command"] != "AddEntityTag" or receipt["S1"] != tag:
+                raise ValueError(f"{tag}: must only stamp the recipient")
+    print(f"PASS {len(cards)} native protection ChoiceCards and response scripts", flush=True)
 
 
 def bind(lua):
@@ -70,6 +111,7 @@ def main():
     parser.add_argument("--modkit-root", type=Path, required=True)
     options = parser.parse_args()
     check_localization()
+    check_choice_cards()
     subprocess.run([sys.executable, str(ROOT / "tools/sync_speech_timing.py"), "--check"], check=True)
     dll = options.modkit_root.resolve() / "inZOIModKit" / "Binaries" / "Win64" / "Lua.dll"
     if not dll.is_file():

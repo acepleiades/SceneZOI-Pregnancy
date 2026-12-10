@@ -100,3 +100,16 @@ do
     hesitation.responder_id = ASKER
     assert(Consequences.relationship(hesitation, facts) == nil)
 end
+
+do
+    local spouse = {available = true, closeness = 1, committed = true, relationship_stat = "Family",
+        traits = {Romantic = true}}
+    local refusal = ask("opening", spouse, cautious)
+    local facts = {cleanup_succeeded = true, refusal_shared = true, asker_at_decision = spouse}
+    local effect = Consequences.relationship(refusal, facts)
+    assert(effect and effect.stat == "Family" and effect.delta == -2 and effect.reason == "refusal_stung",
+        "Relationship fallout uses the same closeness motive and the spouse's Family stat")
+    facts.reassurance = {concern_expressed = true, offered = true, accepted = true}
+    effect = Consequences.relationship(refusal, facts)
+    assert(effect.stat == "Family" and effect.delta == 2 and effect.reason == "reassured")
+end

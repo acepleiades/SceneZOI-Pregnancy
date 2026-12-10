@@ -64,6 +64,16 @@ function NativePregnancy.discoveryState(receiverId)
     if ok then return state end
 end
 
+function NativePregnancy.pregnancyKnown(receiverId)
+    local ok, known = pcall(function()
+        local bio = findLivingAdult(receiverId)
+        if not bio or bio:IsPregnant(true) ~= true then return false end
+        local stage = bio:GetCurrentPregnancyState()
+        return type(stage) == "string" and stage ~= "" and stage ~= "None" and stage ~= TEST_STAGE
+    end)
+    return ok and known == true
+end
+
 function NativePregnancy.disclosureState(partnerId)
     local ok, state = pcall(function()
         local _, buffs = findLivingAdult(partnerId)

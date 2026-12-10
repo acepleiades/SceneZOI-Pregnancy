@@ -68,6 +68,15 @@ local function parentingActive(zoi, components)
     return type(step) == "number" and math.tointeger(step) ~= nil and step >= 0
 end
 
+local function namedPartner(relationship, otherId)
+    local data = relationship:FindRelationshipData(otherId)
+    for _, entry in ipairs(data and data.RelationshipInfoList or {}) do
+        local name = tostring(entry.Id):lower()
+        if name == "youth_lover" or name == "engagement" then return true end
+    end
+    return false
+end
+
 function Profiles.read(who, other, snapshot)
     local ok, zoi, bio = pcall(resolve, who)
     if not ok or not zoi then return end
@@ -86,19 +95,19 @@ function Profiles.read(who, other, snapshot)
         if not partner then return false end
         return partner:GetEntityId().Value == otherId.Value
     end)
-    local function score(stat)
-        if not otherId then return end
-        return optional(function()
-            local component = zoi:GetComponent(components.Relationship)
-            local value = component and component:FindRelationshipStatData(otherId, stat)
-            return value and tonumber(value.Value)
-        end)
-    end
-    local romance = score("Romance")
-    local family = spouse == true and score("Family")
-    profile.closeness = ((romance or 0) >= 60 or (family or 0) >= 30) and 2
-        or ((romance or 0) >= 50 or (family or 0) >= 10) and 1 or 0
-    profile.unfamiliar = spouse == false and romance ~= nil and romance < 30
+    local relationship = otherId and optional(function() return zoi:GetComponent(components.Relationship) end)
+    profile.committed = spouse == true or (relationship and optional(function()
+        return namedPartner(relationship, otherId)
+    end)) == true
+    profile.relationship_stat = spouse == true and "Family" or "Romance"
+    local relationshipScore = relationship and optional(function()
+        local value = relationship:FindRelationshipStatData(otherId, profile.relationship_stat)
+        return value and tonumber(value.Value)
+    end)
+    local close, veryClose = 50, 60
+    if spouse then close, veryClose = 10, 30 end
+    profile.closeness = (relationshipScore or 0) >= veryClose and 2 or (relationshipScore or 0) >= close and 1 or 0
+    profile.unfamiliar = spouse == false and not profile.committed and relationshipScore ~= nil and relationshipScore < 30
     -- Parenting is a native ambition item. It is a motive only with this partner's
     -- directed closeness and can still lose to another motive or a cautious reply.
     profile.parenting = optional(function()

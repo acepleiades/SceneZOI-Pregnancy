@@ -56,4 +56,7 @@ return {
     refusal_reassure = {row = "RefusalReassure", seconds = 3.667},
     refusal_walkout = {row = "RefusalWalkout", seconds = 3.667},
     reassure = {row = "Reassure", seconds = 3.667},
+    ask_after_oral = {row = "AskAfterOral", seconds = 4.667},
+    after_oral_continue = {row = "AfterOralContinue", seconds = 3.667},
+    after_oral_restore = {row = "AfterOralRestore", seconds = 3.667},
 }

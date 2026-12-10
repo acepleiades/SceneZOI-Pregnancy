@@ -224,9 +224,9 @@ end
 
 do
     local queue, calls = fixture(true)
-    calls.draw = function() return 0.20 end
+    calls.draw = function() return 0.10 end
     queue:observe(candidate())
-    assert(reported(calls, "attempt_evaluated", "roll_missed").draw == 0.20)
+    assert(reported(calls, "attempt_evaluated", "roll_missed").draw == 0.10)
     queue:observe(candidate())
     queue:finish(finishEvent(), HOST)
     assert(calls.inspections == 1 and calls.rolls == 1 and #calls.starts == 0 and #calls.reports == 1)

@@ -1,13 +1,18 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local ManualProtection = require("SceneZOIPregnancy.ManualProtection")
 
-local MALE, FEMALE = "101", "202"
-local choices, reinstated = {}, {}
+local MALE, FEMALE, OTHER = "101", "202", "303"
+local choices, reinstated, contexts = {}, {}, {}
+local pregnancyKnown
 local manual = ManualProtection.new({
-    adults = function(a,b) return a == MALE and b == FEMALE end,
+    adults = function(a,b) return a == MALE and (b == FEMALE or b == OTHER) end,
+    pregnancyKnown = function(id) return id == pregnancyKnown end,
     profile = function(id) return {available=true, closeness=id == MALE and 2 or 0,
         traits=id == FEMALE and {["Risk-averse"]=true} or {}} end,
-    removed = function(context,result) choices[#choices + 1] = result end,
+    removed = function(context,result)
+        choices[#choices + 1] = result
+        contexts[#contexts + 1] = context
+    end,
     restored = function(context,chooser) reinstated[#reinstated + 1] = chooser end,
 })
 local row = {on=false, auto=false, policy_revision=1}
@@ -37,10 +42,10 @@ row.player_change = {participant_id=MALE, mode="off", toggle="enabled", previous
 manual:onEvent(event, "host")
 assert(#choices == 2 and choices[2].responder_id == FEMALE and choices[2].status ~= choices[1].status)
 
-event.participants[3] = {id="303",role="guest"}
+event.participants[3] = {id=OTHER,role="guest"}
 event.actions[2] = {type="anal_sex",actor="guest",target="female"}
 row.policy_revision = 5
-row.player_change.participant_id = "303"
+row.player_change.participant_id = OTHER
 manual:onEvent(event, "host")
 assert(#choices == 2, "Clicking as a bystander cannot invent dialogue for the bystander")
 row.player_change.participant_id = FEMALE
@@ -53,3 +58,37 @@ row.policy_revision = 7
 event.actions[2] = {type="vaginal_sex",actor="male",target="guest"}
 manual:onEvent(event, "host")
 assert(#choices == 3, "Do not assign one wearer's choice to two possible partners")
+
+pregnancyKnown = FEMALE
+event.actions[2] = nil
+row.policy_revision = 8
+manual:onEvent(event, "host")
+assert(#choices == 4 and contexts[4].conception_capable == false,
+    "The player can make their own choice with a discovered pregnancy and get a non-pregnancy reaction")
+
+event.session_id = "scoped.group"
+pregnancyKnown = nil
+row.policy_revision = 9
+row.player_change = {id=9, participant_id=MALE, mode="off", toggle="enabled", previous_on=true,
+    scope={other_id=FEMALE}}
+manual:onEvent(event, "host")
+assert(#choices == 5 and choices[5].responder_id == FEMALE)
+event.actions[1].target = "guest"
+row.policy_revision = 10
+manual:onEvent(event, "host")
+assert(#choices == 5, "Navigation and a new revision cannot redirect a committed click")
+row.player_change = {id=10, participant_id=MALE, mode="off", toggle="enabled", previous_on=true,
+    scope={other_id=FEMALE}}
+manual:onEvent(event, "host")
+assert(#choices == 5, "Even an unseen click cannot speak for a different active partner")
+row.policy_revision = 11
+row.player_change = {id=11, participant_id=MALE, mode="off", toggle="enabled", previous_on=true,
+    scope={other_id=OTHER}}
+manual:onEvent(event, "host")
+assert(#choices == 6 and choices[6].responder_id == OTHER, "An independent choice has its own response")
+event.actions[1].target = "female"
+row.policy_revision = 12
+row.player_change = {id=12, participant_id=MALE, mode="off", toggle="enabled", previous_on=true,
+    scope={other_id=FEMALE,action="fellatio"}}
+manual:onEvent(event, "host")
+assert(#choices == 6, "An activity-specific click does not speak for a subsequent vaginal contact")

@@ -6,7 +6,10 @@ local AttemptQueue = require("SceneZOIPregnancy.AttemptQueue")
 local Journal = require("SceneZOIPregnancy.Journal")
 local JournalLink = require("SceneZOIPregnancy.JournalLink")
 local Native = require("SceneZOIPregnancy.NativePregnancy")
+local PregnancyProtection = require("SceneZOIPregnancy.PregnancyProtection")
 local ManualProtection = require("SceneZOIPregnancy.ManualProtection")
+local NonCoitalProtection = require("SceneZOIPregnancy.NonCoitalProtection")
+local Pairs = require("SceneZOIPregnancy.ContactPairs")
 local Profiles = require("SceneZOIPregnancy.ConversationProfiles")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local Aftermath = require("SceneZOIPregnancy.Aftermath")
@@ -43,6 +46,11 @@ function Runtime.new(options)
     local kitPresent = false
     local nextExposureCheck = 0
     local settings, manuallyChanged = ClientSettings.new(), {}
+    local function markManual(context)
+        local session = manuallyChanged[context.session_id] or {}
+        manuallyChanged[context.session_id] = session
+        session[Pairs.key(context.actor_id, context.target_id)] = true
+    end
     local prompt = PlayerPrompt.new()
     local windowReceipts = WindowReceipts.new()
     local attempts = AttemptQueue.new({
@@ -97,6 +105,15 @@ function Runtime.new(options)
     })
     local connection, staged
     local addonId = options.addonId or "scenezoi.pregnancy"
+    local pregnancyProtection = PregnancyProtection.new({
+        addonId = addonId,
+        pregnancyKnown = Native.pregnancyKnown,
+        supports = function() return connection.supports("participant_policy_pair_default") == 1 end,
+        registered = function() return connection.registered() end,
+        request = function(...) return connection.request(...) end,
+        now = os.time,
+        report = report,
+    })
     local function controlled()
         local id = inzoi.FB2ControllerSystem.GetPossessEntityId()
         return id and id.Value > 0 and tostring(id.Value) or nil
@@ -154,7 +171,9 @@ function Runtime.new(options)
         local function finish(completed, release, speechKey)
             if completed then
                 aftermath:exchanged(context, result, profiles[result.asker_id], profiles[result.responder_id], story)
-                if result.decision_origin == "player" and not result.player_answer then aftermath:confirmed(context, result) end
+                if result.decision_origin == "player" and not result.player_answer and not result.after_oral_removal then
+                    aftermath:confirmed(context, result)
+                end
             end
             if onDone then onDone(completed, release, speechKey) elseif release then release() end
             if completed and story.endEncounter then walkOut(context, story.endEncounter, result) end
@@ -163,24 +182,43 @@ function Runtime.new(options)
             finish(true)
             return true
         end
-        if sequence:play(context, story.lines, finish, onDelivered, onDone ~= nil and result.status == "yes") then return true end
+        if sequence:play(context, story.lines, finish, onDelivered,
+            onDone ~= nil and (result.status == "yes" or result.after_oral_removal)) then return true end
         finish(false)
         return false
     end
+    local function openPrompt(_, result, _, answer)
+        if controlled() ~= result.responder_id or not Profiles.adults(result.asker_id, result.responder_id) then
+            return false
+        end
+        return prompt:open(result.asker_id, result.responder_id, StoryDialogue.prompt(result), answer)
+    end
+    local nonCoitalProtection = NonCoitalProtection.new({
+        addonId = addonId,
+        supports = function() return connection.supports("participant_policy_pair_scope") == 1 end,
+        register = function()
+            connection.request("register_integration", {capabilities={"attachments","tasks","interrupt","presentation"}})
+        end,
+        request = function(...) return connection.request(...) end,
+        controlled = controlled, authority = Profiles.authority, adults = Profiles.adults,
+        pregnancyKnown = Native.pregnancyKnown, profile = Profiles.read, converse = converse, prompt = openPrompt,
+        committed = function(...) aftermath:confirmed(...) end,
+        report = report,
+    })
     local manual = ManualProtection.new({
         profile = Profiles.read,
         adults = Profiles.adults,
+        pregnancyKnown = Native.pregnancyKnown,
+        changed = function(...) nonCoitalProtection:changed(...) end,
         removed = function(context, result, profiles)
-            manuallyChanged[context.session_id] = manuallyChanged[context.session_id] or {}
-            manuallyChanged[context.session_id][context.actor_id] = true
+            markManual(context)
             sequence:cancel(context.session_id, context.actor_id)
             report("manual_protection_decision", {session_id=context.session_id, decision_maker_id=result.asker_id,
                 wearer_id=context.actor_id, partner_id=result.responder_id, status=result.status, reason=result.reason})
             converse(context, result, profiles)
         end,
         restored = function(context, chooser)
-            manuallyChanged[context.session_id] = manuallyChanged[context.session_id] or {}
-            manuallyChanged[context.session_id][context.actor_id] = true
+            markManual(context)
             sequence:cancel(context.session_id, context.actor_id)
             if not context.focused then return end
             local responder, onDone = aftermath:restorationReply(context, chooser)
@@ -190,21 +228,18 @@ function Runtime.new(options)
     staged = StagedProtection.new({
         addonId = addonId,
         profile = Profiles.read, authority = Profiles.authority, adults = Profiles.adults, controlled = controlled,
+        pregnancyKnown = Native.pregnancyKnown,
         jitter = options.autonomyJitter or function() return math.random(-1, 1) end,
-        supports = function() return connection.supports("participant_policy_action_scope") == 1 end,
+        supports = function() return connection.supports("participant_policy_action_scope") == 1
+            or connection.supports("participant_policy_pair_scope") == 1 end,
+        pairScopes = function() return connection.supports("participant_policy_pair_scope") == 1 end,
         registered = function() return connection.registered() end,
-        manuallyAsked = function(id, actor) return manuallyChanged[id] and manuallyChanged[id][actor] == true end,
+        manuallyAsked = function(id, actor, target)
+            return manuallyChanged[id] and manuallyChanged[id][Pairs.key(actor, target)] == true
+        end,
         speechBusy = function() return sequence:active() or prompt:isOpen() end,
         converse = converse,
-        prompt = function(_, result, _, answer)
-            local receiver = Profiles.findAdult(result.responder_id)
-            if not receiver or controlled() ~= result.responder_id then return false end
-            local ok, name = pcall(function()
-                return (receiver:GetFirstName() .. " " .. receiver:GetLastName()):match("^%s*(.-)%s*$")
-            end)
-            if not ok then return false end
-            return prompt:open(result.responder_id, name, StoryDialogue.prompt(result), settings:language(), answer)
-        end,
+        prompt = openPrompt,
         committed = function(...) aftermath:confirmed(...) end,
         request = function(...) return connection.request(...) end,
         report = report,
@@ -213,12 +248,17 @@ function Runtime.new(options)
         report("finish_observed", decision)
         attempts:observe(decision, event, automated)
     end, function(event, instance, actor, target)
+        if nonCoitalProtection:conceptionApproved(event, instance, actor, target) then return nil, true end
         return staged:conceptionAuthority(event, instance, actor, target)
+    end, function(...)
+        return nonCoitalProtection:blocked(...)
     end)
     connection = Connection.new(addonId, EVENTS, report,
         function(event, instance)
             sequence:onEvent(event, instance)
             if event.name == "speech_changed" then return end
+            manual:onEvent(event, instance)
+            nonCoitalProtection:onEvent(event, instance)
             if event.name == "session_ended" then
                 attempts:finish(event, instance)
                 aftermath:finish(event, instance)
@@ -232,7 +272,7 @@ function Runtime.new(options)
                     scene_identity = event.scene_identity, encounter_origin = SceneTrust.origin(event),
                 })
             end
-            manual:onEvent(event, instance)
+            pregnancyProtection:onEvent(event, instance)
             staged:onEvent(event, instance)
             if event.name == "session_ended" and event.session_id then manuallyChanged[event.session_id] = nil end
         end,
@@ -240,8 +280,10 @@ function Runtime.new(options)
             attempts:reset()
             sequence:reset()
             manual:reset()
+            nonCoitalProtection:reset()
             aftermath:reset()
             staged:reset()
+            pregnancyProtection:reset()
             prompt:reset()
             settings:reset()
             kit:reset()
@@ -259,10 +301,14 @@ function Runtime.new(options)
             news:tick(now)
             if not kitPresent and kit:supported() then kitPresent = true end
             sequence:tick()
+            prompt:tick()
             aftermath:tick()
+            pregnancyProtection:tick(now)
+            nonCoitalProtection:tick(now)
             staged:tick(now)
         end,
         function(snapshot, instance)
+            pregnancyProtection:onEvent(snapshot, instance)
             staged:onEvent(snapshot, instance)
         end)
 
@@ -273,8 +319,6 @@ function Runtime.new(options)
                 link:receive(content, component:GetOwnerEntityId(), os.time())
             elseif kind == ClientSettings.REPLY then
                 settings:receive(content, component:GetOwnerEntityId(), os.time())
-            elseif kind == PlayerPrompt.REPLY then
-                prompt:receive(content, component:GetOwnerEntityId())
             else
                 connection.on_lua_message(self, component, kind, content)
             end
@@ -294,6 +338,7 @@ function Runtime.new(options)
             sequence:reset()
             aftermath:reset()
             staged:reset()
+            pregnancyProtection:reset()
             prompt:reset()
             return {}
         end,

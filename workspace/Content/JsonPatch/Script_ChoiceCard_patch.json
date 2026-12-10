@@ -1,0 +1,57 @@
+{
+  "Struct": "Script",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "Script_ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_PromptAccepted",
+        "Comment": "Private receipt for the in-session protection decision.",
+        "Scripts": [
+          {
+            "IfType": "If",
+            "Conditions": [],
+            "Executes": [
+              {
+                "BaseObject": "Self",
+                "Command": "AddEntityTag",
+                "S1": "SceneZOIPregnancy_PromptAccepted",
+                "S2": "None",
+                "F1": 60,
+                "F2": 0,
+                "Prob": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "Script_ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_PromptDeclined",
+        "Comment": "Private receipt for the in-session protection decision.",
+        "Scripts": [
+          {
+            "IfType": "If",
+            "Conditions": [],
+            "Executes": [
+              {
+                "BaseObject": "Self",
+                "Command": "AddEntityTag",
+                "S1": "SceneZOIPregnancy_PromptDeclined",
+                "S2": "None",
+                "F1": 60,
+                "F2": 0,
+                "Prob": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

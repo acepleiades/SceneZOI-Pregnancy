@@ -3,7 +3,7 @@ local Journal = require("SceneZOIPregnancy.Journal")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
 local AttemptQueue = {}
 
-local CHANCE_PER_FINISH = 0.20
+local CHANCE_PER_FINISH = 0.10
 
 local function nonempty(value)
     return type(value) == "string" and value ~= ""

@@ -702,6 +702,66 @@
         ]
       },
       "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AskAfterOral",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AskAfterOral",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 20,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AfterOralContinue",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AfterOralContinue",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 16,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
+    },
+    {
+      "Method": "Append",
+      "Query": "SpeechBubble",
+      "Value": {
+        "Id": "SceneZOIPregnancy_AfterOralRestore",
+        "SpeechBubbleData": [
+          {
+            "ListKey": "1",
+            "MessageTextId": "mod_SpeechBubble_SceneZOIPregnancy_AfterOralRestore",
+            "Icon": "None",
+            "SpeechBubbleOption": "Basic",
+            "IntervalSec": 0.2,
+            "LifeTime": 16,
+            "bOverride": true,
+            "Probability": 1
+          }
+        ]
+      },
+      "Enabled": true
     }
   ]
 }

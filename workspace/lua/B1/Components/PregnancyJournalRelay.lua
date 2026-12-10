@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local SettingsRelay = require("SceneZOIPregnancy.SettingsRelay")
-local PromptRelay = require("SceneZOIPregnancy.PromptRelay")
 local M = {}
 local CONFIG = " mod_id=SceneZOIPregnancy_77FD0233 section=pregnancy_journal key="
 local REQUEST = "SceneZOIPregnancy.Journal.Request"
@@ -20,7 +19,6 @@ local function replyValue(raw)
 end
 
 function M.on_lua_message(self, component, kind, content)
-    if kind == PromptRelay.REQUEST then return PromptRelay.receive(self, component, content) end
     if kind ~= REQUEST then return SettingsRelay.receive(component, kind, content) end
     if not safePacket(content) then return end
     local called, ok = pcall(inzoi.cli.execute, "uimod.cfg_save" .. CONFIG .. "request value=" .. content)
@@ -31,7 +29,6 @@ function M.on_lua_message(self, component, kind, content)
 end
 
 function M.on_tick(self, component)
-    PromptRelay.tick(self)
     local relay = self.journalRelay
     if not relay then return end
     local now = os.time()
@@ -55,7 +52,6 @@ function M.on_tick(self, component)
 end
 
 function M.on_end(self)
-    PromptRelay.reset(self)
     self.journalRelay = nil
 end
 

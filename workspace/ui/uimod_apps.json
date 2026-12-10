@@ -1,6 +1,5 @@
 {
     "apps": [
-        {"name": "pregnancy_journal", "default": true, "enabled": true},
-        {"name": "protection_prompt", "default": false, "enabled": true}
+        {"name": "pregnancy_journal", "default": true, "enabled": true}
     ]
 }

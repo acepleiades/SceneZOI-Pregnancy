@@ -13,15 +13,20 @@ function ambition:IsCompleteAmbitionItem(item)
 end
 
 local romance = {[202] = 62, [303] = 22}
+local family = {[202] = -20}
+local relationshipNames = {}
 local relationship = {}
 function relationship:FindRelationshipStatData(other, stat)
-    assert(stat == "Romance")
-    return {Value = romance[other.Value]}
+    local scores = stat == "Romance" and romance or stat == "Family" and family
+    return scores and {Value = scores[other.Value]}
+end
+function relationship:FindRelationshipData(other)
+    return {RelationshipInfoList = {{Id = relationshipNames[other.Value]}}}
 end
 
 local bio = {}
 function bio:GetGrowthStep() return "adult" end
-function bio:GetSpouseCharacter() return nil end
+function bio:GetSpouseCharacter() return self.spouse end
 
 local zoi = {Bio = bio, Ambition = ambition, Relationship = relationship}
 function zoi:IsDeath() return false end
@@ -46,6 +51,37 @@ inzoi = {
         return {FindCharacter = function(_, id) return id.Value == 101 and zoi or nil end}
     end,
 }
+
+relationshipNames[202] = "romance6"
+local scoreBand = Profiles.read("101", "202")
+assert(scoreBand.family_context and scoreBand.closeness == 2 and not scoreBand.committed,
+    "The Sweetheart score band does not establish a named partnership")
+for _, name in ipairs({"Youth_Lover", "engagement"}) do
+    relationshipNames[202] = name
+    local established = Profiles.read("101", "202")
+    assert(established.committed and established.closeness == 2 and established.relationship_stat == "Romance")
+    assert(not Profiles.read("101", "303").committed, "Commitment is specific to this pair")
+    romance[202] = 22
+    local strained = Profiles.read("101", "202")
+    assert(strained.closeness == 0 and not strained.unfamiliar and not strained.family_context)
+    romance[202] = 62
+end
+relationshipNames[202] = nil
+romance[202] = 95
+bio.spouse = {GetEntityId = function() return {Value = 202} end}
+local strained = Profiles.read("101", "202")
+assert(strained.committed and strained.relationship_stat == "Family" and strained.closeness == 0
+    and not strained.unfamiliar and not strained.family_context, "Old Romance cannot mask low Family between spouses")
+family[202] = 10
+assert(Profiles.read("101", "202").closeness == 1)
+family[202] = 29
+assert(Profiles.read("101", "202").closeness == 1)
+family[202] = 30
+assert(Profiles.read("101", "202").closeness == 2 and Profiles.read("101", "202").family_context)
+assert(Profiles.read("101", "303").relationship_stat == "Romance" and Profiles.read("101", "303").unfamiliar,
+    "An affair partner still reads Romance even if the Zoi is married")
+bio.spouse = nil
+romance[202] = 62
 
 assert(Profiles.read("101", "202").family_context)
 assert(Profiles.read("101").parenting and not Profiles.read("101").family_context,

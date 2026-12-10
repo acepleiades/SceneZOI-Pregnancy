@@ -50,6 +50,26 @@ end
 
 do
     local scene = context()
+    local partner = {available = true, closeness = 1, traits = {Romantic = true}}
+    assert(Conversation.proposal(partner, ACTOR, scene).urge == 4)
+    partner.committed = true
+    local close = Conversation.proposal(partner, ACTOR, scene)
+    assert(close.motive == "closeness" and close.urge == 5)
+    partner.closeness = 0
+    assert(Conversation.proposal(partner, ACTOR, scene).urge == 3, "Commitment needs a close relationship to add to the motive")
+
+    local prospectiveParent = {available = true, family_context = true, closeness = 2}
+    assert(Conversation.proposal(prospectiveParent, ACTOR, scene).urge == 5)
+    prospectiveParent.committed = true
+    local wantsChild = Conversation.proposal(prospectiveParent, ACTOR, scene)
+    assert(wantsChild.motive == "conceive_now" and wantsChild.urge == 6)
+    prospectiveParent.family_context = false
+    assert(Conversation.proposal(prospectiveParent, ACTOR, scene).motive == "closeness",
+        "Marriage alone never creates a wish for a child")
+end
+
+do
+    local scene = context()
     local turnedOff = Conversation.reactToRemoval(scene, ACTOR, trying, adventurous)
     assert(turnedOff.status == "yes" and turnedOff.asker_id == ACTOR and turnedOff.responder_id == TARGET)
     assert(turnedOff.asker_motive == nil and turnedOff.responder_motive == "thrill" and not turnedOff.may_remove)

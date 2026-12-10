@@ -1,0 +1,16 @@
+{
+  "friendlyName": "SceneZOI Pregnancy",
+  "projectName": "SceneZOIPregnancy",
+  "description": "Conception decisions and emergency contraception for SceneZOI.",
+  "author": "acenetizen",
+  "version": "1.0.0",
+  "url": "",
+  "assetLocation": "",
+  "dependencies": [
+    "SceneZOI_93C44199",
+    "SceneZOIBarrierProtection_3548FC0E",
+    "HZoi_660649D8"
+  ],
+  "assets": [],
+  "nonAssets": []
+}

@@ -14,7 +14,7 @@ for _, case in ipairs(cases) do
                 status=case.status, request_origin="autonomy"}
             for key, value in pairs(case.result) do result[key]=value end
             local leaving = case.leave and (case.leave=="asker" and asker or responder)
-            local story = Dialogue.exchange({canLeave=function(id) return id==leaving end},
+            local story = Dialogue.exchange({conception_capable=true, canLeave=function(id) return id==leaving end},
                 result,{[asker]=case.asker,[responder]=case.responder})
             assert(story.endEncounter==leaving,case.name)
             lines = story.lines

@@ -42,5 +42,7 @@ for _, case in ipairs(cases) do
     covered[key]=true
 end
 for key in pairs(Bubbles) do
-    if key:match("^ask_") and key~="ask_remove" then assert(covered[key],key) end
+    if key:match("^ask_") and key~="ask_remove" and key~="ask_after_oral" then
+        assert(covered[key],key)
+    end
 end

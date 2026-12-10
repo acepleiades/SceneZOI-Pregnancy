@@ -1,9 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-only
+local Conversation = require("SceneZOIPregnancy.Conversation")
 local Consequences = {}
 
 Consequences.RECONSIDER_MINUTES = 10
 local REGRET_THRESHOLD = 4
-local ROMANCE_CHANGE = 2
+local RELATIONSHIP_CHANGE = 2
 
 local function flag(value)
     return value == true and 1 or 0
@@ -67,12 +68,8 @@ local function refusalStung(result, facts)
         or not profileAvailable(asker) then
         return false
     end
-    local romantic, needy = hasTrait(asker, "Romantic"), hasTrait(asker, "Needy")
-    if not romantic and not needy then return false end
-    local closeness = asker.closeness
-    if closeness ~= 1 and closeness ~= 2 then closeness = 0 end
-    local motive = 1 + 2 * flag(romantic) + flag(needy) + closeness + flag(asker.touched)
-    return motive >= 5
+    return (hasTrait(asker, "Romantic") or hasTrait(asker, "Needy"))
+        and Conversation.closenessMotiveScore(asker) >= 5
 end
 
 local function acceptedReassurance(facts)
@@ -87,13 +84,15 @@ function Consequences.relationship(result, facts)
 
     local delta, reason
     if acceptedReassurance(facts) then
-        delta, reason = ROMANCE_CHANGE, "reassured"
+        delta, reason = RELATIONSHIP_CHANGE, "reassured"
     elseif refusalStung(result, facts) then
-        delta, reason = -ROMANCE_CHANGE, "refusal_stung"
+        delta, reason = -RELATIONSHIP_CHANGE, "refusal_stung"
     else
         return nil
     end
-    return {actor_id = result.asker_id, target_id = result.responder_id, stat = "Romance", delta = delta, reason = reason}
+    local asker = facts.asker_at_decision
+    local stat = asker and asker.relationship_stat == "Family" and "Family" or "Romance"
+    return {actor_id = result.asker_id, target_id = result.responder_id, stat = stat, delta = delta, reason = reason}
 end
 
 return Consequences

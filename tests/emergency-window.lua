@@ -81,7 +81,7 @@ do
 end
 
 do
-    local queue,state=fixture(0.15)
+    local queue,state=fixture(0.099)
     state.expose(1)
     assert(queue:restore(queue:snapshot()))
     state.time=state.time+Journal.WINDOW_TICKS
@@ -93,6 +93,16 @@ do
     queue:tickExposures()
     queue:tickExposures()
     assert(state.calls==1 and state.draws==1 and queue:snapshot().records[1].status=="started")
+end
+
+do
+    local queue,state=fixture(0.15)
+    state.expose(1)
+    assert(queue:restore(queue:snapshot()))
+    state.time=state.time+Journal.WINDOW_TICKS
+    queue:tickExposures()
+    local row=queue:snapshot().records[1]
+    assert(state.calls==0 and state.draws==1 and row.status=="roll_missed" and row.draw==0.15)
 end
 
 do

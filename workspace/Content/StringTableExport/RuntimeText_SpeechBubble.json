@@ -35,7 +35,10 @@
     "mod_SpeechBubble_SceneZOIPregnancy_RefusalAccept": "All right. We can keep going.",
     "mod_SpeechBubble_SceneZOIPregnancy_RefusalReassure": "Of course. Come here.",
     "mod_SpeechBubble_SceneZOIPregnancy_RefusalWalkout": "Forget it! I'm done here.",
-    "mod_SpeechBubble_SceneZOIPregnancy_Reassure": "Thank you. I can relax now."
+    "mod_SpeechBubble_SceneZOIPregnancy_Reassure": "Thank you. I can relax now.",
+    "mod_SpeechBubble_SceneZOIPregnancy_AskAfterOral": "We took it off earlier. Should we leave it off now?",
+    "mod_SpeechBubble_SceneZOIPregnancy_AfterOralContinue": "Let's go without it anyway...",
+    "mod_SpeechBubble_SceneZOIPregnancy_AfterOralRestore": "We'd better put it back on..."
   },
   "Texts": {
     "mod_SpeechBubble_SceneZOIPregnancy_AskConceive": {
@@ -632,6 +635,57 @@
       "tr-TR": "Teşekkür ederim. Şimdi rahatlayabilirim.",
       "zh-CN": "谢谢。现在我能放松下来了。",
       "zh-TW": "謝謝。這下我可以放輕鬆了。"
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_AskAfterOral": {
+      "en": "We took it off earlier. Should we leave it off now?",
+      "ko": "아까 벗겼잖아. 지금도 안 쓰고 할까?",
+      "de-DE": "Vorhin haben wir es abgemacht. Sollen wir es jetzt weglassen?",
+      "es-ES": "Antes nos lo quitamos. ¿Seguimos sin él?",
+      "fr-FR": "On l’a enlevé tout à l’heure. On continue sans ?",
+      "it-IT": "L’abbiamo tolto prima. Continuiamo senza?",
+      "ja-JP": "さっき外したけど、このままでいい？",
+      "nl-NL": "We hebben het net afgedaan. Gaan we nu ook zonder verder?",
+      "pl-PL": "Przed chwilą ją zdjęliśmy. Teraz też bez prezerwatywy?",
+      "pt-BR": "A gente tirou a camisinha antes. Continuamos sem?",
+      "pt-PT": "Tirámos o preservativo há pouco. Continuamos sem ele?",
+      "ru-RU": "Мы сняли презерватив. Сейчас тоже без него?",
+      "tr-TR": "Az önce çıkardık. Şimdi de takmayalım mı?",
+      "zh-CN": "我们刚才把套摘了。现在也不戴吗？",
+      "zh-TW": "我們剛才把保險套拿掉了。這次也不戴嗎？"
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_AfterOralContinue": {
+      "en": "Let's go without it anyway...",
+      "ko": "그래도 그냥 안 쓰고 하자…",
+      "de-DE": "Lass es uns trotzdem ohne machen …",
+      "es-ES": "Hagámoslo sin él de todos modos…",
+      "fr-FR": "Continuons quand même sans…",
+      "it-IT": "Continuiamo comunque senza…",
+      "ja-JP": "やっぱりこのままでいいよ…",
+      "nl-NL": "Laten we toch zonder verdergaan…",
+      "pl-PL": "Mimo wszystko zróbmy to bez prezerwatywy…",
+      "pt-BR": "Vamos continuar sem camisinha mesmo assim…",
+      "pt-PT": "Vamos continuar sem ele na mesma…",
+      "ru-RU": "Давай всё-таки без него…",
+      "tr-TR": "Yine de takmadan devam edelim…",
+      "zh-CN": "还是不戴了吧……",
+      "zh-TW": "還是不戴了吧……"
+    },
+    "mod_SpeechBubble_SceneZOIPregnancy_AfterOralRestore": {
+      "en": "We'd better put it back on...",
+      "ko": "다시 쓰는 게 좋겠어…",
+      "de-DE": "Wir sollten es besser wieder anziehen …",
+      "es-ES": "Será mejor volver a ponérnoslo…",
+      "fr-FR": "On ferait mieux de remettre un préservatif…",
+      "it-IT": "È meglio rimettere il preservativo…",
+      "ja-JP": "やっぱりつけたほうがいいと思う…",
+      "nl-NL": "We kunnen beter weer een condoom omdoen…",
+      "pl-PL": "Lepiej załóżmy prezerwatywę z powrotem…",
+      "pt-BR": "É melhor colocar a camisinha de novo…",
+      "pt-PT": "É melhor voltar a pôr o preservativo…",
+      "ru-RU": "Лучше снова надеть презерватив…",
+      "tr-TR": "Tekrar taksak daha iyi olur…",
+      "zh-CN": "还是重新戴上吧……",
+      "zh-TW": "還是戴上比較好……"
     }
   }
 }

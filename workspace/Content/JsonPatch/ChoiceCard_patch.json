@@ -1,0 +1,679 @@
+{
+  "Struct": "ChoiceCard",
+  "BaseVersion": "20261126.17532.W.MODKIT.EGS",
+  "SaveVersion": "20261126.17532.W.MODKIT.EGS",
+  "PatchList": [
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskConceive",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskConceive",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskConceiveDirect",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskConceiveDirect",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskConceiveCandid",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskConceiveCandid",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskRemove",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskRemove",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskSensation",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskSensation",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskSensationDirect",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskSensationDirect",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskThrill",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskThrill",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskThrillDirect",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskThrillDirect",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskCloseness",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskCloseness",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskClosenessDirect",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskClosenessDirect",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskClosenessCandid",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskClosenessCandid",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskSweptUp",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskSweptUp",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskSweptUpDirect",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskSweptUpDirect",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_Accept",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Decline",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    },
+    {
+      "Method": "Append",
+      "Query": "ChoiceCard",
+      "Value": {
+        "Id": "SceneZOIPregnancy_Protection_AskAfterOral",
+        "ChoiceCardType": "Common",
+        "DefaultSelect": "Negative",
+        "ConditionId": "None",
+        "TitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_Title",
+        "MessageStrId": "mod_ChoiceCard_SceneZOIPregnancy_AskAfterOral",
+        "ColorId": "Emotion_Normal1",
+        "AudioId": "ChoiceCard_Open",
+        "PositiveAnswerConditionId": "None",
+        "PositiveAnswerStrId": "mod_ChoiceCard_SceneZOIPregnancy_AfterOralContinue",
+        "PositiveChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptAccepted"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Excited1"
+          }
+        ],
+        "NegativeAnswerConditionId": "None",
+        "NegativeTitleStrId": "mod_ChoiceCard_SceneZOIPregnancy_AfterOralRestore",
+        "NegativeChoiceCardAnswers": [
+          {
+            "ListKey": "1",
+            "TitleStrId": "",
+            "ResultStrId": "",
+            "AnswerStrId": "",
+            "ConditionId": "None",
+            "FinishScriptIds": [
+              "SceneZOIPregnancy_PromptDeclined"
+            ],
+            "ResultInteractionBagPool": [],
+            "Ratio": 1,
+            "ColorId": "Emotion_Normal1"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # SceneZOI Pregnancy
 
-**Design proposal · December 2026**
+[Download SceneZOI Pregnancy 1.0.0](https://github.com/acepleiades/SceneZOI-Pregnancy/releases/tag/v1.0.0)
 
 [Gameplay ideas and concrete Lua algorithms](docs/gameplay-and-algorithms.md)
 
@@ -48,25 +48,20 @@ ever a roll.
 
 ## How it fits into inZOI
 
-- **Required.** SceneZOI 1.8.5 or newer, SceneZOI Barrier Protection, and a
-  content pack with scenes that use the directed `vaginal_sex` action
-  and SceneZOI's excitement task. HZoi includes standing, bed and sofa
-  scenes. The current development build also needs SceneZOI's
-  `session_start_origin` API feature.
-  Automatic decisions use `participant_policy_delegation` and a Barrier
-  Protection build that delegates its protection policy to Pregnancy.
-  Direct use of the Barrier Protection switch is tracked through SceneZOI's
-  committed `player_change` record. Barrier Protection requires HZoi for
-  its attachment assets.
-  [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.8.5) ·
-  [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.0.0)
+- **Required.** Install SceneZOI 1.9.0 or newer, Barrier Protection 1.1.0
+  or newer, and HZoi. HZoi supplies Barrier Protection's attachment assets
+  and includes standing, bed, and sofa scenes with the directed
+  `vaginal_sex` action and an excitement task. Extract the Pregnancy ZIP
+  into `Documents/inZOI/Mods` alongside these dependencies and restart inZOI.
+  [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.9.0) ·
+  [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.1.0) ·
+  [HZoi](https://www.patreon.com/skyrimaceanimations/posts/hzoi-public-174452155)
 - **Optional.** HZoi Gameplay is an example of a launcher that fits intimate
-  encounters into the ordinary lives of the Zois. Its stages give this mod
-  better places to pick up a conversation. Manual SceneZOI sessions and other
-  compatible launchers can use the same protection decisions in coital
-  scenes. SceneZOI Pregnancy adds its choices to the encounter already
-  under way. Vanilla Suggest Having a Baby, adoption, and medical
-  conception keep their native interactions.
+  encounters into the ordinary lives of the Zois. A compatible HZoi Gameplay
+  build reports who started the encounter and provides stages for protection
+  conversations. You can also start scenes directly from the SceneZOI picker.
+  Vanilla Suggest Having a Baby, adoption, and medical conception keep their
+  native interactions.
   [HZoi Gameplay encounter design](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/encounter-design.md)
 - **Relationships inform the desire.** A Zoi can want a child with a partner
   outside marriage, and a committed partner can be unsure. The native
@@ -86,9 +81,9 @@ exchange.
 Open the Zoi's **Autonomy Options** in inZOI. With **Autonomy** and
 **Allow Pregnancy** enabled, the Zoi you're controlling can ask or respond
 autonomously. If the controlled Zoi needs a player answer, an eligible NPC's
-question opens a paused **Yes** or **No** prompt. A direct click on the
-Barrier Protection switch cancels any pending prompt and starts a separate
-decision.
+question opens inZOI's native choice card. The card pauses play and shows
+both Zois' portraits. A direct click on the Barrier Protection switch
+starts a separate decision and invalidates any pending answer.
 
 Automatic removal requires both Zois to be eligible to decide and to allow
 pregnancy. Pregnancy reads autonomy from before SceneZOI pauses ordinary
@@ -195,24 +190,29 @@ protection on. Private disappointment and regret can differ between the
 two Zois. Use their own moodlets for those reactions and apply relationship
 changes to exchanges they both experienced.
 
-### What needs a new integration
+### Protection policy integration
 
-Barrier Protection owns its policy. SceneZOI's `set_participant_policy`
-accepts writes from the declared owner. Pregnancy can read committed
-`on` and `auto` today. Source attribution, applying an agreed change,
-and holding a planned choice across stage entry need a small owner
-interface. Send the session, revision, directed pair, wearer, expected state,
-and unique request ID. Validate both answers and ownership before applying,
-then confirm from the committed row. A pending mesh swap or optimistic
-button repaint has no authority over the simulated state.
+Barrier Protection owns its policy and lets Pregnancy request scoped
+changes through SceneZOI's `set_participant_policy`. Pregnancy sends the
+session, revision, wearer, partner, expected state, and unique request ID.
+It checks the committed pair and receipt before treating the agreement
+as active. A pending mesh swap or optimistic button repaint has no
+authority over the simulated state.
 
-Enter a planned coital scene unprotected only after the launcher and owner
-can confirm the decision before entry. Once playback is ready in an
-ordinary encounter, briefly suspend excitement progression and completion
-while the speakers take turns. Release this hold when the exchange ends,
-the scene changes, or the player leaves. A stop can use `request_stop`
-and normal SceneZOI cleanup. Protect each wearer's shared policy against
-conflicting decisions in multi-Zoi scenes.
+SceneZOI applies each agreement when preparing a node with a matching
+Barrier Protection action, including fellatio. If one wearer has concurrent
+actions with an uncovered partner, the wearer's attachment follows AUTO.
+Each agreement lasts until session end or a direct change to the wearer's
+Barrier Protection controls. Excitement progression pauses while a visible
+exchange plays, and normal SceneZOI cleanup handles a requested stop.
+
+After a native pregnancy becomes visible to the pregnant Zoi, Pregnancy
+quietly defaults protection to OFF between that Zoi and each partner for the
+session on hosts with pair policy defaults. The existing Barrier Protection
+switch and explicit add-on decisions take precedence. A manual conversation
+can still respond to the switch and uses lines about protection. The
+game's pregnancy test and sharing interactions handle discovery.
+
 [Participant policy API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md#participant-action-policies) ·
 [Bound controls and task holds](https://github.com/acepleiades/SceneZOI/blob/main/docs/addon-controls.md) ·
 [Barrier Protection integration](https://github.com/acepleiades/SceneZOI-Barrier-Protection/blob/v1.0.0/README.md#integration)
@@ -327,7 +327,7 @@ You can also save as soon as the kit action finishes and reload with the dose
 still counted.
 
 In this mod, a dose taken on time **prevents pregnancy from those encounters**.
-Without a dose, each eligible finish has a **20% chance** of starting a pregnancy.
+Without a dose, each eligible finish has a **10% chance** of starting a pregnancy.
 The Zoi who took the dose can privately feel relief, regret or mixed feelings
 depending on their traits, active Parenting ambition and mood. A Zoi can also
 move on without a moodlet. If inZOI has already started a pregnancy,
@@ -346,18 +346,25 @@ agreement is rechecked against the current scene and policy before it can
 change protection. Changing scene, control, or protection can cancel the
 pending agreement.
 
+Unmarried partners use their own directed Romance scores. Sweethearts and
+fiancés with sufficient closeness get one point toward the closeness motive
+and any eligible Parenting motive. Spouses get the same commitment effect
+and use directed Family for closeness and relationship changes.
+
 The conversation should sound like these two Zois in this moment.
 Write the opening as a question, a confession, or a declaration of what
 the speaker wants. A declaration still needs the other Zoi's answer before
 autonomous removal. Use the responder's own temperament for an emphatic
 yes, an uneasy yes, a pause, or a firm no. After a refusal, a third line
 can accept staying protected or signal an angry exit. When a controlled Zoi
-needs a player answer, the game pauses and the prompt shows **(To Name)**
-and the NPC's localized question. **Yes** plays the player's Zoi's reply,
-then authorizes protection OFF for that pair. A question asked during a
-staged lead-in can take effect when vaginal sex begins. **No** keeps the
-existing protection policy and plays a refusal shaped by the answering Zoi's
-personality, followed by the usual reaction to a refusal. Dismissing the
+needs a player answer, the game pauses and the native card shows both Zois
+and the NPC's localized question. **Let’s go without it.** plays the
+controlled Zoi's reply, then authorizes protection OFF for that pair. A
+lead-in agreement can take effect during later oral or coital activity
+between those Zois. Other partners keep their own policy. Choosing
+**Let’s keep it on.** or letting the countdown expire preserves the
+existing protection policy. The controlled Zoi's personality shapes the
+refusal and the partner reacts. Dismissing the
 prompt or changing scenes cancels the pending choice. A new approach
 follows a spoken hesitation and a genuinely new opportunity.
 
@@ -380,9 +387,8 @@ Clear one speaker's bubble and leave a short gap before showing the reply. A sce
 change, control switch, or Exit clears an interrupted exchange and releases
 its hold.
 
-Speech bubbles and custom memories are English during development. The
-first release requires translations for all 15 languages supported by
-inZOI, once the English text is settled.
+Speech bubbles, native choices, and Relationship Log entries are localized
+in all 15 supported game languages.
 
 Write the decision plainly in the pair's **Relationship Log**, including
 that they used or removed a condom. When the speaker shared a reason,

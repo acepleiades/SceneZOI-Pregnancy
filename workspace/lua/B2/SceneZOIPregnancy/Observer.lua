@@ -12,7 +12,7 @@ local function validCompletion(value)
     return type(value) == "number" and value >= 1 and math.tointeger(value) ~= nil
 end
 
-local function protection(event, actor)
+local function protection(event, actor, target)
     local policies = event.participant_policies
     local policy = type(policies) == "table" and policies[BARRIER_POLICY]
     local participants = type(policy) == "table" and policy.participants
@@ -21,7 +21,33 @@ local function protection(event, actor)
     local visualStatus = type(row.visual_status) == "string" and row.visual_status or nil
     if row.on == true then return "protected", visualStatus end
     if row.on == false then
-        if row.scope and row.auto == false then return "autonomous_unprotected", visualStatus end
+        if row.active_pair_scopes ~= nil or (row.pair_scopes ~= nil and row.auto ~= true) then
+            local pair = type(row.pair_scopes) == "table" and row.pair_scopes[target]
+            local active = type(row.active_pair_scopes) == "table" and row.active_pair_scopes[target]
+            local receipt = type(pair) == "table" and pair.change
+            local click = type(pair) == "table" and pair.player_change
+            local scope = type(click) == "table" and click.scope
+            if row.auto == false and active == true and type(pair) == "table" and pair.mode == "off"
+                and type(scope) == "table" and scope.other_id == target and scope.action == nil
+                and type(click.id) == "number" and click.mode == "off" and click.toggle == "enabled"
+                and (click.participant_id == actor or click.participant_id == target) then
+                return "player_approved_unprotected", visualStatus
+            end
+            -- A committed agreement can be dormant for this activity or belong
+            -- to another partner. The runtime still has to verify its owner.
+            if row.auto == false and active == true and type(receipt) == "table" and pair.mode == "off"
+                and type(receipt.addon_id) == "string" and receipt.addon_id ~= ""
+                and type(receipt.request_id) == "string" and receipt.request_id ~= "" then
+                return "autonomous_unprotected", visualStatus
+            end
+            return "unknown_protection", visualStatus
+        end
+        if row.scope and row.auto == false then
+            if type(row.scope) == "table" and row.scope.action == "vaginal_sex" and row.scope.other_id == target then
+                return "autonomous_unprotected", visualStatus
+            end
+            return "unknown_protection", visualStatus
+        end
         return "unprotected_candidate", visualStatus
     end
     return "unknown_protection", visualStatus
@@ -51,7 +77,7 @@ end
 
 local Observer = {}
 
-function Observer.new(report, conceptionAuthority)
+function Observer.new(report, conceptionAuthority, pendingProtection)
     -- Completion indices increase per participant and task for the entire session.
     -- A completion belongs to its actor and task, even if a replay changes the action list.
     local lastCompletion = {}
@@ -86,7 +112,10 @@ function Observer.new(report, conceptionAuthority)
         elseif task.completion_event ~= "orgasm" then
             status = "unreviewed_finish"
         else
-            status, visualStatus = protection(event, actor)
+            status, visualStatus = protection(event, actor, target)
+            if status ~= "protected" and pendingProtection and pendingProtection(event, instance, actor, target) then
+                status = "pending_protection_review"
+            end
         end
         local automated
         if status == "autonomous_unprotected" and conceptionAuthority then
