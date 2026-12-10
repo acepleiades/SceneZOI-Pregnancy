@@ -49,13 +49,13 @@ ever a roll.
 
 ## How it fits into inZOI
 
-- **Required.** Install SceneZOI 1.9.0 or newer, Barrier Protection 1.1.0
+- **Required.** Install SceneZOI 1.9.1 or newer, Barrier Protection 1.1.1
   or newer, and HZoi. HZoi supplies Barrier Protection's attachment assets
   and includes standing, bed, and sofa scenes with the directed
   `vaginal_sex` action and an excitement task. Extract the Pregnancy ZIP
   into `Documents/inZOI/Mods` alongside these dependencies and restart inZOI.
-  [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.9.0) ·
-  [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.1.0) ·
+  [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.9.1) ·
+  [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.1.1) ·
   [HZoi](https://www.patreon.com/skyrimaceanimations/posts/hzoi-public-174452155)
 - **Optional.** Install HZoi Gameplay 1.2.0 or newer for staged encounters
   started by the player or by autonomous Zois. HZoi Gameplay reports who

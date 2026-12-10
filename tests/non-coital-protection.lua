@@ -99,9 +99,11 @@ local function fixture(sourceAction)
         self:notify("appearance_changed")
     end
 
-    function data:scopedClick(mode)
-        local partner, kind = self.currentPartner, event.actions[1].type
-        local scope = {other_id=partner, action=mode == "off" and kind ~= "vaginal_sex" and kind or nil}
+    function data:scopedClick(mode, leadIn)
+        local partner = self.currentPartner
+        local kind = not leadIn and event.actions[1].type or nil
+        local scope = {other_id=partner, action=mode == "off" and kind ~= "vaginal_sex" and kind or nil,
+            lead_in=mode == "off" and leadIn or nil}
         row.policy_revision = row.policy_revision + 1
         row.player_change = {participant_id=self.controlled, mode=mode, toggle=mode == "auto" and "auto" or "enabled",
             previous_on=row.on, scope=scope, id=row.policy_revision}
@@ -110,7 +112,7 @@ local function fixture(sourceAction)
         row.action_scopes = row.action_scopes or {}
         row.pair_scopes[partner], row.action_scopes[partner], row.active_pair_scopes = nil, nil, nil
         local receipt = {mode=mode, action=scope.action, player_change=row.player_change}
-        if scope.action then
+        if scope.action or scope.lead_in then
             row.action_scopes[partner] = receipt
         elseif mode ~= "auto" then
             row.pair_scopes[partner] = receipt
@@ -216,6 +218,21 @@ do
     data:enter(PARTNER, false, 3)
     assert(not data.row.on and data:approved(PARTNER) and #data.dialogues == 2,
         "Resolving and resetting another partner leaves a committed OFF choice intact")
+end
+
+do
+    local data = fixture()
+    table.remove(data.event.participants)
+    data.event.actions = {action("handjob", PARTNER)}
+    data:scopedClick("off", true)
+    assert(#data.dialogues == 0 and not data:approved(), "A lead-in click is not a coital decision")
+    data:enter(PARTNER, false, 2)
+    data:tick()
+    local dialogue = assert(data.dialogues[1], "Review the lead-in choice at the next coital scene")
+    assert(dialogue.context.target_id == PARTNER and data:blocked() and not data:approved())
+    data:finishDialogue(dialogue)
+    data:commit()
+    assert(data:approved() and not data.row.on)
 end
 
 local function remove(data, actionType)

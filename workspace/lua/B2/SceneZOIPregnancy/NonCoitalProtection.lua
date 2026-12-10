@@ -202,13 +202,18 @@ function NonCoitalProtection.new(options)
                 end
             end
         end
-        if not options.supports() or contact == nil or change.toggle ~= "enabled" or change.mode ~= "off"
+        local leadIn = scope and scope.lead_in == true and event.content_rating == "EXPLICIT"
+            and event.node_kind == "loop"
+        if not options.supports() or (contact == nil and not leadIn) or change.toggle ~= "enabled" or change.mode ~= "off"
             or row.on ~= false or row.auto ~= false or change.previous_on ~= true then return end
         local target, action
-        if contact and options.adults(actor, contact.target) then
+        if leadIn and options.adults(actor, scope.other_id) then
+            target = scope.other_id
+        elseif contact and options.adults(actor, contact.target) then
             target, action = contact.target, contact.action
         end
-        if scope and (scope.other_id ~= target or type(scope.action) ~= "string" or type(change.id) ~= "number") then return end
+        if scope and (scope.other_id ~= target or (not leadIn and type(scope.action) ~= "string")
+            or type(change.id) ~= "number") then return end
         if options.register then options.register() end
         session = session or {host=host, entries={}, holds={}}
         sessions[id] = session
