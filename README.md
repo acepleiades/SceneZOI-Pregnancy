@@ -1,6 +1,6 @@
 # SceneZOI Pregnancy
 
-[Download SceneZOI Pregnancy 1.0.0](https://github.com/acepleiades/SceneZOI-Pregnancy/releases/tag/v1.0.0)
+[Download SceneZOI Pregnancy](https://github.com/acepleiades/SceneZOI-Pregnancy/releases/latest)
 
 [Gameplay ideas and concrete Lua algorithms](docs/gameplay-and-algorithms.md)
 
@@ -32,7 +32,8 @@ last lead-in to a staged encounter, one asks whether they can go without
 protection. She is thinking about having a child. He hears a chance to be
 closer and says yes. They start the coital scene without a barrier. To the
 player it looks like one shared decision, with two different reasons.
-Later he asks what she meant. By then she may be less sure herself.
+She may have second thoughts afterward, even if the encounter ends without
+a pregnancy.
 
 A Rulebreaker with a less familiar partner leaves protection on at first.
 Late in the encounter, the Rulebreaker gets carried away and asks to remove
@@ -56,13 +57,13 @@ ever a roll.
   [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.9.0) ·
   [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.1.0) ·
   [HZoi](https://www.patreon.com/skyrimaceanimations/posts/hzoi-public-174452155)
-- **Optional.** HZoi Gameplay is an example of a launcher that fits intimate
-  encounters into the ordinary lives of the Zois. A compatible HZoi Gameplay
-  build reports who started the encounter and provides stages for protection
-  conversations. You can also start scenes directly from the SceneZOI picker.
+- **Optional.** Install HZoi Gameplay 1.2.0 or newer for staged encounters
+  started by the player or by autonomous Zois. HZoi Gameplay reports who
+  started the encounter and provides stages for protection conversations.
+  You can also start scenes directly from the SceneZOI picker.
   Vanilla Suggest Having a Baby, adoption, and medical conception keep their
   native interactions.
-  [HZoi Gameplay encounter design](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/encounter-design.md)
+  [HZoi Gameplay download](https://acepleiades.github.io/HZoi-Gameplay/)
 - **Relationships inform the desire.** A Zoi can want a child with a partner
   outside marriage, and a committed partner can be unsure. The native
   interaction study gives context for willingness to bring up children.
@@ -108,10 +109,9 @@ going. A single request may carry several motives. A reply may be driven by
 something else entirely. Use the leading motive in a speech bubble or
 later thought if it fits what the Zoi is willing to say aloud.
 
-- **Want a child now.** A Zoi explicitly trying with this partner is more
-  likely to ask. An active, verified Parenting ambition step and strong
-  directed closeness can make the idea feel timely even when the player
-  has set no explicit intention. Low familiarity makes this less common.
+- **Want a child now.** An active Parenting ambition step and a strong
+  relationship can make the idea feel timely. Low familiarity makes this
+  less common.
 - **Want the experience without it.** An Adventurer or a Zoi with the
   Flirt characteristic can value the sensation, especially late in an
   encounter. Either partner can have this reason.
@@ -154,12 +154,9 @@ eligible finish is configured separately.
   Each approach can make a different appeal. A firm no ends the
   persuasion. A Zoi can withdraw a yes. Offer restore protection, a
   suitable change of activity, or stop as the situation warrants.
-- **Afterward.** Use one short exchange during playback. Let the deeper
-  conversation happen later, when the Zoi can be excited by what happened,
-  worried, disappointed they were turned down, angry at themself, or
-  surprised by how differently their partner understood it. Regret can
-  arrive after the encounter even if it never produced an eligible
-  finish. Discovery can change how a Zoi feels again.
+- **Afterward.** A Zoi's moodlets and Relationship Log can reflect excitement,
+  disappointment, or second thoughts about the decision. Regret can arrive
+  after the encounter even if it never produced an eligible finish.
 
 A planned schedule can advertise which stage is a lead-in or a late beat.
 Check actual scene actions when opening a decision. HZoi Gameplay runs four
@@ -215,7 +212,7 @@ game's pregnancy test and sharing interactions handle discovery.
 
 [Participant policy API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md#participant-action-policies) ·
 [Bound controls and task holds](https://github.com/acepleiades/SceneZOI/blob/main/docs/addon-controls.md) ·
-[Barrier Protection integration](https://github.com/acepleiades/SceneZOI-Barrier-Protection/blob/v1.0.0/README.md#integration)
+[Barrier Protection integration](https://github.com/acepleiades/SceneZOI-Barrier-Protection#integration)
 
 ## Which events can start a pregnancy
 
@@ -262,8 +259,9 @@ game's pregnancy test and sharing interactions handle discovery.
    The staged protection path uses native Autonomy and rechecks the
    game's Allow Pregnancy option for both Zois and effective autonomy for
    anyone who made an autonomous decision.
-   Builds with the First Aid Kit action open the emergency contraception window after
-   clean scene exit and settle the attempt when its deadline arrives.
+   After clean scene exit, the First Aid Kit action is available during the
+   remaining emergency contraception window. The mod settles the attempt
+   when its deadline arrives.
 
 The retail prototype used native `Prepare` to stage the genetic partner
 and the stock `PregnancyTest_Success` buff to start the hidden test stage.
@@ -278,17 +276,9 @@ the player's memories. [Development results](docs/development.md#native-handoff-
 
 ## Use the game's presentation where it works
 
-Use the toilet's stock pregnancy test to discover a pregnancy. Until the
-test reveals the result, the pregnancy stays hidden and the game's
-**Share News of Your Pregnancy** action stays unavailable. After discovery,
-the pregnant Zoi can use that action to tell their partner. An eligible
-spouse uses the native partner conversation. An unmarried partner can use
-the native friend conversation when the pregnant Zoi's Friendship toward
-them is at least 1.
-
-SceneZOI Pregnancy confirms discovery from the native test and confirms
-partner disclosure after that specific Zoi receives the news. The game's
-own results, reactions, and Milestones carry the rest of the story.
+Use the toilet's stock pregnancy test to discover a pregnancy. inZOI handles
+the result, the availability of **Share News of Your Pregnancy**, partner
+reactions, and pregnancy Milestones.
 
 | Feature | How it could play | ModKit route and evidence |
 | --- | --- | --- |
@@ -317,7 +307,7 @@ Keep pregnancy duration and testing on the game's own schedule.
 
 **Take Emergency Contraception** appears on the countertop and wall-mounted
 First Aid Kits for a controlled adult Zoi with an eligible exposure. Finish the
-action within **12 in-game hours** of the encounter. The kit's stock actions
+action within **12 in-game hours** of the qualifying finish. The kit's stock actions
 remain available under their usual conditions. The action is available
 regardless of the hidden draw. A completed dose covers all of that Zoi's
 earlier eligible encounters whose windows are still open. A later encounter
@@ -401,10 +391,11 @@ awards its own pregnancy milestones when a Zoi learns the news.
 
 After the encounter, some Zois can have second thoughts about a decision
 they actually carried out. A significant shared refusal or appreciated
-reassurance can affect native Romance. An eligible unprotected vaginal
-finish can start an ordinary inZOI pregnancy after a passing draw and
-clean scene Exit. On an existing save, save once with Pregnancy enabled
-so the game can collect the journal that authorizes the handoff.
+reassurance can affect native Romance. An eligible unprotected finish can
+start an ordinary inZOI pregnancy once the scene has ended cleanly and
+the emergency contraception window has closed. On an existing save, save
+once with Pregnancy enabled so the game can collect the journal that
+authorizes the handoff.
 [Development results and supported scenes](docs/development.md#first-playable-handoff-and-conversation-outcomes) · [Native protection dialogue and memories](docs/development.md#native-protection-dialogue-and-memories)
 
 ## Build and verify in this order
@@ -429,7 +420,7 @@ so the game can collect the journal that authorizes the handoff.
    native autonomy enabled, an offscreen start in the roommate household,
    a switch of control, and a native permission change mid-session. Verify
    memory visibility after the native presentation works.
-4. **Add the First Aid Kit option if it holds up in play.** Verify one dose
+4. **Verify the First Aid Kit option.** Check one dose
    per completed action, expired windows, concurrent exposure and queued
    actions, and native pregnancy occurring during the window. Test the
    window at the default day length, a longer day, and with fast-forward.
