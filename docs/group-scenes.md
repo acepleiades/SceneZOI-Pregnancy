@@ -4,9 +4,26 @@ Jaewoo and Minah can discuss protection while a third Zoi participates in the sc
 
 The same pair supplies the two personalities, the barrier choice, the Relationship Log recipients and the potential genetic parents. A player controlling a third participant can watch an autonomous exchange. A click from that participant does not supply a spoken answer on behalf of either partner. Each wearer has a separate protection control. Pregnancy skips an ambiguous finish when one wearer has multiple possible recipients or when the wearer has both a vaginal and an anal action active. A separate action involving another wearer can continue independently.
 
-An agreement follows the partners through navigation. A change of partner restores automatic protection and gives the new partner a separate decision. Returning to a prior pairing can restore its agreement while the same participants still have permission to decide for themselves. A manual choice takes precedence for that wearer.
+An agreement follows the partners through navigation. When the wearer
+changes partners, the new partner's existing decision applies. Without a
+decision for that pair, the automatic policy applies. Returning to a prior
+pairing can restore its agreement. A manual choice or a return to AUTO
+changes only the addressed pair. [Barrier Protection controls](https://github.com/acepleiades/SceneZOI-Barrier-Protection#installation)
 
-HZoi Gameplay can also declare an intended couple before contact. When a stage names a larger group and gives no directed contact yet, Pregnancy waits for the action to identify the partners. During a conversation the mod holds the participants' active excitement tasks so another participant reaching completion cannot cut off the reply.
+With Pregnancy 1.0.1, switching OFF during a supported oral or anal scene,
+or an explicit lead-in with an unambiguous pair, carries the question to
+the first vaginal scene for that pair. Protection is on during the
+review. The other Zoi can react autonomously or answer the game's choice
+card. Switching partners before the next scene keeps the earlier choice
+with the original partner. This also works when the player navigates
+manually. [Lead-in review source](../workspace/lua/B2/SceneZOIPregnancy/NonCoitalProtection.lua)
+
+HZoi Gameplay declares an intended couple before contact. When an
+encounter declares a larger roster without directed contact, Pregnancy
+waits for the action to identify the partners. For a visible conversation
+the mod holds the scene's active excitement tasks so another participant
+reaching completion cannot cut off the reply.
+[HZoi Gameplay stage intent](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/autonomous-scene-start.md)
 
 ## Supporting conception in a content pack
 
@@ -14,13 +31,22 @@ Use SceneZOI's standard `vaginal_sex` action on the loop where that activity tak
 
 When the activity changes, give the new loop actions that describe what is happening. A finish after switching to a non-coital loop follows the new action list. Pregnancy checks the encounter origin, barrier state and both Zois' native eligibility before opening an emergency contraception window.
 
+[Authoring directed actions in SceneZOI](https://github.com/acepleiades/SceneZOI/blob/main/docs/scene-metadata.md#author-role-specific-facts) ·
+[Excitement completions](https://github.com/acepleiades/SceneZOI/blob/main/docs/scene-tasks.md#completion-and-subscriptions) ·
+[Pregnancy observer](../workspace/lua/B2/SceneZOIPregnancy/Observer.lua)
+
 ## When a Zoi ends the encounter
 
 The shared SceneZOI panel can tell the player who stopped and why. For example, “Minah ended the encounter after Jaewoo removed the condom.” When the partner who asked is the one to leave, the wording changes to “Jaewoo ended the encounter after Minah asked to keep the condom on.” The notice appears after cleanup. Background endings follow SceneZOI's usual visibility rules.
 
 The notice follows the game language. Translators can reorder `{leaver}` and `{partner}` in `StopReasons.lua` to suit each language. SceneZOI supplies the localized “Session ended” heading. The stable reason for gameplay integrations is `protection_disagreement`.
+[Localized walkout source](../workspace/lua/B2/SceneZOIPregnancy/StopReasons.lua) ·
+[SceneZOI add-on controls](https://github.com/acepleiades/SceneZOI/blob/main/docs/addon-controls.md)
 
 ## Reaction playtest
+
+These playtests record the behavior of the builds under test. The release
+uses the native choice card when a controlled Zoi needs a player answer.
 
 In *Pregnancy playtest 2*, a temporary add-on passed 20 exchanges through the dialogue selector and SceneZOI speech queue. Minah and Jaewoo alternated as the first speaker. The native speech UI showed all 40 deliveries in order, with an empty interval between adjacent bubbles and one mod bubble visible at a time. Its UI inspector abbreviates long text at 60 characters. Every displayed prefix uniquely identified its English row.
 

@@ -1,6 +1,49 @@
 # Development
 
-For current group-scene, finish, and walkout behavior, see [Group conversations and the reaction playtest](group-scenes.md). The checkpoints below describe the builds used at each stage of development.
+For installation and player behavior, see the [README](../README.md).
+For group scenes, see the [content pack guide and reaction playtest](group-scenes.md).
+The checkpoints below preserve the evidence from individual builds. The
+current rules and entry points are here at the top.
+
+## Current implementation
+
+SceneZOI Pregnancy subscribes to SceneZOI events from its B2 Stat binding.
+For a different pregnancy mod, fork this repository or start with the
+pieces that demonstrate the integration you need.
+
+| To change | Start here |
+| --- | --- |
+| Which scenes and finishes count | [Observer.lua](../workspace/lua/B2/SceneZOIPregnancy/Observer.lua), [ContactPairs.lua](../workspace/lua/B2/SceneZOIPregnancy/ContactPairs.lua), and [SceneTrust.lua](../workspace/lua/B2/SceneZOIPregnancy/SceneTrust.lua) |
+| Chance of conception, eligibility, and the native handoff | [AttemptQueue.lua](../workspace/lua/B2/SceneZOIPregnancy/AttemptQueue.lua) and [NativePregnancy.lua](../workspace/lua/B2/SceneZOIPregnancy/NativePregnancy.lua) |
+| Protection decisions and the first-vaginal-entry review | [StagedProtection.lua](../workspace/lua/B2/SceneZOIPregnancy/StagedProtection.lua), [ManualProtection.lua](../workspace/lua/B2/SceneZOIPregnancy/ManualProtection.lua), and [NonCoitalProtection.lua](../workspace/lua/B2/SceneZOIPregnancy/NonCoitalProtection.lua) |
+| Dialogue, task holds, and walkouts | [SessionSpeech.lua](../workspace/lua/B2/SceneZOIPregnancy/SessionSpeech.lua), [StoryDialogue.lua](../workspace/lua/B2/SceneZOIPregnancy/StoryDialogue.lua), and [StopReasons.lua](../workspace/lua/B2/SceneZOIPregnancy/StopReasons.lua) |
+| First Aid Kit, save journal, and receipt recovery | [EmergencyKit.lua](../workspace/lua/B2/SceneZOIPregnancy/EmergencyKit.lua), [JournalLink.lua](../workspace/lua/B2/SceneZOIPregnancy/JournalLink.lua), and [journal-store.js](../workspace/ui/pregnancy_journal/journal-store.js) |
+
+Barrier Protection owns the policy and appearance. Pregnancy interprets the
+committed state and requests changes through a pair-scoped delegation.
+HZoi Gameplay supplies encounter origin and stage intent and uses the same
+SceneZOI speech queue for walk-in reactions.
+[Barrier Protection policy declaration](https://github.com/acepleiades/SceneZOI-Barrier-Protection/blob/main/packs/barrier/external.json) ·
+[HZoi Gameplay launcher](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/autonomous-scene-start.md) ·
+[SceneZOI add-on API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md)
+
+## First save and upgrades
+
+When a save already contains a valid Pregnancy journal, inZOI restores it
+as part of loading. For a save created without the journal, let the
+household finish loading and use ordinary **Save** or **Save As**. This can
+activate the journal in the loaded household without a reload, as soon as
+the mod reads back the same UI view and its new save epoch. A Save As
+creates a branch with its own copy of the journal.
+
+The native load callback can also be absent after a journal UI remount.
+The runtime needs a verified journal before it offers emergency
+contraception or starts a pregnancy. If a developer reloads the UI app by
+itself and sees `native_restore_required`, reload the desired game save to
+restore the journal. Use `journal_ready` with `source=restored` or
+`source=collected` to verify activation.
+[Native journal store](../workspace/ui/pregnancy_journal/journal-store.js) ·
+[B2 verification](../workspace/lua/B2/SceneZOIPregnancy/JournalLink.lua)
 
 ## Current finish rule
 
@@ -27,13 +70,14 @@ matching action applies the default on the first guarded policy update.
 The hidden native test state keeps the player's usual policy and dialogue.
 
 A manual OFF click during a protected non-vaginal action applies to the
-current pair and activity. On the pair's first vaginal entry, protection
-is on while the partner reacts or answers a native choice card. The response
-then sets protection for that pair through the rest of the session. This
-uses the active action metadata, so both automatic stages and manual
-navigation work. A prior agreement already covers the pair. Turning
-protection back on cancels the pending exchange, and discovered pregnancy
-keeps the automatic transition silent.
+current pair and activity. Pregnancy 1.0.1 also recognizes the scoped click
+in an explicit lead-in with one unambiguous partner. On that pair's first
+vaginal entry, protection is on while the partner reacts or answers a
+native choice card. The response sets protection for that pair through the
+rest of the session. The review works with automatic stages and manual
+navigation. Turning protection back on cancels the pending exchange.
+An existing agreement covers the pair, and a discovered pregnancy keeps
+the transition silent. [Lead-in and partner-switch tests](../tests/non-coital-protection.lua)
 
 With a framework that supports `participant_policy_player_scope`, the
 Barrier button uses the currently resolved wearer and partner. A direct OFF
@@ -93,10 +137,15 @@ node tests/journal-store.cjs
 node tests/journal-view.cjs
 ```
 
-`workspace/lua/B2/SceneZOIAddon/` is a copy of the public SceneZOI 1.8.6 SDK.
-Keep it in sync with a reviewed upstream version.
+`workspace/lua/B2/SceneZOIAddon/` includes the public SceneZOI SDK. Compare
+it with the framework version targeted for the release. Pregnancy 1.0.1
+requires SceneZOI 1.9.1 or newer and Barrier Protection 1.1.1 or newer.
+[Upstream SceneZOI SDK](https://github.com/acepleiades/SceneZOI/tree/main/sdk)
 
-`SessionSpeech.lua` negotiates the shared queue and waits for its ticket. An autonomous agreement holds the two tasks through the scoped policy change acknowledgement. A manual choice or refusal releases on completion.
+`SessionSpeech.lua` negotiates the shared queue and waits for its ticket.
+A visible exchange holds the active excitement tasks. An autonomous
+agreement keeps its hold through the scoped policy acknowledgement. A
+manual choice or refusal normally releases the hold when the exchange ends.
 
 After editing speech in `RuntimeText_SpeechBubble.json`, run
 `python tools/sync_speech_timing.py`. It updates the Lua reading times and
@@ -108,8 +157,12 @@ reply keeps its full reading time before an autonomous decision takes effect.
 
 ## Prepare the first retail test
 
-These steps reproduce the first observer checkpoint. See the current
-finish rule above for current expectations.
+These steps reproduce the first observer checkpoint with its original
+assets and save. For the release source layout, use `modkit/` for the plugin
+descriptor and manifest, `workspace/lua/` and `workspace/ui/` for the script
+payload, and `workspace/Content/` for the native JSON patches and text.
+Stage every current data file from `workspace/data_files.json`. See the
+[current finish rule](#current-finish-rule) for release-level expectations.
 
 1. Create an empty ModKit project for SceneZOI Pregnancy and copy
    `workspace/lua/` and `workspace/ui/` into the corresponding Lua and UI

@@ -2,12 +2,6 @@
 
 [Download SceneZOI Pregnancy](https://github.com/acepleiades/SceneZOI-Pregnancy/releases/latest)
 
-[Gameplay ideas and concrete Lua algorithms](docs/gameplay-and-algorithms.md)
-
-[Development checkpoint and test instructions](docs/development.md)
-
-[Conversation playtests, group scenes and pack author instructions](docs/group-scenes.md)
-
 SceneZOI Pregnancy gives conception a place in the story of a playable
 encounter. *SceneZOI Impregnation* would describe the scope more precisely.
 The mod decides whether an eligible SceneZOI encounter can start a pregnancy,
@@ -24,6 +18,26 @@ changed their plans. The choice can be reasoned, impulsive, or made for differen
 each side. The player may direct it, witness it, or learn about it later.
 [Native romance and conception study](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/inzoi-romance.md#having-children) ·
 [SceneZOI pregnancy Q&A](https://github.com/acepleiades/SceneZOI/blob/main/docs/gameplay-mod-ideas.md#how-would-you-create-a-pregnancy-mod-for-scenezoi)
+
+## Install and play
+
+1. Install SceneZOI 1.9.1 or newer, Barrier Protection 1.1.1 or newer, and
+   HZoi. HZoi supplies Barrier Protection's attachment assets and includes
+   compatible standing, bed, and sofa scenes.
+   [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/latest) ·
+   [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/latest) ·
+   [HZoi](https://www.patreon.com/skyrimaceanimations/posts/hzoi-public-174452155)
+2. With inZOI closed, extract the Pregnancy Windows ZIP into
+   `Documents/inZOI/Mods` alongside the dependencies. Relaunch inZOI and
+   enable the mods in Mod Manager.
+3. If the loaded save has never contained the Pregnancy journal, let the
+   household finish loading and use **Save** or **Save As** once. That
+   enables conception and emergency contraception in the current play
+   session. You can keep playing without reloading. Use **Save As** to keep
+   the original slot intact. [How the save journal activates](docs/development.md#first-save-and-upgrades)
+4. Start from the SceneZOI picker, or install HZoi Gameplay 1.2.0 or newer
+   for staged encounters started by the player or by autonomous Zois.
+   [HZoi Gameplay](https://acepleiades.github.io/HZoi-Gameplay/)
 
 ## What one encounter could feel like
 
@@ -49,42 +63,29 @@ ever a roll.
 
 ## How it fits into inZOI
 
-- **Required.** Install SceneZOI 1.9.1 or newer, Barrier Protection 1.1.1
-  or newer, and HZoi. HZoi supplies Barrier Protection's attachment assets
-  and includes standing, bed, and sofa scenes with the directed
-  `vaginal_sex` action and an excitement task. Extract the Pregnancy ZIP
-  into `Documents/inZOI/Mods` alongside these dependencies and restart inZOI.
-  [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/tag/v1.9.1) ·
-  [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/tag/v1.1.1) ·
-  [HZoi](https://www.patreon.com/skyrimaceanimations/posts/hzoi-public-174452155)
-- **Optional.** Install HZoi Gameplay 1.2.0 or newer for staged encounters
-  started by the player or by autonomous Zois. HZoi Gameplay reports who
-  started the encounter and provides stages for protection conversations.
-  You can also start scenes directly from the SceneZOI picker.
-  Vanilla Suggest Having a Baby, adoption, and medical conception keep their
-  native interactions.
-  [HZoi Gameplay download](https://acepleiades.github.io/HZoi-Gameplay/)
-- **Relationships inform the desire.** A Zoi can want a child with a partner
-  outside marriage, and a committed partner can be unsure. The native
-  interaction study gives context for willingness to bring up children.
-  Read each Zoi's own Romance or Family score as one influence. An
-  otherwise eligible unplanned conception can happen at a low score.
-  [Native romance and conception study](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/inzoi-romance.md#having-children)
+**Suggest Having a Baby**, adoption, and medical conception remain available
+through their native interactions. In SceneZOI, each Zoi's own Romance score,
+or Family score for spouses, helps shape the conversation. An eligible
+unplanned conception can happen even with a low relationship score.
+[Native romance and conception study](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/inzoi-romance.md#having-children)
 
 ### Autonomy and who decides
 
-The **Barrier Protection** switch lets you take the initiative. Switching it
-off is a choice by the Zoi you controlled at the click, even when the other
-Zoi wears it. The partner reacts according to their own personality and how
-they feel about the relationship. Switching protection back on can end the
-exchange.
+The **Barrier Protection** switch lets you take the initiative. A click
+belongs to the Zoi you controlled at the time, even when the other Zoi
+wears the condom. Switching it off during vaginal sex can draw an immediate
+reaction. Switching it off during a protected non-vaginal action or an
+explicit lead-in with an unambiguous pair carries the question into that
+pair's first vaginal scene. Protection is on during the review. Switching
+it back on can cancel the pending review.
+[Pair decisions in group scenes](docs/group-scenes.md)
 
 Open the Zoi's **Autonomy Options** in inZOI. With **Autonomy** and
 **Allow Pregnancy** enabled, the Zoi you're controlling can ask or respond
 autonomously. If the controlled Zoi needs a player answer, an eligible NPC's
 question opens inZOI's native choice card. The card pauses play and shows
-both Zois' portraits. A direct click on the Barrier Protection switch
-starts a separate decision and invalidates any pending answer.
+both Zois' portraits. A direct click on the Barrier Protection switch for
+the pair starts a separate decision and invalidates the pending answer.
 
 Automatic removal requires both Zois to be eligible to decide and to allow
 pregnancy. Pregnancy reads autonomy from before SceneZOI pauses ordinary
@@ -103,11 +104,9 @@ control mid-scene does not change how the encounter began.
 
 ## Why a Zoi might ask
 
-Calculate **each Zoi's motive** from existing traits, characteristics,
-ambitions, mood, their view of the relationship, and how the encounter is
-going. A single request may carry several motives. A reply may be driven by
-something else entirely. Use the leading motive in a speech bubble or
-later thought if it fits what the Zoi is willing to say aloud.
+The mod scores **each Zoi's motives** from existing traits, characteristics,
+ambition, mood, relationship, and the current encounter. The speech bubble
+can express the leading motive. The reply can come from a different motive.
 
 - **Want a child now.** An active Parenting ambition step and a strong
   relationship can make the idea feel timely. Low familiarity makes this
@@ -152,8 +151,8 @@ eligible finish is configured separately.
   Allow up to three approaches total, with a new approach only after
   hesitation or deferral and a genuine change of stage or intensity.
   Each approach can make a different appeal. A firm no ends the
-  persuasion. A Zoi can withdraw a yes. Offer restore protection, a
-  suitable change of activity, or stop as the situation warrants.
+  persuasion. The player can restore protection with the switch. Some
+  refusals provoke a walkout.
 - **Afterward.** A Zoi's moodlets and Relationship Log can reflect excitement,
   disappointment, or second thoughts about the decision. Regret can arrive
   after the encounter even if it never produced an eligible finish.
@@ -179,8 +178,8 @@ complications should be common. The target is a tone for the stories
 players remember, with a separate probability for pregnancy. A joint yes
 can lead to regret on one side, relief on the other, and an outcome
 neither expected. A pregnancy can be wanted by one Zoi and unwanted by
-the other. The first playable version includes a few small Romance or
-Friendship changes. A respectful refusal can sting if the suggestion
+the other. The current release can make small Romance or Family changes
+after a significant exchange. A respectful refusal can sting if the suggestion
 meant a lot to one Zoi and the reply leaves an awkward moment between
 them. An honest reassurance can bring them closer even if they keep
 protection on. Private disappointment and regret can differ between the
@@ -221,55 +220,42 @@ game's pregnancy test and sharing interactions handle discovery.
    `Client.actions(event, participant_id)` to find the active
    `vaginal_sex` action whose actor is the completing male Zoi and whose
    target is the receiving Zoi. The performer field describes movement.
-   The standard action and task supply the finish for any content pack.
+   Repeated actions for the same pair count once. The mod skips a finish
+   with multiple vaginal targets or a concurrent anal action from the
+   same actor. The standard action and task supply the finish for any pack.
 2. **Read protection at that moment.** Use the actor's row under
    `event.participant_policies["barrier_protection.external"].participants`.
    `on == true` skips the roll. `on == false` may qualify. A missing row is
    unknown and skips the roll. A skeleton mismatch can leave the original
    mesh in place with the wearer still protected in the event. An animation
    route change or later `get_session` may already describe a different
-   moment. The earlier log-only in-game test observed one qualifying OFF
-   completion and one protected ON completion and recorded the two different
-   decisions without creating a pregnancy.
-   For a staged HZoi Gameplay decision, the OFF receipt must match a
-   confirmed agreement for that exact pair and action. A qualifying finish
+   moment. An accepted decision in a staged HZoi Gameplay encounter uses
+   the matching committed OFF receipt for that pair. A qualifying finish
    can occur in the foreground or offscreen.
 3. **Record one decision.** Check native reproductive eligibility and store
    the result keyed by host instance, session, completing actor, task,
-   completion index, and distinct receiving Zoi. A scene can describe the
-   same pair twice with different performers. Deduplicate that pair. Keep
-   eligibility, the protection snapshot, and the roll together in a tested
-   save-scoped journal. Repeat notifications, save/load, and a late observer
-   must never create extra rolls. If an event is missed, a final completion
-   counter cannot reconstruct the protection or finish at that time.
+   completion index, and receiving Zoi. The save-scoped journal preserves
+   the original draw and deadline. Repeated notifications and reload use
+   that record. The event snapshot is the evidence for a qualifying finish.
 4. **Hand off after cleanup.** Revalidate both native entities, compatible
    physical capabilities, household capacity, and current pregnancy state.
    The current native condition expects a physical female/male pair. Use
    the game's pair check and the adult eligibility rule for this mod.
-   Appearance bodies and attachment slots establish none of those. A native
-   pregnancy that began meanwhile takes priority. After successful
-   restoration, wait for the active save's journal to acknowledge the
-   attempt. If saving interrupts that wait or a Zoi becomes unavailable,
-   end the attempt. Reloading a pending attempt or an acknowledged claim
-   preserves the record without rolling or trying again. If the claim
-   is still valid, start one pregnancy with the correct genetic partner
-   through the native route and confirm state and parent before settling
-   the record. Handle an ambiguous native result by reading back state.
-   The first playable loop uses no automatic retry.
-   The staged protection path uses native Autonomy and rechecks the
-   game's Allow Pregnancy option for both Zois and effective autonomy for
-   anyone who made an autonomous decision.
-   After clean scene exit, the First Aid Kit action is available during the
-   remaining emergency contraception window. The mod settles the attempt
-   when its deadline arrives.
+   A native pregnancy that began meanwhile takes priority. After clean
+   scene exit, the First Aid Kit action is available during the remaining
+   emergency contraception window. Once the window ends, the mod checks
+   the original draw and the dose record. A passing attempt needs a
+   claim acknowledged by the current save's journal before the native
+   handoff. The mod rechecks eligibility and applicable native autonomy,
+   then confirms pregnancy state and genetic parentage. Saving during the
+   claim cancels the pending handoff. A restored claim is a receipt.
 
 The retail prototype used native `Prepare` to stage the genetic partner
 and the stock `PregnancyTest_Success` buff to start the hidden test stage.
-It verified `IsPregnant(false)`, the genetic partner, the native toilet
-test, progression, and reload on a disposable save. Save isolation,
-attempt identity, and recovery from a fork or rolled-back save remain
-release checks. Keep the operational journal private and separate from
-the player's memories. [Development results](docs/development.md#native-handoff-checkpoint) ·
+Retail tests verified the genetic partner, the native toilet test,
+progression, and reload. The journal serves the simulation. Player-facing
+memories live in the native Relationship Log.
+[Development results](docs/development.md#native-handoff-checkpoint) ·
 [SceneZOI completion and cleanup](https://github.com/acepleiades/SceneZOI/blob/main/docs/gameplay-mod-ideas.md#identify-the-right-completion) ·
 [Bio component and pregnancy readback](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2biocomponent/) ·
 [Native pregnancy commands](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-pregnancy/)
@@ -280,17 +266,14 @@ Use the toilet's stock pregnancy test to discover a pregnancy. inZOI handles
 the result, the availability of **Share News of Your Pregnancy**, partner
 reactions, and pregnancy Milestones.
 
-| Feature | How it could play | ModKit route and evidence |
+| Feature | What players see | Source |
 | --- | --- | --- |
-| **Moodlets** | *Glad We Talked*, *Second Thoughts*, or *Not What I Planned*. Use them when a choice lands or when the Zoi learns an outcome. An anxious moodlet after a decision expresses uncertainty. | HZoi Gameplay already uses `FB2BuffComponent:AddBuff` and authored moodlets. This is the first presentation layer to build. [Buff API](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2buffcomponent/) · [Existing HZoi usage](https://github.com/acepleiades/HZoi-Gameplay/blob/main/prototype/queen-bed/HZoiGameplay_4BD2AC16/lua/B2/WitnessNative.lua) |
-| **Speech** | Hear the question and then the partner's answer in separate native bubbles. | Authored `AddSpeechBubble` lines display in Scene Mode. In a visible exchange, excitement progression pauses until the lines finish. [Speech bubbles](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/script-execution/exec-addspeechbubble/) |
-| **Memories** | See what the pair decided in their relationship history. A Zoi's second thoughts belong to their own history. | Open **Relationships**, select the partner's profile and choose **Relationship Log**. The log keeps the specific partner and can record different encounters over time. [Relationship record API](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2relationshipcomponent/) |
+| **Moodlets** | A hesitant Zoi may have **Second Thoughts** if the pair actually went without protection. Taking emergency contraception can prompt a separate reaction. | [Moodlet and relationship effects](workspace/lua/B2/SceneZOIPregnancy/Consequences.lua) · [Native effects](workspace/lua/B2/SceneZOIPregnancy/NativeConsequences.lua) |
+| **Speech** | Questions and replies appear in sequence. The visible conversation holds excitement progress so the scene can wait for the answer. | [Pregnancy's speech queue integration](workspace/lua/B2/SceneZOIPregnancy/SessionSpeech.lua) · [SceneZOI conversation guide](https://github.com/acepleiades/SceneZOI/blob/main/docs/session-speech.md) |
+| **Memories** | Open **Relationships**, select the partner's profile and choose **Relationship Log**. The pair can remember what happened from different perspectives. | [Aftermath and Relationship Log](workspace/lua/B2/SceneZOIPregnancy/Aftermath.lua) · [Native records](workspace/lua/B2/SceneZOIPregnancy/NativeStory.lua) |
 
-New urges are out of scope. The native presentation for a new urge and the
-urge shelf are unavailable through the Lua surfaces we can use here. There
-is enough room for expression in ordinary interactions, moodlets, speech,
-and memories. HZoi Gameplay could use the same presentation
-patterns later, with its own encounter facts and without requiring Pregnancy.
+HZoi Gameplay also uses native reactions and submits its witness dialogue
+to the same SceneZOI speech queue. [HZoi Gameplay's witness implementation](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/gameplay-authoring.md#witness-conversations)
 
 ## Time, discovery, and emergency contraception
 
@@ -367,15 +350,15 @@ SceneZOI's temporary autonomy lock. The lock keeps ordinary interactions
 from interrupting playback. Use the permission recorded before that lock
 and recheck native permissions before applying an agreement.
 
-On a SceneZOI host with `session_speech`, submit the whole decision at priority 100. Witness reactions and passing remarks wait their turn. On an older host, use the local sequence.
+Pregnancy submits these exchanges to SceneZOI's shared speech queue at
+priority 100. HZoi Gameplay's witness exchanges can wait behind them.
+The queue keeps bubbles from both mods from overlapping.
+[How SceneZOI queues conversations](https://github.com/acepleiades/SceneZOI/blob/main/docs/session-speech.md)
 
-Treat dialogue as an ordered list of speakers and lines. While the exchange
-is visible, suspend excitement progress and completion for both participants
-until the final line has had its reading time. Each bubble gets time to
-fade in and time to read the sentence. Longer lines stay up longer.
-Clear one speaker's bubble and leave a short gap before showing the reply. A scene
-change, control switch, or Exit clears an interrupted exchange and releases
-its hold.
+A visible exchange holds the scene's active excitement tasks until the
+last line has had its reading time. Longer lines stay up longer. A short
+gap separates the speakers. A scene change, control switch, or Exit clears
+an interrupted exchange and releases its hold.
 
 Speech bubbles, native choices, and Relationship Log entries are localized
 in all 15 supported game languages.
@@ -391,14 +374,19 @@ awards its own pregnancy milestones when a Zoi learns the news.
 
 After the encounter, some Zois can have second thoughts about a decision
 they actually carried out. A significant shared refusal or appreciated
-reassurance can affect native Romance. An eligible unprotected finish can
-start an ordinary inZOI pregnancy once the scene has ended cleanly and
-the emergency contraception window has closed. On an existing save, save
-once with Pregnancy enabled so the game can collect the journal that
-authorizes the handoff.
+reassurance can affect native Romance, or Family for spouses. An eligible
+unprotected finish can start an ordinary inZOI pregnancy once the scene
+has ended cleanly and the emergency contraception window has closed.
 [Development results and supported scenes](docs/development.md#first-playable-handoff-and-conversation-outcomes) · [Native protection dialogue and memories](docs/development.md#native-protection-dialogue-and-memories)
 
-## Build and verify in this order
+## Develop and verify
+
+Fork the repository to try different pregnancy rules, or open a pull
+request if you want to improve this implementation. The add-on is a
+working example of pair-scoped protection, shared speech, native choices,
+and save-scoped gameplay. [Where to change the rules and run tests](docs/development.md#current-implementation) ·
+[Design and tuning ideas](docs/gameplay-and-algorithms.md) ·
+[Group scenes and pack authors](docs/group-scenes.md)
 
 1. **Prove the native handoff.** Use disposable saves and forced test outcomes
    to confirm the intended parentage, native test discovery, continued
@@ -408,18 +396,15 @@ authorizes the handoff.
    interrupting the same Exit path while its claim awaits acknowledgement.
    Check native and add-on autonomy in the reported roommate case and in
    an inactive household.
-2. **Build the first playable loop.** Support the standard coital
-   completion, committed protection, and one roll. Add in-scene requests, a small set
-   of distinct motives, delayed regret, and bounded relationship changes.
-   Test a protected encounter that still matters, a hesitant yes that
-   leads to regret without a finish, an unwanted pregnancy, and a warmly
-   resolved refusal. Test skeleton mismatch and multi-Zoi decisions.
-3. **Prove autonomy and staged timing.** Prototype the barrier-owner bridge
-   and a confirmed decision in an HZoi Gameplay lead-in. Test a late
-   request, the three-approach limit, firm refusal, manual override with
-   native autonomy enabled, an offscreen start in the roommate household,
-   a switch of control, and a native permission change mid-session. Verify
-   memory visibility after the native presentation works.
+2. **Check the finish and aftermath.** Test a protected finish, an eligible
+   unprotected finish, a hesitant agreement without a finish, and a
+   resolved refusal. Include a skeleton mismatch and a shared wearer who
+   changes partners or has multiple possible targets at the finish.
+3. **Check autonomy and staged timing.** Test an HZoi Gameplay lead-in,
+   a late request, the three-approach limit, a firm refusal, a manual
+   override, an offscreen start, switching control, and changing native
+   permission mid-session. Check that a lead-in OFF click is reviewed when
+   the same pair enters its first vaginal scene.
 4. **Verify the First Aid Kit option.** Check one dose
    per completed action, expired windows, concurrent exposure and queued
    actions, and native pregnancy occurring during the window. Test the
