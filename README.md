@@ -82,10 +82,31 @@ it back on can cancel the pending review.
 
 Open the Zoi's **Autonomy Options** in inZOI. With **Autonomy** and
 **Allow Pregnancy** enabled, the Zoi you're controlling can ask or respond
-autonomously. If the controlled Zoi needs a player answer, an eligible NPC's
-question opens inZOI's native choice card. The card pauses play and shows
+autonomously. A partner can ask autonomously even if the partner is a playable
+member of the same household. If the Zoi you're controlling needs a player
+answer, the question opens inZOI's native choice card. The card pauses play and shows
 both Zois' portraits. A direct click on the Barrier Protection switch for
 the pair starts a separate decision and invalidates the pending answer.
+
+**Why didn't I get a popup?** An invitation starts the encounter. The
+protection question can come later, and some encounters stay quiet. With
+both switches on for both Zois, an exchange can play out in speech bubbles.
+To answer for the Zoi you control, keep **Autonomy** and **Allow Pregnancy**
+on for the partner and turn **Allow Pregnancy** off for your Zoi. The partner
+still needs a reason to ask. If the partner can't decide autonomously, the
+mod won't prompt you to answer for that partner. If another choice is on
+screen, Pregnancy waits for it to clear while the same question is relevant.
+
+**Reporting a problem** — Play through the issue, wait a few seconds and
+attach just `history.cfg` from the folder below. Include the approximate
+time of the encounter and which Zoi you controlled.
+
+    Documents\inZOI\Mods\InGame\SceneZOIPregnancy_77FD0233\pregnancy_runtime
+
+The local history includes in-game IDs, scene names, relationship values,
+decisions and pregnancy outcomes, including hidden rolls. Review it before
+sharing. Keep the separate `pregnancy_journal` folder private.
+The mod never uploads reports. [Reading a report](docs/development.md#investigate-a-missing-protection-prompt)
 
 Automatic removal requires both Zois to be eligible to decide and to allow
 pregnancy. Pregnancy reads autonomy from before SceneZOI pauses ordinary

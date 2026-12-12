@@ -56,33 +56,53 @@ end
 
 local function chooseAsker(context, facts, profiles, asker, responder)
     local answerOrigin = Autonomy.answerOrigin(facts, asker, responder)
-    if not answerOrigin then return end
+    if not answerOrigin then return nil, {reason="no_authorized_reply"} end
     local proposal = Conversation.proposal(profiles[asker], asker, context)
-    if not proposal or proposal.urge < ASK_THRESHOLD or proposal.tired then return nil end
-    if answerOrigin == "autonomy" and (type(profiles[responder]) ~= "table" or profiles[responder].available ~= true) then return end
+    local detail = {answer_origin=answerOrigin}
+    if not proposal then detail.reason="missing_proposer_profile"; return nil, detail end
+    detail.score, detail.motive, detail.motive_scores = proposal.urge, proposal.motive, proposal.scores
+    if proposal.urge < ASK_THRESHOLD or proposal.tired then
+        detail.reason = proposal.tired and "tired" or "below_threshold"
+        return nil, detail
+    end
+    if answerOrigin == "autonomy" and (type(profiles[responder]) ~= "table" or profiles[responder].available ~= true) then
+        detail.reason="missing_responder_profile"
+        return nil, detail
+    end
     return {
         asker_id = asker, responder_id = responder, motive = proposal.motive, score = proposal.urge,
         request_origin = "autonomy", answer_origin = answerOrigin,
         scope = captureScope(context, facts),
-    }
+    }, detail
 end
 
 function Autonomy.choose(context, facts, profiles)
     if type(context) ~= "table" or type(profiles) ~= "table" then return nil end
     local actor, target = context.actor_id, context.target_id
     if not participantId(actor) or not participantId(target) or actor == target then return nil end
-    local first = chooseAsker(context, facts, profiles, actor, target)
-    local second = chooseAsker(context, facts, profiles, target, actor)
-    if not first then return second end
-    if second and (second.score > first.score or (second.score == first.score and second.asker_id < first.asker_id)) then
-        return second
+    local first, actorDetail = chooseAsker(context, facts, profiles, actor, target)
+    local second, targetDetail = chooseAsker(context, facts, profiles, target, actor)
+    local detail = {wearer=actorDetail, partner=targetDetail, threshold=ASK_THRESHOLD}
+    local function inputs(profile)
+        if not profile then return end
+        local used = {}
+        for name, active in pairs(profile.traits or {}) do if active then used[name]=true end end
+        return {traits=used, relationship=profile.partnership, stat=profile.relationship_stat,
+            value=profile.relationship_score, closeness=profile.closeness, parenting=profile.parenting,
+            positive=profile.positive, tired=profile.tired, worried=profile.worried, touched=profile.touched,
+            angry=profile.angry, excitement=profile.excitement, high=profile.own_high, jitter=profile.jitter}
     end
-    return first
+    actorDetail.inputs, targetDetail.inputs = inputs(profiles[actor]), inputs(profiles[target])
+    if not first then return second, detail end
+    if second and (second.score > first.score or (second.score == first.score and second.asker_id < first.asker_id)) then
+        return second, detail
+    end
+    return first, detail
 end
 
 function Autonomy.ask(model, context, facts, profiles, appeal)
-    local proposal = Autonomy.choose(context, facts, profiles)
-    if not proposal then return nil end
+    local proposal, detail = Autonomy.choose(context, facts, profiles)
+    if not proposal then return nil, detail end
 
     local responder
     if proposal.answer_origin == "autonomy" then responder = profiles[proposal.responder_id] end
@@ -91,11 +111,14 @@ function Autonomy.ask(model, context, facts, profiles, appeal)
     reply.scope, reply.request_origin = proposal.scope, "autonomy"
     if reply.status == "player_reply_required" then
         reply.motive, reply.answer_origin = proposal.motive, "player"
-        return reply
+        return reply, detail
     end
-    if reply.status ~= "yes" and reply.status ~= "no" and reply.status ~= "hesitate" then return nil end
+    if reply.status ~= "yes" and reply.status ~= "no" and reply.status ~= "hesitate" then
+        detail.model_status, detail.model_reason = reply.status, reply.reason
+        return nil, detail
+    end
     reply.answer_origin, reply.decision_origin = "autonomy", "autonomy"
-    return reply
+    return reply, detail
 end
 
 function Autonomy.allowsRemoval(model, result, context, facts)

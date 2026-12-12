@@ -89,6 +89,7 @@ local function score(profile, participant, context, proposing)
     local jitter = wholeBetween(profile.jitter, -1, 1)
     return {
         motive = motive,
+        motives = motives,
         urge = topMotive - riskAverse - perfectionist - worried - avoiding - unfamiliar + late + jitter,
         reply = math.floor(topMotive / 2) + closeness + heat + positive + late + jitter
             - 2 * avoiding - 2 * riskAverse - unfamiliar - worried - perfectionist,
@@ -107,7 +108,11 @@ function Conversation.proposal(profile, participant, context)
         return nil
     end
     local response = score(profile, participant, context, true)
-    if response then return {motive = response.motive, urge = response.urge, tired = response.tired} end
+    if response then
+        local scores = {}
+        for _, candidate in ipairs(response.motives) do scores[candidate.name] = candidate.score end
+        return {motive = response.motive, urge = response.urge, tired = response.tired, scores = scores}
+    end
 end
 
 local function concern(response)

@@ -4,13 +4,13 @@ local HOST, ADDON, SESSION = "host.1", "scenezoi.pregnancy", "session.1"
 local POLICY = "barrier_protection.external"
 
 local function fixture(controlled, origin)
-    local data = {controlled=controlled, calls={}, records={}, committed={}}
+    local data = {controlled=controlled, calls={}, records={}, diagnostics={}, committed={}}
     local staged = Staged.new({
         addonId=ADDON, supports=function() return true end, registered=function() return true end,
         pairScopes=function() return data.pairScopes == true end,
         pregnancyKnown=function(id) return data.knownPregnancy == id end,
         adults=function() return true end, controlled=function() return data.controlled end,
-        jitter=function() return 0 end,
+        jitter=function() data.draws=(data.draws or 0)+1; return 0 end,
         manuallyAsked=function(session, actor, target)
             assert(session == SESSION and actor == "101" and target)
             return data.manual == true or data.manualTarget == target
@@ -24,6 +24,9 @@ local function fixture(controlled, origin)
                 or {available=true,traits={Romantic=true,Needy=true},closeness=2,positive=true}
         end,
         prompt=function(ctx,pending,_,answer)
+            data.opens=(data.opens or 0)+1
+            if data.bridge then return data.bridge(ctx,pending,answer) end
+            if data.reject then data.deferred=pending; return false,data.reject end
             assert(not data.prompt or data.prompt.closed, "Do not show two protection prompts at once")
             local prompt = {context=ctx,pending=pending,answer=answer}
             data.prompt = prompt
@@ -58,6 +61,10 @@ local function fixture(controlled, origin)
             return true
         end,
         report=function(kind,payload) data.records[#data.records+1]={kind=kind,payload=payload} end,
+        diagnose=function(kind,payload)
+            assert(kind=="protection_opportunity")
+            data.diagnostics[#data.diagnostics+1]=payload
+        end,
     })
     local row = {on=false,auto=true,policy_revision=0}
     local snap = {
@@ -88,6 +95,10 @@ disabled.snapshot.participants[1].autonomy_at_entry = false
 disabled.snapshot.participants[2].autonomy_at_entry = false
 disabled.event()
 assert(not disabled.change and #disabled.records==0)
+disabled.event()
+assert(#disabled.diagnostics==1 and disabled.diagnostics[1].reason=="no_authorized_asker_and_responder"
+    and disabled.diagnostics[1].wearer_authority.entry_autonomy==false,
+    "Record missing authority once per scene, pair and beat, preserving false settings")
 
 local pregnant = fixture("101", "player")
 pregnant.knownPregnancy = "202"
@@ -176,6 +187,8 @@ local npc = fixture("101","player")
 npc.disallowedZoi="101"
 npc.event()
 assert(not npc.change and npc.records[1].payload.outcome=="player_reply_required")
+assert(npc.diagnostics[1].controlled_id=="101" and npc.diagnostics[1].partner_authority.allow_pregnancy
+    and npc.diagnostics[1].evaluation.partner.answer_origin=="player")
 assert(npc.prompt.pending.asker_id=="202" and npc.prompt.pending.responder_id=="101" and not npc.dialogue)
 local offer = npc.prompt
 npc.event()
@@ -227,6 +240,106 @@ local function contact(data, stage, node)
 end
 
 local retry = fixture("101", "player")
+do
+    local originalTime, now = os.time, 500
+    os.time = function() return now end
+    local function busy(reason)
+        local d = fixture("101","player")
+        d.disallowedZoi = "101"
+        d.reject = reason or "native_card_busy"
+        contact(d, 3, "test.contact")
+        assert(d.deferred and not d.prompt and not d.change)
+        return d
+    end
+    local d=busy()
+    d.event()
+    assert(d.opens==1)
+    now=501
+    d.tick(now)
+    assert(d.opens==2 and d.draws==2)
+    d.reject=nil
+    d.snapshot.game_scale=0
+    now=530
+    d.tick(now)
+    assert(d.opens==2 and not d.prompt)
+    d.snapshot.game_scale=1
+    now=531
+    d.tick(now)
+    d.event()
+    assert(d.opens==3 and d.prompt.pending==d.deferred and d.draws==2 and d.prompt.pending.attempt==1,
+        "The original request survives a native popup and its pause without rerolling or consuming another approach")
+    d.prompt.answer(true)
+    d.settle(true)
+    assert(d.change and d.change.scope.other_id=="202" and d.prompt.closed)
+    for _,invalidate in ipairs({
+        function(x) x.snapshot.focused=false end,
+        function(x) x.controlled="202" end,
+        function(x) x.row.policy_revision=99 end,
+        function(x) x.manual=true end,
+        function(x) x.knownPregnancy="202" end,
+        function(x) x.disabledZoi="202" end,
+        function(x) x.disallowedZoi=nil end,
+        function(x) x.snapshot.actions={} end,
+        function(x) x.snapshot.plan.auto_mode=false end,
+        function(x) x.snapshot.revision=4 end,
+        function(x) x.snapshot.name="node_leaving"; x.event() end,
+        function(x) x.snapshot.name="session_ended"; x.event() end,
+        function(x) now=now+61 end,
+    }) do
+        local x=busy()
+        invalidate(x)
+        x.reject=nil
+        now=now+1
+        x.tick(now)
+        assert(x.opens==1 and not x.prompt and not x.change and not x.dialogue,
+            "An invalidated request must never reach the native queue")
+    end
+    local failed=busy("native_enqueue_failed")
+    failed.reject=nil
+    now=now+2
+    failed.tick(now)
+    assert(failed.opens==1 and not failed.prompt, "Never duplicate a potentially delivered card")
+    -- Exercise the real native receipt adapter as well as the staged scheduler.
+    local native = {CurrentEvent={ChoiceCardId="Stock_Visitor"}, ChoiceCardEventQueue={}}
+    local people = {}
+    for _, id in ipairs({"101","202"}) do
+        people[id] = {GetEntityId=function() return {Value=tonumber(id)} end,
+            HasTag=function(person, tag) return person[tag]==true end,
+            RemoveTag_WithLock=function(person, tag) person[tag]=nil end}
+    end
+    local oldInzoi = inzoi
+    inzoi = {getB2Manager=function(id) assert(id=="FB2ChoiceCardManager"); return native end}
+    function native:AddChoiceCardEventByChoiceCardId(card, sender, receiver)
+        assert(not self.inserted and self.CurrentEvent.ChoiceCardId=="None" and #self.ChoiceCardEventQueue==0)
+        assert(sender.Value==202 and receiver.Value==101)
+        self.inserted = {ChoiceCardId=card, SenderEntityId=sender, ReceiverEntityId=receiver}
+    end
+    local profiles = require("SceneZOIPregnancy.ConversationProfiles")
+    local previousFind = profiles.findAdult
+    profiles.findAdult = function(id) return people[id] end
+    local adapter = require("SceneZOIPregnancy.PlayerPrompt").new()
+    local live = fixture("101","player")
+    live.disallowedZoi = "101"
+    live.bridge = function(ctx,pending,answer)
+        return adapter:open(pending.asker_id,pending.responder_id,
+            "mod_SpeechBubble_SceneZOIPregnancy_AskCloseness",answer,ctx)
+    end
+    contact(live, 4, "test.last")
+    assert(not native.inserted and not adapter:isOpen())
+    native.CurrentEvent, native.ChoiceCardEventQueue = {ChoiceCardId="None"}, {{}}
+    now=now+1; live.tick(now)
+    assert(not native.inserted)
+    native.ChoiceCardEventQueue = {}
+    now=now+1; live.tick(now)
+    assert(native.inserted and adapter:isOpen() and live.draws==2)
+    native.CurrentEvent=native.inserted
+    adapter:tick()
+    people["101"].SceneZOIPregnancy_PromptDeclined=true
+    adapter:tick()
+    assert(not adapter:isOpen() and live.dialogue.result.status=="no" and not live.change)
+    profiles.findAdult, inzoi = previousFind, oldInzoi
+    os.time=originalTime
+end
 retry.pairScopes = true
 contact(retry, 3, "test.contact")
 local retryDialogue = retry.dialogue

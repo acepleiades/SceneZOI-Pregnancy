@@ -41,11 +41,14 @@ function Profiles.authority(id, autonomyAtEntry)
         -- SceneZOI suppresses live AutonomyEnable for playback. Only the
         -- pre-suppression observation can grant permission during this lease.
         local autonomyEnabled = autonomyAtEntry == true
-        if autonomyEnabled and manager:IsFollowGlobalAutonomyEnabled() then
+        local follow
+        if autonomyEnabled then follow = manager:IsFollowGlobalAutonomyEnabled() end
+        if follow then
             autonomyEnabled = manager:GetGlobalOption().AutonomyEnable.Value == true
         end
         return {
             autonomy_enabled = autonomyEnabled,
+            follow_global = follow,
             allow_pregnancy = manager:ResolveToggleOption(zoi, kinds.AllowPregnancy) == true,
         }
     end)
@@ -72,7 +75,7 @@ local function namedPartner(relationship, otherId)
     local data = relationship:FindRelationshipData(otherId)
     for _, entry in ipairs(data and data.RelationshipInfoList or {}) do
         local name = tostring(entry.Id):lower()
-        if name == "youth_lover" or name == "engagement" then return true end
+        if name == "youth_lover" or name == "engagement" then return name end
     end
     return false
 end
@@ -96,15 +99,17 @@ function Profiles.read(who, other, snapshot)
         return partner:GetEntityId().Value == otherId.Value
     end)
     local relationship = otherId and optional(function() return zoi:GetComponent(components.Relationship) end)
-    profile.committed = spouse == true or (relationship and optional(function()
+    profile.partnership = spouse == true and "spouse" or (relationship and optional(function()
         return namedPartner(relationship, otherId)
-    end)) == true
+    end)) or "none"
+    profile.committed = profile.partnership ~= "none"
     profile.relationship_stat = spouse == true and "Family" or "Romance"
     local relationshipScore = relationship and optional(function()
         local value = relationship:FindRelationshipStatData(otherId, profile.relationship_stat)
         return value and tonumber(value.Value)
     end)
     local close, veryClose = 50, 60
+    profile.relationship_score = relationshipScore
     if spouse then close, veryClose = 10, 30 end
     profile.closeness = (relationshipScore or 0) >= veryClose and 2 or (relationshipScore or 0) >= close and 1 or 0
     profile.unfamiliar = spouse == false and not profile.committed and relationshipScore ~= nil and relationshipScore < 30
@@ -126,6 +131,7 @@ function Profiles.read(who, other, snapshot)
         return zoi:GetComponent(components.Emotion):GetCurrentEmotionTendency() == inzoi.EB1EmotionTendency.Positive
     end)
     local task = snapshot and Client.task(snapshot, who, "excitement")
+    profile.excitement = task and task.percent
     profile.own_high = task and type(task.percent) == "number" and task.percent >= 65 or false
     return profile
 end

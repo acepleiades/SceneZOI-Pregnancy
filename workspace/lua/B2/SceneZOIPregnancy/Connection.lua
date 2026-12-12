@@ -51,6 +51,12 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
                 return
             end
             state.verifiedHost, state.features = reply.instance_id, features
+            if not state.subscribedHost then
+                report("observer_features", {instance_id=reply.instance_id, api=result.api_version,
+                    framework_build=result.runtime_build, history_schema=1,
+                    speech=features.session_speech, action_scope=features.participant_policy_action_scope,
+                    pair_scope=features.participant_policy_pair_scope, pair_default=features.participant_policy_pair_default})
+            end
             state.nextCheck = os.time() + CHECK_INTERVAL
         elseif type(result) == "table" and result.subscribed == true and result.scope == "all"
             and reply.instance_id == state.verifiedHost then
@@ -111,6 +117,7 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
             state.registering = waiting
             callback = function(reply)
                 state.registering = nil
+                report("integration_registration", {ok=reply.ok, code=reply.code, instance_id=reply.instance_id})
                 for _, listener in ipairs(waiting) do listener(reply) end
             end
         end

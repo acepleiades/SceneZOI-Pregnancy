@@ -27,6 +27,59 @@ SceneZOI speech queue for walk-in reactions.
 [HZoi Gameplay launcher](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/autonomous-scene-start.md) ·
 [SceneZOI add-on API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md)
 
+## Investigate a missing protection prompt
+
+Ask for this single file after the player reproduces the issue.
+
+    Documents\inZOI\Mods\InGame\SceneZOIPregnancy_77FD0233\pregnancy_runtime\history.cfg
+
+[Diagnostics](../workspace/lua/B2/SceneZOIPregnancy/Diagnostics.lua) formats
+simulation events and sends them to the [client writer](../workspace/lua/B1/SceneZOIPregnancy/History.lua).
+The rolling history keeps up to 512 rows or 128 KiB across loads. Writes
+are batched. A transient read failure leaves the earlier history intact.
+This file has no role in save recovery. It includes local entity IDs, scene
+and relationship details and hidden outcomes. Ask for it privately.
+
+1. Find the relevant `observer_ready` and `encounter_observed` records.
+   Follow the `session_id` across stages and revisions. Check how the
+   encounter started, the controlled Zoi, focus, plan, actions, entry
+   autonomy, policy and clock. `journal_ready` matters for conception and
+   the First Aid Kit. Conversations can run before the journal is ready.
+2. Read each `protection_opportunity`. It records the actual pair and
+   the first reason each check stopped for that node and beat. When the
+   mod scores a proposal, compare each Zoi's motive scores, relevant traits,
+   directed relationship value and partnership, mood flags, Parenting,
+   excitement and random adjustment with the threshold. An unavailable
+   answer route can prevent scoring altogether. The controlled participant
+   is the only possible player responder.
+3. `staged_protection_decision` separates an autonomous exchange from
+   `player_reply_required`. On a focused autonomous exchange, follow
+   `story_speech` and `exchange_finished`. On a player request, follow
+   `protection_prompt_enqueued` (native submission), `protection_prompt_shown`
+   (native current event), and `protection_prompt_ui` (the client usually
+   sees `controls=4 answers=2`, including two clickable portraits).
+   A quick reply can precede the sample. An unfamiliar widget layout
+   may have visible controls without recognizable answer buttons.
+   `protection_prompt_response` records the receipt. A decline can also
+   be the game's default after the countdown. `staged_player_answer`
+   confirms the session still accepted the response.
+4. A current or queued native card takes priority. On `native_card_busy`,
+   the staged scheduler keeps the exact pending offer and checks again at
+   most once per second for up to 60 seconds. The same pair, beat, stage,
+   host, focus, control, permissions and policy must still apply. A rejected
+   submission with uncertain delivery is never replayed. Look for
+   `protection_prompt_retried`, `protection_prompt_abandoned` or
+   `protection_prompt_dismissed` and the associated reason.
+5. Check `barrier_click`, `staged_protection_committed` and
+   `staged_protection_active` before interpreting `finish_observed`.
+   Follow the completion index through eligibility, the draw, cleanup,
+   any First Aid Kit action, dose and final handoff. Match the session ID
+   with SceneZOI's `scene_history.cfg` if framework evidence is needed.
+
+The `[SceneZOI Pregnancy]` lines in `%LOCALAPPDATA%/BlueClient/Saved/inzoi_lua.log`
+remain a fallback for startup or transport failures. Neither the player's
+save nor the `pregnancy_journal` relay files are needed for routine reports.
+
 ## First save and upgrades
 
 When a save already contains a valid Pregnancy journal, inZOI restores it

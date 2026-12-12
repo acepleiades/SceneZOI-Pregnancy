@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local Json = require("SceneZOIAddon.Json")
+local Diagnostics = require("SceneZOIPregnancy.Diagnostics")
 local Connection = require("SceneZOIPregnancy.Connection")
 local Observer = require("SceneZOIPregnancy.Observer")
 local AttemptQueue = require("SceneZOIPregnancy.AttemptQueue")
@@ -35,13 +35,10 @@ local EVENTS = {
     "plan_stage_changed", "plan_auto_mode_changed", "game_clock_changed", "speech_changed",
 }
 
-local function log(kind, data)
-    print("[SceneZOI Pregnancy] " .. kind .. " " .. Json.encode(data))
-end
-
 function Runtime.new(options)
     options = options or {}
-    local report = options.report or log
+    local diagnostics = Diagnostics.new()
+    local report = options.report or diagnostics.report
     local link, kit
     local kitPresent = false
     local nextExposureCheck = 0
@@ -51,7 +48,7 @@ function Runtime.new(options)
         manuallyChanged[context.session_id] = session
         session[Pairs.key(context.actor_id, context.target_id)] = true
     end
-    local prompt = PlayerPrompt.new()
+    local prompt = PlayerPrompt.new(report)
     local windowReceipts = WindowReceipts.new()
     local attempts = AttemptQueue.new({
         addonId = options.addonId,
@@ -165,10 +162,15 @@ function Runtime.new(options)
         context.canLeave = function(id) return mayLeave(context, id) end
         local story = StoryDialogue.exchange(context, result, profiles)
         if not story then
+            report("exchange_unavailable", {session_id=context.session_id, node_id=context.node_id,
+                asker_id=result.asker_id, responder_id=result.responder_id, status=result.status})
             if onDone then onDone(false) end
             return false
         end
         local function finish(completed, release, speechKey)
+            report("exchange_finished", {session_id=context.session_id, node_id=context.node_id,
+                asker_id=result.asker_id, responder_id=result.responder_id, focused=context.focused,
+                completed=completed, outcome=result.status, end_requested_by=story.endEncounter, speech_key=speechKey})
             if completed then
                 aftermath:exchanged(context, result, profiles[result.asker_id], profiles[result.responder_id], story)
                 if result.decision_origin == "player" and not result.player_answer and not result.after_oral_removal then
@@ -187,11 +189,16 @@ function Runtime.new(options)
         finish(false)
         return false
     end
-    local function openPrompt(_, result, _, answer)
-        if controlled() ~= result.responder_id or not Profiles.adults(result.asker_id, result.responder_id) then
-            return false
+    local function openPrompt(context, result, _, answer)
+        local reason
+        if controlled() ~= result.responder_id then reason = "responder_not_controlled"
+        elseif not Profiles.adults(result.asker_id, result.responder_id) then reason = "participants_unavailable" end
+        if reason then
+            report("protection_prompt_rejected", {session_id=context.session_id, node_id=context.node_id,
+                asker_id=result.asker_id, responder_id=result.responder_id, reason=reason})
+            return false, reason
         end
-        return prompt:open(result.asker_id, result.responder_id, StoryDialogue.prompt(result), answer)
+        return prompt:open(result.asker_id, result.responder_id, StoryDialogue.prompt(result), answer, context)
     end
     local nonCoitalProtection = NonCoitalProtection.new({
         addonId = addonId,
@@ -209,7 +216,13 @@ function Runtime.new(options)
         profile = Profiles.read,
         adults = Profiles.adults,
         pregnancyKnown = Native.pregnancyKnown,
-        changed = function(...) nonCoitalProtection:changed(...) end,
+        changed = function(event, host, actor, row, contact)
+            local click = row.player_change
+            report("barrier_click", {session_id=event.session_id, node_id=event.node_id, wearer_id=actor,
+                chooser_id=click.participant_id, mode=click.mode, toggle=click.toggle, previous_on=click.previous_on,
+                barrier_auto=row.auto, barrier_on=row.on, scope=click.scope, policy_revision=row.policy_revision})
+            nonCoitalProtection:changed(event, host, actor, row, contact)
+        end,
         removed = function(context, result, profiles)
             markManual(context)
             sequence:cancel(context.session_id, context.actor_id)
@@ -242,6 +255,7 @@ function Runtime.new(options)
         prompt = openPrompt,
         committed = function(...) aftermath:confirmed(...) end,
         request = function(...) return connection.request(...) end,
+        diagnose = report,
         report = report,
     })
     local observer = Observer.new(function(decision, event, automated)
@@ -255,6 +269,31 @@ function Runtime.new(options)
     end)
     connection = Connection.new(addonId, EVENTS, report,
         function(event, instance)
+            if event.name ~= "speech_changed" and event.name ~= "appearance_changed" then
+                local participants, actions = {}, {}
+                local barrier = (event.participant_policies or {})["barrier_protection.external"]
+                for _, person in ipairs(event.participants or {}) do
+                    local row = barrier and barrier.participants and barrier.participants[person.id]
+                    participants[#participants+1] = {id=person.id, role=person.role, body=person.body,
+                        entry_autonomy=person.autonomy_at_entry, barrier_on=row and row.on, barrier_auto=row and row.auto}
+                end
+                for _, action in ipairs(event.actions or {}) do
+                    actions[#actions+1] = {type=action.type, actor=action.actor, target=action.target}
+                end
+                local plan, result = event.plan or {}, event.result_facts or {}
+                report("encounter_observed", {
+                    event=event.name, instance_id=instance, session_id=event.session_id, node_id=event.node_id,
+                    revision=event.revision, phase=event.phase, kind=event.node_kind, rating=event.content_rating,
+                    addon_id=event.addon_id, request_id=event.request_id, start_origin=event.start_origin,
+                    scene_identity=event.scene_identity, encounter_origin=SceneTrust.origin(event),
+                    controlled_id=controlled(), focused=event.focused, participants=participants, actions=actions,
+                    stage=plan.stage, stage_count=plan.stage_count, auto_mode=plan.auto_mode, game_scale=event.game_scale,
+                    completed_by=event.participant_id, task_id=event.task and event.task.id,
+                    stop_reason=result.stop_reason, cleanup_succeeded=result.cleanup_succeeded,
+                    language=settings:language(), journal_ready=link:ready(), kit_supported=kit:supported(),
+                    event_index=event.event_index, event_cursor=event.event_cursor,
+                })
+            end
             sequence:onEvent(event, instance)
             if event.name == "speech_changed" then return end
             manual:onEvent(event, instance)
@@ -265,16 +304,12 @@ function Runtime.new(options)
             else
                 observer:observe(event, instance)
             end
-            if event.name == "session_started" or event.name == "node_entered" then
-                report("encounter_observed", {
-                    event = event.name, session_id = event.session_id, node_id = event.node_id,
-                    addon_id = event.addon_id, request_id = event.request_id, start_origin = event.start_origin,
-                    scene_identity = event.scene_identity, encounter_origin = SceneTrust.origin(event),
-                })
-            end
             pregnancyProtection:onEvent(event, instance)
             staged:onEvent(event, instance)
-            if event.name == "session_ended" and event.session_id then manuallyChanged[event.session_id] = nil end
+            if event.name == "session_ended" and event.session_id then
+                manuallyChanged[event.session_id] = nil
+                diagnostics.flush()
+            end
         end,
         function()
             attempts:reset()
@@ -306,6 +341,7 @@ function Runtime.new(options)
             pregnancyProtection:tick(now)
             nonCoitalProtection:tick(now)
             staged:tick(now)
+            diagnostics.flush(now, id)
         end,
         function(snapshot, instance)
             pregnancyProtection:onEvent(snapshot, instance)
@@ -330,6 +366,8 @@ function Runtime.new(options)
                 sequence:reset()
                 kitPresent = false
                 link:close()
+                report("observer_ended", {})
+                diagnostics.flush()
             end
         end,
         on_savegame = function()
@@ -340,6 +378,7 @@ function Runtime.new(options)
             staged:reset()
             pregnancyProtection:reset()
             prompt:reset()
+            diagnostics.flush()
             return {}
         end,
     }

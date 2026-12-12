@@ -89,7 +89,8 @@ def bind(lua):
 def run_test(lua, path):
     source_pattern = json.dumps((WORKSPACE / "B2" / "?.lua").as_posix(), ensure_ascii=False)
     script_path = json.dumps(path.as_posix(), ensure_ascii=False)
-    code = f"package.path = {source_pattern} .. ';' .. package.path\ndofile({script_path})"
+    client_pattern = json.dumps((WORKSPACE / "B1" / "?.lua").as_posix(), ensure_ascii=False)
+    code = f"package.path = {source_pattern} .. ';' .. {client_pattern} .. ';' .. package.path\ndofile({script_path})"
     state = lua.luaL_newstate()
     if not state:
         raise RuntimeError("Could not create a Lua state")

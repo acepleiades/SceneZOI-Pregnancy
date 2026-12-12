@@ -31,8 +31,13 @@ inzoi = {getB2Manager=function(id)
     return cards
 end}
 
-local answers = {}
-local prompt = require("SceneZOIPregnancy.PlayerPrompt").new()
+local answers, diagnostics = {}, {}
+local PlayerPrompt = require("SceneZOIPregnancy.PlayerPrompt")
+local prompt = PlayerPrompt.new(function(kind, data)
+    assert(data.asker_id == "100" and data.responder_id == "101")
+    assert(data.card_id == nil or data.card_id == cardId)
+    diagnostics[#diagnostics+1] = kind .. ":" .. (data.reason or "")
+end)
 local function request()
     return prompt:open("100", "101", "mod_SpeechBubble_SceneZOIPregnancy_AskConceive", function(answer)
         answers[#answers+1] = answer == nil and "dismiss" or answer
@@ -40,7 +45,9 @@ local function request()
 end
 
 cards.CurrentEvent = {ChoiceCardId="Stock_Relationship"}
-assert(request() == false and not prompt:isOpen(), "An active stock card takes precedence")
+local opened, reason = request()
+assert(opened == false and reason == "native_card_busy" and not prompt:isOpen(),
+    "An active stock card takes precedence")
 cards.CurrentEvent = {ChoiceCardId="None"}
 cards.ChoiceCardEventQueue = {{}}
 assert(request() == false and not prompt:isOpen(), "A queued stock card takes precedence")
@@ -110,4 +117,42 @@ end))
 responder.tags[accepted] = true
 prompt:tick()
 assert(answers[6] == true and not prompt:isOpen(), "The transition card uses the same recipient-only answer receipt")
+
+local enqueue = cards.AddChoiceCardEventByChoiceCardId
+cards.AddChoiceCardEventByChoiceCardId = function() return false end
+local afterOral = "mod_SpeechBubble_SceneZOIPregnancy_AskAfterOral"
+opened, reason = prompt:open("100", "101", afterOral, function() error("An unqueued card cannot answer") end)
+assert(opened == false and reason == "native_enqueue_rejected" and not prompt:isOpen())
+cards.AddChoiceCardEventByChoiceCardId = function() error("Native failure text") end
+opened, reason = prompt:open("100", "101", afterOral, function() error("An unqueued card cannot answer") end)
+assert(opened == false and reason == "native_enqueue_failed" and not prompt:isOpen())
+cards.AddChoiceCardEventByChoiceCardId = enqueue
+
+local cancel = assert(prompt:open("100", "101", afterOral, function() error("A cancelled card cannot answer") end))
+cancel()
+assert(not prompt:isOpen())
+
+local prefix = "protection_prompt_"
+local expected = {
+    "rejected:native_card_busy", "rejected:native_card_busy", "rejected:native_card_busy",
+    "enqueued:", "rejected:already_open", "shown:", "response:declined",
+    "enqueued:", "response:accepted",
+    "enqueued:", "dismissed:delivery_timeout",
+    "enqueued:", "shown:", "dismissed:no_receipt_after_close",
+    "enqueued:", "dismissed:conflicting_receipts",
+    "enqueued:", "dismissed:reset",
+    "enqueued:", "dismissed:reset",
+    "enqueued:", "response:accepted",
+    "rejected:native_enqueue_rejected", "rejected:native_enqueue_failed",
+    "enqueued:", "dismissed:cancelled",
+}
+assert(#diagnostics == #expected)
+for index, event in ipairs(expected) do
+    assert(diagnostics[index] == prefix .. event, diagnostics[index])
+end
+
+local noisyPrompt = PlayerPrompt.new(function() error("Logging unavailable") end)
+local close = assert(noisyPrompt:open("100", "101", afterOral, function() end))
+close()
+assert(not noisyPrompt:isOpen(), "Logging failures cannot affect native prompt lifecycle")
 print("Pregnancy native ChoiceCard tests passed")
