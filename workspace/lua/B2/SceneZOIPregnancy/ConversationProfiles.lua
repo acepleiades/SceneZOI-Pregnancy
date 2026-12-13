@@ -19,12 +19,15 @@ local function resolve(value)
     local manager = inzoi.getB2Manager("FB2EntityManager")
     local zoi = id and manager and manager:FindCharacter(id)
     local bio = zoi and zoi:GetComponent(inzoi.EB2ComponentType.Bio)
-    if bio and zoi:IsDeath() == false and Native.isAdult(bio) then return zoi, bio end
+    if bio and zoi:IsDeath() == false and Native.isAdult(zoi) then return zoi, bio end
 end
 
 function Profiles.adults(actor, target)
-    local ok, valid = pcall(function() return resolve(actor) ~= nil and resolve(target) ~= nil end)
-    return ok and valid
+    local ok, valid = pcall(function()
+        local first, second = resolve(actor), resolve(target)
+        return first and second and Native.isLovablePair(first:GetEntityId(), second:GetEntityId())
+    end)
+    return ok and valid == true
 end
 
 function Profiles.findAdult(id)

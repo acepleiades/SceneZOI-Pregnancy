@@ -25,11 +25,11 @@ function relationship:FindRelationshipData(other)
 end
 
 local bio = {}
-function bio:GetGrowthStep() return "adult" end
 function bio:GetSpouseCharacter() return self.spouse end
 
 local zoi = {Bio = bio, Ambition = ambition, Relationship = relationship}
 function zoi:IsDeath() return false end
+function zoi:GetBodyAgeType() return "adult" end
 function zoi:GetComponent(component) return self[component] end
 
 local autonomy = {followGlobal = true, globalEnabled = true, pregnancyAllowed = true}
@@ -43,7 +43,7 @@ end
 inzoi = {
     FB1EntityId = function() return {} end,
     EB2ComponentType = {Bio = "Bio", Ambition = "Ambition", Relationship = "Relationship"},
-    EB1GrowthStep = {Adult = "adult"},
+    EB1BodyAgeType = {Adult = "adult"},
     EB1AutonomyOptionType = {AutonomyEnable = "AutonomyEnable", AllowPregnancy = "AllowPregnancy"},
     getB2Manager = function(name)
         if name == "FB2AutonomyOptionManager" then return autonomy end

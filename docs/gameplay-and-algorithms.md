@@ -74,12 +74,12 @@ requires proof across save, reload, Save As, and rollback. Mod settings
 stored outside the save are suitable for preferences such as odds and
 opt-in switches. [HZoi native lookup example](https://github.com/acepleiades/HZoi-Gameplay/blob/main/prototype/queen-bed/HZoiGameplay_4BD2AC16/lua/B2/EncounterConsequences.lua) · [SceneZOI SDK events](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md#events-and-ownership)
 
-**Adult eligibility.** Read both `Bio:GetGrowthStep()` values. Accept
-`inzoi.EB1GrowthStep.Youth` (Young Adult), `Adult`, `Old`, or `Elderly` in
-the mod's adult filter, then check the native pair condition. Treat
-unrecognized stages as ineligible. Pack role labels such as `male` and
-`female` only identify animation bindings.
-[Bio API](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b2/components/fb2biocomponent/) · [Native growth stages](https://mod-docs.playinzoi.com/docs/modkit-docs/wiki/luaapi/b1/enums/eb1growthstep/)
+**Adult eligibility.** Compare `GetBodyAgeType()` with
+`inzoi.EB1BodyAgeType.Adult`. An individual check, such as First Aid Kit
+eligibility, uses the receiving Zoi's body age. A conversation or conception
+attempt also checks the native `IsLovable` condition in both directions.
+Conception still requires the native `CanPregnancy` condition. Pack role
+labels such as `male` and `female` identify animation bindings.
 
 **Direction.** `intention[A][B]` is A's intention with B. `Romance(A,B)` is
 the value read from A's Relationship component targeting B. A perception

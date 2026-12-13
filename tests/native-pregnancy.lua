@@ -3,19 +3,18 @@ local NativePregnancy = require("SceneZOIPregnancy.NativePregnancy")
 
 local SOURCE, RECEIVER, ANOTHER = "101", "202", "303"
 local MALE, FEMALE = 0, 1
-local YOUTH, ADULT, OLD, ELDERLY, HIGH_TEEN = 4, 5, 6, 7, 3
+local ADULT_BODY, YOUTH_BODY = 2, 3
 local USER, AUTONOMY = 3, 8
 local SUCCESS = "PregnancyTest_Success"
 
 local all, effects = {}, {}
 local world = {allowNative = true, outcome = "confirmed"}
 
-local function character(id, sex, age)
+local function character(id, sex, bodyAge)
     local bio = {state = "None", father = 0, capacity = true}
     function bio:GetCurrentPregnancyState() return self.state end
     function bio:GetCurrentPartnerGeneticEntityId() return {Value = self.father} end
     function bio:CanPregnancyCheckFamilyCount() return self.capacity end
-    function bio:GetGrowthStep() return age end
     function bio:GetGenderType() return sex end
     function bio:IsPregnant(hiddenAware)
         return self.state ~= "None" and (not hiddenAware or self.state ~= "PregnancyTest")
@@ -38,6 +37,7 @@ local function character(id, sex, age)
     local zoi = {bio = bio, buffs = buffs, permitsPregnancy = true, isDead = false, autonomy = true}
     function zoi:GetComponent(name) return name == "Bio" and self.bio or self.buffs end
     function zoi:IsDeath() return self.isDead end
+    function zoi:GetBodyAgeType() return bodyAge end
     all[tonumber(id)] = zoi
     return zoi
 end
@@ -69,14 +69,21 @@ inzoi = {
         assert(reason == "Coop")
         return {SelfEntityId = selfId, TargetEntityId = targetId, Reason = reason}
     end,
-    EB1GrowthStep = {Youth = YOUTH, Adult = ADULT, Old = OLD, Elderly = ELDERLY},
+    EB1BodyAgeType = {Adult = ADULT_BODY, Youth = YOUTH_BODY},
     EB1GenderType = {Male = MALE, Female = FEMALE},
     EB2ComponentType = {Bio = "Bio", Buff = "Buff"},
     EB1ScriptReason = {Coop = "Coop"},
     EB1InteractionPlayReason = {User = USER, Autonomy = AUTONOMY},
     EB1AutonomyOptionType = {AllowPregnancy = "AllowPregnancy", AutonomyEnable = "AutonomyEnable"},
     EB1BaseObject = {Self = "Self"},
-    EB1ConditionType = {CanPregnancy = "CanPregnancy"},
+    EB1ConditionType = {CanPregnancy = "CanPregnancy", IsLovable = "IsLovable"},
+    FB2Script_Relationship = {
+        Condition_IsLovable = function(context, condition)
+            assert(condition.BaseObject == "Self" and condition.Command == "IsLovable"
+                and condition.CompareType == "Equal" and condition.UseHand == "Default")
+            return context.SelfEntityId.Value ~= world.unlovableFrom
+        end,
+    },
     EB1CompareType = {Equal = "Equal"},
     EB1UseHandType = {Default = "Default"},
     EB1ExecuteType = {Pregnancy = "Pregnancy"},
@@ -105,12 +112,13 @@ local function expect(result, status)
     return result
 end
 
-local function reset(age)
+local function reset(sourceBody, targetBody)
     all, effects = {}, {}
     world = {allowNative = true, outcome = "confirmed", expectedReason = USER}
     package.loaded["SceneZOIPregnancy.NativePregnancy"] = nil
     NativePregnancy = require("SceneZOIPregnancy.NativePregnancy")
-    return character(SOURCE, MALE, age or ADULT), character(RECEIVER, FEMALE, YOUTH)
+    return character(SOURCE, MALE, sourceBody or ADULT_BODY),
+        character(RECEIVER, FEMALE, targetBody or ADULT_BODY)
 end
 
 local _, receiver = reset()
@@ -123,17 +131,23 @@ receiver.isDead = true
 expect(NativePregnancy.begin(SOURCE, RECEIVER, "player"), "dead_participant")
 assert(#effects == 0)
 
-reset(HIGH_TEEN)
-expect(NativePregnancy.begin(SOURCE, RECEIVER, "player"), "underage")
-assert(#effects == 0)
+reset(YOUTH_BODY)
+expect(NativePregnancy.begin(SOURCE, RECEIVER, "player"), "ineligible_body_age")
+reset(ADULT_BODY, YOUTH_BODY)
+expect(NativePregnancy.begin(SOURCE, RECEIVER, "player"), "ineligible_body_age")
+assert(NativePregnancy.receiverState(RECEIVER) == "ineligible_receiver" and #effects == 0)
 
-for _, age in ipairs({YOUTH, ADULT, OLD, ELDERLY}) do
-    reset(age)
-    local result = expect(NativePregnancy.inspect(SOURCE, RECEIVER, "player"), "eligible")
-    assert(result.native_allowed and not result.pregnant and not result.visible
-        and not result.test_ready and result.state == "None" and result.father_id == nil)
-    assert(#effects == 0)
+reset()
+for _, id in ipairs({SOURCE, RECEIVER}) do
+    world.unlovableFrom = tonumber(id)
+    expect(NativePregnancy.begin(SOURCE, RECEIVER, "player"), "not_lovable")
+    assert(NativePregnancy.receiverState(RECEIVER) == "available" and #effects == 0)
 end
+world.unlovableFrom = nil
+local result = expect(NativePregnancy.inspect(SOURCE, RECEIVER, "player"), "eligible")
+assert(result.native_allowed and not result.pregnant and not result.visible
+    and not result.test_ready and result.state == "None" and result.father_id == nil)
+assert(#effects == 0)
 
 local source
 source, receiver = reset()

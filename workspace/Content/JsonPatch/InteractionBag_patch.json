@@ -10,7 +10,7 @@
         "Id": "SceneZOIPregnancy_TakeEmergencyContraception",
         "AddOnAnimId": "Default",
         "PostureGroupId": "StandGroup",
-        "AgingConditionFlags": 480,
+        "AgingConditionFlags": 511,
         "AutonomyAgingConditionFlags": 0,
         "bAlwaysExposeToSLM": false,
         "bGhostAvailable": false,

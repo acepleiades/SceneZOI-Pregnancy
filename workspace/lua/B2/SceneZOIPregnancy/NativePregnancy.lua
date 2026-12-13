@@ -19,14 +19,25 @@ local function entityId(value)
     return id
 end
 
-local function isAdult(bio)
-    local step = bio:GetGrowthStep()
-    local steps = inzoi.EB1GrowthStep
-    return step ~= nil and (step == steps.Youth or step == steps.Adult
-        or step == steps.Old or step == steps.Elderly)
+function NativePregnancy.isAdult(zoi)
+    local adult = inzoi.EB1BodyAgeType.Adult
+    return adult ~= nil and zoi:GetBodyAgeType() == adult
 end
 
-NativePregnancy.isAdult = isAdult
+function NativePregnancy.isLovablePair(first, second)
+    if first.Value == second.Value then return false end
+    local condition = inzoi.FB1Condition()
+    condition.BaseObject = inzoi.EB1BaseObject.Self
+    condition.Command = inzoi.EB1ConditionType.IsLovable
+    condition.CompareType = inzoi.EB1CompareType.Equal
+    condition.UseHand = inzoi.EB1UseHandType.Default
+    condition.S1, condition.S2 = "None", "None"
+    condition.F1, condition.F2 = 0, 0
+    local reason = inzoi.EB1ScriptReason.Coop
+    local check = inzoi.FB2Script_Relationship.Condition_IsLovable
+    return check(inzoi.FB2ScriptContext(first, second, reason), condition) == true
+        and check(inzoi.FB2ScriptContext(second, first, reason), condition) == true
+end
 
 local function readState(bio, buffs)
     local father = bio:GetCurrentPartnerGeneticEntityId()
@@ -51,7 +62,7 @@ local function findLivingAdult(zoiId)
     local manager = number and inzoi.getB2Manager("FB2EntityManager")
     local person = manager and manager:FindCharacter(entityId(number))
     local bio = person and person:GetComponent(inzoi.EB2ComponentType.Bio)
-    if bio and person:IsDeath() == false and isAdult(bio) then
+    if bio and person:IsDeath() == false and NativePregnancy.isAdult(person) then
         return bio, person:GetComponent(inzoi.EB2ComponentType.Buff)
     end
 end
@@ -111,12 +122,15 @@ local function evaluate(actorId, targetId, origin, automated)
     local sourceBio, receiverBio = source:GetComponent(components.Bio), receiver:GetComponent(components.Bio)
     local buffs = receiver:GetComponent(components.Buff)
     if not sourceBio or not receiverBio or not buffs then return {status = "native_unavailable"} end
-    if not isAdult(sourceBio) or not isAdult(receiverBio) then return {status = "underage"} end
+    if not NativePregnancy.isAdult(source) or not NativePregnancy.isAdult(receiver) then
+        return {status = "ineligible_body_age"}
+    end
     local genders = inzoi.EB1GenderType
     if genders.Male == nil or genders.Female == nil then return {status = "native_unavailable"} end
     if sourceBio:GetGenderType() ~= genders.Male or receiverBio:GetGenderType() ~= genders.Female then
         return {status = "incompatible_pair"}
     end
+    if not NativePregnancy.isLovablePair(sourceId, receiverId) then return {status = "not_lovable"} end
 
     local result = readState(receiverBio, buffs)
     if result.pregnant or (result.state ~= "None" and result.state ~= "") then
@@ -239,7 +253,7 @@ function NativePregnancy.receiverState(targetId)
         local dead = receiver:IsDeath()
         local female = inzoi.EB1GenderType.Female
         if not bio or type(dead) ~= "boolean" or female == nil then return "native_unavailable" end
-        if dead or not isAdult(bio) or bio:GetGenderType() ~= female then
+        if dead or not NativePregnancy.isAdult(receiver) or bio:GetGenderType() ~= female then
             return "ineligible_receiver"
         end
         local pregnancy, stage = bio:IsPregnant(false), bio:GetCurrentPregnancyState()
