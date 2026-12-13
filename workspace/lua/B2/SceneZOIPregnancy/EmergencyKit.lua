@@ -33,7 +33,7 @@ end
 
 local function setAvailability(person, available)
     local buffs = person and person:GetComponent(inzoi.EB2ComponentType.Buff)
-    if not buffs then return false end
+    if not buffs then return nil end
     if buffs:HasBuff(AVAILABLE) then
         if not available then buffs:RemoveBuff(AVAILABLE, true) end
     elseif available then
@@ -41,7 +41,8 @@ local function setAvailability(person, available)
         detail.Initiator, detail.Reason = person:GetEntityId(), inzoi.EB1ScriptReason.Coop
         buffs:AddBuffImmediately(AVAILABLE, detail, "None")
     end
-    return available and buffs:HasBuff(AVAILABLE) == true
+    -- Unknown state must not be mistaken for a confirmed removal.
+    return buffs:HasBuff(AVAILABLE)
 end
 
 local function inspectInteraction(person, action)
@@ -68,7 +69,8 @@ end
 
 function EmergencyKit.new(options)
     local kit, subscriptions = {}, {}
-    local ready, nextSubscribe, current, marker, lastSync
+    local ready, nextSubscribe, current, lastSync
+    local marked = {}
     local active, lastTerminal
 
     function kit:supported()
@@ -80,12 +82,20 @@ function EmergencyKit.new(options)
     end
 
     local function revoke(id)
-        if id then pcall(function() setAvailability(Profiles.findAdult(tostring(id)), false) end) end
+        local ok, present = pcall(function()
+            -- An actor can be temporarily unavailable or no longer eligible.
+            local manager = inzoi.getB2Manager("FB2EntityManager")
+            local person = manager and manager:FindCharacter(entity(id))
+            return setAvailability(person, false)
+        end)
+        if ok and present == false then marked[id] = nil end
     end
 
     function kit:reset()
-        revoke(marker)
-        current, marker, lastSync, active, lastTerminal = nil, nil, nil, nil, nil
+        for id in pairs(marked) do revoke(id) end
+        -- Entity IDs may be reused in a different world.
+        marked = {}
+        current, lastSync, active, lastTerminal = nil, nil, nil, nil
     end
 
     local function identify(action)
@@ -172,17 +182,27 @@ function EmergencyKit.new(options)
         subscribe(now)
         local id = controlled()
         if id ~= current then
-            revoke(marker)
-            current, marker, lastSync, active, lastTerminal = id, nil, nil, nil, nil
+            current, lastSync, active, lastTerminal = id, nil, nil, nil
         end
-        if not id then return end
-        local who = tostring(id)
         if active then identify(active) end
         if now == lastSync then return end
         lastSync = now
+
+        -- Retry old markers on the normal sync cadence, even with no controller.
+        -- A reselected actor gets its current availability evaluated below.
+        for previous in pairs(marked) do
+            if previous ~= id then revoke(previous) end
+        end
+        if not id then return end
+        local who = tostring(id)
         local person = Profiles.findAdult(who)
+        if not person then
+            revoke(id)
+            return
+        end
         local available = kit:supported() and options.available(who) == true
-        if setAvailability(person, available) then marker = id else marker = nil end
+        local present = setAvailability(person, available)
+        if present ~= nil then marked[id] = present or nil end
     end
 
     function kit:close()

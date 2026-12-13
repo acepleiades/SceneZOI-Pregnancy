@@ -9,7 +9,7 @@ local current, queued
 
 os.time = function() return now end
 local function person(id)
-    local who = {pregnancy = "None"}
+    local who = {pregnancy = "None", adult = true}
     persons[tostring(id)] = who
     local buffs = {}
     function buffs:HasBuff(buff) assert(buff == AVAILABLE); return marker[id] == true end
@@ -36,8 +36,12 @@ end
 person(101)
 person(102)
 
-package.loaded["SceneZOIPregnancy.ConversationProfiles"] = {findAdult = function(id) return persons[id] end}
+package.loaded["SceneZOIPregnancy.ConversationProfiles"] = {findAdult = function(id)
+    local who = persons[id]
+    if who and who.adult then return who end
+end}
 package.loaded["SceneZOIPregnancy.NativePregnancy"] = {receiverState = function(id)
+    if not persons[id].adult then return "ineligible_receiver" end
     return persons[id].pregnancy == "None" and "available" or "already_pregnant"
 end}
 inzoi = {
@@ -50,10 +54,13 @@ inzoi = {
     EB2ComponentType = {Bio = "Bio", Buff = "Buff", Interaction = "Interaction"},
     getB2Manager = function(id)
         assert(id == "FB2EntityManager")
-        return {FindGameObject = function(_, id)
-            local template = kits[id.Value]
-            if template then return {GetObjectTableId = function() return template end} end
-        end}
+        return {
+            FindCharacter = function(_, id) return persons[tostring(id.Value)] end,
+            FindGameObject = function(_, id)
+                local template = kits[id.Value]
+                if template then return {GetObjectTableId = function() return template end} end
+            end,
+        }
     end,
     event = {
         on = function(name, callback)
@@ -162,6 +169,65 @@ trigger("started", event(9, 802))
 kit:reset()
 trigger("finished", event(9, 802))
 assert(#completed == 3 and not marker[101], "A world reset invalidates the pending interaction")
+
+canTreat["101"] = true
+tick()
+assert(marker[101])
+running(10, 801)
+trigger("started", event(10, 801))
+persons["101"].adult = false
+tick()
+assert(not marker[101], "Loss of Adult body eligibility clears the native menu marker")
+trigger("finished", event(10, 801))
+assert(#completed == 3 and results[#results] == "ineligible_receiver",
+    "Loss of Adult body eligibility blocks a dose already queued")
+
+persons["101"].adult = true
+tick()
+assert(marker[101], "Regaining eligibility restores the native menu marker")
+persons["101"].adult = false
+controller = 102
+tick()
+assert(not marker[101], "A control handoff revokes the previous marker even after they lose eligibility")
+persons["101"].adult = true
+controller = 101
+
+-- The actor being left can unload for several syncs during a control handoff.
+tick()
+local previous = persons["101"]
+assert(marker[101])
+persons["101"], controller, canTreat["102"] = nil, 102, true
+tick()
+tick()
+assert(marker[102], "An unavailable previous actor must not block the new actor's kit")
+previous.adult, persons["101"] = false, previous
+tick()
+assert(not marker[101] and marker[102], "Retry revocation independently of focus and current eligibility")
+assert(#completed == 3, "Marker reconciliation cannot complete an action")
+
+-- A quick return cancels stale cleanup. Never remove a valid marker from the active actor.
+local second = persons["102"]
+persons["102"], controller = nil, 101
+tick()
+persons["102"], controller = second, 102
+local buffs = second:GetComponent("Buff")
+local remove, removals = buffs.RemoveBuff, 0
+function buffs:RemoveBuff(...)
+    removals = removals + 1
+    return remove(self, ...)
+end
+tick()
+assert(marker[102] and removals == 0, "Do not remove and re-add a valid marker on a quick return")
+buffs.RemoveBuff = remove
+
+-- An unresolved cleanup must not cross a world reset and affect a reused ID.
+persons["102"], controller = nil, nil
+tick()
+kit:reset()
+persons["102"], controller, previous.adult = second, 101, true
+tick()
+assert(marker[102] and marker[101], "A new world cannot inherit pending cleanup")
+marker[102], canTreat["102"] = nil, false
 
 installed, canTreat["101"] = false, true
 tick()
