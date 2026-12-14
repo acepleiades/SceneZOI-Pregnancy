@@ -27,6 +27,33 @@ SceneZOI speech queue for walk-in reactions.
 [HZoi Gameplay launcher](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/autonomous-scene-start.md) ·
 [SceneZOI add-on API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md)
 
+### Eligibility and First Aid Kit checks
+
+Pregnancy 1.0.3 uses three distinct checks. A conversation can succeed
+even when the game rules out conception.
+
+| Point in the encounter | Checks and diagnostics |
+| --- | --- |
+| Conversation | [ConversationProfiles.adults](../workspace/lua/B2/SceneZOIPregnancy/ConversationProfiles.lua) resolves two living Zois with `EB1BodyAgeType.Adult` and requires native `IsLovable` both ways. A failed lookup or pair check can produce `participants_unavailable` in `protection_opportunity`. |
+| Finish, cleanup and handoff | [NativePregnancy](../workspace/lua/B2/SceneZOIPregnancy/NativePregnancy.lua) checks body age, the directed physical pair, mutual `IsLovable`, existing pregnancy, pending tests, household capacity, native `CanPregnancy` and applicable autonomy. For `eligibility_rejected`, inspect the nested eligibility status, e.g. `ineligible_body_age`, `not_lovable`, `household_full` or `native_disallowed`. |
+| Kit availability and completion | [AttemptQueue](../workspace/lua/B2/SceneZOIPregnancy/AttemptQueue.lua) checks the save journal, the receiver's own current eligibility and the original 12-hour window. The kit does not need the other participant or another `CanPregnancy` call. |
+
+[SettingsRelay](../workspace/lua/B1/SceneZOIPregnancy/SettingsRelay.lua)
+looks for the interaction bag, marker buff and both patched selection sets.
+If the runtime has never confirmed kit support when a finish occurs, the
+fallback can resolve a passing draw at clean exit without opening a window.
+For a missing kit option, check `kit_supported`, `journal_ready`,
+`attempt_evaluated` and `exposure_opened` before debugging the furniture.
+
+[EmergencyKit](../workspace/lua/B2/SceneZOIPregnancy/EmergencyKit.lua)
+clears the tracked action when control changes and retries removing the
+previous Zoi's marker if the entity or buff data was temporarily missing.
+The interaction must finish under player control with the matching actor,
+kit and queue. Check `kit_action_started`, `kit_action_finished` and
+`exposures_treated`. The optional `dose_reaction` records a moodlet effect.
+See [kit regressions](../tests/emergency-kit.lua) and
+[native eligibility tests](../tests/native-pregnancy.lua).
+
 ## Investigate a missing protection prompt
 
 Ask for this single file after the player reproduces the issue.
@@ -123,8 +150,8 @@ matching action applies the default on the first guarded policy update.
 The hidden native test state keeps the player's usual policy and dialogue.
 
 A manual OFF click during a protected non-vaginal action applies to the
-current pair and activity. Pregnancy 1.0.1 also recognizes the scoped click
-in an explicit lead-in with one unambiguous partner. On that pair's first
+current pair's non-vaginal activities. Pregnancy also recognizes the scoped
+click in an explicit lead-in with one unambiguous partner. On that pair's first
 vaginal entry, protection is on while the partner reacts or answers a
 native choice card. The response sets protection for that pair through the
 rest of the session. The review works with automatic stages and manual
@@ -191,8 +218,8 @@ node tests/journal-view.cjs
 ```
 
 `workspace/lua/B2/SceneZOIAddon/` includes the public SceneZOI SDK. Compare
-it with the framework version targeted for the release. Pregnancy 1.0.1
-requires SceneZOI 1.9.1 or newer and Barrier Protection 1.1.1 or newer.
+it with the framework version targeted for the release. Use the
+[current release combination](../README.md#install-and-play) for testing.
 [Upstream SceneZOI SDK](https://github.com/acepleiades/SceneZOI/tree/main/sdk)
 
 `SessionSpeech.lua` negotiates the shared queue and waits for its ticket.
@@ -208,14 +235,42 @@ time according to their word and character counts. There is a 0.325-second
 gap between speakers. The final
 reply keeps its full reading time before an autonomous decision takes effect.
 
+## Package the Windows release
+
+Use a registered ModKit project named `SceneZOIPregnancy_77FD0233` and
+a fresh export directory. The release uses the assetless PackageUGC path.
+
+| Repository source | Location in the ModKit project |
+| --- | --- |
+| [Plugin descriptor and author manifest](../modkit/SceneZOIPregnancy_77FD0233) | Project root and `Meta/mod_manifest.json` |
+| [Lua sources](../workspace/lua) and [data inventory](../workspace/data_files.json) | `workspace/lua/` and `workspace/data_files.json` |
+| [Journal UI](../workspace/ui) | `ui/` at the project root |
+| [JSON patches and translations](../workspace/Content) | `Content/JsonPatch/` and `Content/StringTableExport/` |
+
+The data inventory's empty `files` list is expected. Copy all the native
+patches and string tables from `workspace/Content/`. Use ModKit's
+`pre_share_plugin` preparation and compare the prepared `lua/` tree
+with the staged Lua files before packaging. Follow the
+[SceneZOI packaging walkthrough](https://github.com/acepleiades/SceneZOI/blob/main/docs/first-gameplay-addon.md).
+
+Verify the exported ZIP before installing it.
+
+- The single top-level folder contains `mod_manifest.json`, the
+  `.uplugin`, protected `lua/`, `ui/pregnancy_journal/` and both
+  native data directories under `non_ufs/`. Compare those native files
+  with their staged sources.
+- The packaged `Dependencies` must include `SceneZOI_93C44199`,
+  `SceneZOIBarrierProtection_3548FC0E` and `HZoi_660649D8`. Verify these
+  even when the author manifest declares all three. Pregnancy ships no
+  cooked assets, maps or game containers.
+- Include [LICENSE](../LICENSE) as `LICENSE.txt` and identify the release
+  and matching source commit in `SOURCE.txt`.
+
 ## Prepare the first retail test
 
 These steps reproduce the first observer checkpoint with its original
-assets and save. For the release source layout, use `modkit/` for the plugin
-descriptor and manifest, `workspace/lua/` and `workspace/ui/` for the script
-payload, and `workspace/Content/` for the native JSON patches and text.
-Stage every current data file from `workspace/data_files.json`. See the
-[current finish rule](#current-finish-rule) for release-level expectations.
+assets and save. For the release, use the [Windows packaging guide](#package-the-windows-release)
+and the [current finish rule](#current-finish-rule).
 
 1. Create an empty ModKit project for SceneZOI Pregnancy and copy
    `workspace/lua/` and `workspace/ui/` into the corresponding Lua and UI
@@ -820,7 +875,7 @@ Pregnancy reads the autonomy state recorded before SceneZOI pauses
 ordinary autonomy and rechecks live native permissions before committing
 an automatic agreement.
 
-If an eligible NPC asks a focused Zoi who needs a player answer, Pregnancy
+If a partner asks the controlled Zoi and a player answer is needed, Pregnancy
 opens a native Common ChoiceCard with the two portraits, localized
 question, and contextual responses. inZOI pauses and resumes the game
 through its own popup lifecycle. Each card has a negative timeout default.
@@ -879,7 +934,7 @@ native Parenting ambition and wrote the distinct decision to try for a
 baby to both relationship histories.
 
 The mod ships player-facing text in all 15 base-game languages. The native
-`workspace/Content/StringTableExport` tables cover dialogue, Relationship Log
+`workspace/Content/StringTableExport` tables cover speech, choice cards, Relationship Log
 entries, moodlets and the First Aid Kit. Add or update every translation when
 editing a row, including its English `Entries` fallback and `Texts.en` value.
 Use the native export culture names `en` and `ko` for those two languages.

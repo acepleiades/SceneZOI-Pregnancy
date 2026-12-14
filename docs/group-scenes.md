@@ -8,9 +8,13 @@ An agreement follows the partners through navigation. When the wearer
 changes partners, the new partner's existing decision applies. Without a
 decision for that pair, the automatic policy applies. Returning to a prior
 pairing can restore its agreement. A manual choice or a return to AUTO
-changes only the addressed pair. [Barrier Protection controls](https://github.com/acepleiades/SceneZOI-Barrier-Protection#installation)
+changes only the addressed pair. When one wearer has simultaneous contacts
+with several partners, SceneZOI can apply a shared choice only if all
+contacts resolve to the same mode. Otherwise the automatic action rules
+apply. The button needs a single identifiable partner.
+[Barrier Protection controls](https://github.com/acepleiades/SceneZOI-Barrier-Protection#in-game)
 
-With Pregnancy 1.0.1, switching OFF during a supported oral or anal scene,
+Switching OFF during a supported oral or anal scene,
 or an explicit lead-in with an unambiguous pair, carries the question to
 the first vaginal scene for that pair. Protection is on during the
 review. The other Zoi can react autonomously or answer the game's choice
@@ -30,6 +34,13 @@ reaching completion cannot cut off the reply.
 Use SceneZOI's standard `vaginal_sex` action on the loop where that activity takes place. Set `actor` to the male Zoi's role and `target` to the receiving Zoi's role. When the actor's excitement task emits `orgasm` in that loop, Pregnancy reads the committed barrier state for the actor from the same event. The action and task are sufficient for standing, bed and sofa scenes. Two entries describing the same pair count as one finish even if their performers differ.
 
 When the activity changes, give the new loop actions that describe what is happening. A finish after switching to a non-coital loop follows the new action list. Pregnancy checks the encounter origin, barrier state and both Zois' native eligibility before opening an emergency contraception window.
+
+The pair checks apply to the two Zois in the directed action. A third
+participant's body age, relationship and autonomy cannot supply a missing
+permission for either partner. After clean exit, control each eligible
+recipient separately to check the First Aid Kit. A dose only covers the
+current recipient's open windows.
+[Eligibility and First Aid Kit checks](development.md#eligibility-and-first-aid-kit-checks)
 
 [Authoring directed actions in SceneZOI](https://github.com/acepleiades/SceneZOI/blob/main/docs/scene-metadata.md#author-role-specific-facts) ·
 [Excitement completions](https://github.com/acepleiades/SceneZOI/blob/main/docs/scene-tasks.md#completion-and-subscriptions) ·
