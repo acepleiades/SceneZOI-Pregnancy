@@ -1,7 +1,7 @@
 # SceneZOI Pregnancy
 
 [Download SceneZOI Pregnancy](https://github.com/acepleiades/SceneZOI-Pregnancy/releases/latest) ·
-[Nexus Mods](https://www.nexusmods.com/inzoi/mods/1999)
+[Website and installation guide](https://acepleiades.github.io/SceneZOI-Pregnancy/)
 
 SceneZOI Pregnancy gives conception a place in the story of a playable
 encounter. *SceneZOI Impregnation* would describe the scope more precisely.
