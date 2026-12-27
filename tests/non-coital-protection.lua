@@ -55,6 +55,10 @@ local function fixture(sourceAction)
             data.dialogues[#data.dialogues + 1] = {context=context, result=result, done=done}
             return true
         end,
+        cancelSpeech=function(session, actor)
+            assert(session == SESSION and actor == WEARER)
+            data.cancelled = true
+        end,
         prompt=function(context, result, _, answer)
             local prompt = {context=context, result=result, answer=answer}
             data.prompts[#data.prompts + 1] = prompt
@@ -243,6 +247,41 @@ local function remove(data, actionType)
     assert(#data.dialogues == 0 and #data.prompts == 0 and not data:approved(),
         "Ordinary foreplay does not need a coital discussion or grant conception authority")
     data:commit(scoped)
+end
+
+do
+    local d = fixture()
+    d.event.participant_policies[POLICY].auto_rules = true
+    d:scopedClick("off")
+    d:enter(PARTNER, false, 3)
+    assert(d.holds[WEARER] and d:blocked() and #d.dialogues == 1)
+    d.row.auto_by_partner = {[PARTNER]={vaginal_sex={on=false, addon_id="effects", rule_id="reckless"}}}
+    d.row.on = false
+    d:notify("appearance_changed")
+    d:finishDialogue(d.dialogues[1])
+    assert(d.cancelled and not d.holds[WEARER] and not d:blocked() and #d.writes == 0,
+        "A new rule releases a pending review and a late reply cannot create an agreement")
+end
+
+for _, scenario in ipairs({"known", "infertile", "reckless"}) do
+    local d = fixture()
+    d.event.participant_policies[POLICY].auto_rules = true
+    d:scopedClick("off")
+    if scenario == "known" then d.pregnancyKnown = PARTNER end
+    local rule = {on=scenario ~= "reckless", addon_id="effects", rule_id=scenario,
+        flags={["scenezoi.pregnancy." .. scenario]=true}}
+    d.row.auto_by_partner = {[PARTNER]={vaginal_sex=rule}}
+    if rule.on then
+        d:enter(PARTNER, false, 3)
+    else
+        d.event.actions = {action("vaginal_sex", PARTNER)}
+        d.row.on, d.row.auto, d.row.player_change = false, true, nil
+        d:notify("node_entered")
+    end
+    d:tick()
+    assert(not d:blocked() and not d:approved() and d.row.on == rule.on and #d.writes == 0
+        and #d.dialogues == 0 and #d.prompts == 0,
+        "Oral removal cannot turn into an agreement or suppress the current AUTO decision for " .. scenario)
 end
 
 for _, scenario in ipairs({{"fellatio", true}, {"deep_throating", false}, {"penile_licking", false}, {"anal_sex", false}}) do

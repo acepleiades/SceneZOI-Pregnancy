@@ -55,7 +55,8 @@ function Connection.new(addonId, events, report, onEvent, onReset, onCarrierTick
                 report("observer_features", {instance_id=reply.instance_id, api=result.api_version,
                     framework_build=result.runtime_build, history_schema=1,
                     speech=features.session_speech, action_scope=features.participant_policy_action_scope,
-                    pair_scope=features.participant_policy_pair_scope, pair_default=features.participant_policy_pair_default})
+                    pair_scope=features.participant_policy_pair_scope, pair_default=features.participant_policy_pair_default,
+                    auto_rules=features.participant_auto_rules})
             end
             state.nextCheck = os.time() + CHECK_INTERVAL
         elseif type(result) == "table" and result.subscribed == true and result.scope == "all"

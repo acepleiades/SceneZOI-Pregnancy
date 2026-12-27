@@ -105,7 +105,8 @@ function Runtime.new(options)
     local pregnancyProtection = PregnancyProtection.new({
         addonId = addonId,
         pregnancyKnown = Native.pregnancyKnown,
-        supports = function() return connection.supports("participant_policy_pair_default") == 1 end,
+        supports = function() return connection.supports("participant_policy_pair_default") == 1
+            or connection.supports("participant_auto_rules") == 1 end,
         registered = function() return connection.registered() end,
         request = function(...) return connection.request(...) end,
         now = os.time,
@@ -200,8 +201,12 @@ function Runtime.new(options)
         end
         return prompt:open(result.asker_id, result.responder_id, StoryDialogue.prompt(result), answer, context)
     end
+    local function cancelSpeech(id, actor)
+        sequence:cancel(id, actor)
+    end
     local nonCoitalProtection = NonCoitalProtection.new({
         addonId = addonId,
+        cancelSpeech = cancelSpeech,
         supports = function() return connection.supports("participant_policy_pair_scope") == 1 end,
         register = function()
             connection.request("register_integration", {capabilities={"attachments","tasks","interrupt","presentation"}})
@@ -240,6 +245,7 @@ function Runtime.new(options)
     })
     staged = StagedProtection.new({
         addonId = addonId,
+        cancelSpeech = cancelSpeech,
         profile = Profiles.read, authority = Profiles.authority, adults = Profiles.adults, controlled = controlled,
         pregnancyKnown = Native.pregnancyKnown,
         jitter = options.autonomyJitter or function() return math.random(-1, 1) end,

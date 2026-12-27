@@ -136,6 +136,33 @@ do
     reported(calls, "attempt_resolved", "would_start")
 end
 
+do
+    local queue, calls = fixture(true)
+    local decision, event = candidate()
+    decision.status = "auto_rule_unprotected"
+    decision.auto_rule_owner, decision.auto_rule_id = "effects", "reckless"
+    calls.nativeOrigin = "autonomy"
+    calls.eligibility = "autonomy_disabled"
+    queue:observe(decision, planned(event, "npc"))
+    assert(reported(calls, "attempt_evaluated", "eligibility_rejected").eligibility.status == "autonomy_disabled")
+    assert(calls.rolls == 0 and #calls.starts == 0)
+end
+
+for _, invalidate in ipairs({
+    function(d) d.auto_rule_owner = nil end,
+    function(d) d.auto_rule_id = "" end,
+    function(_, event) event.addon_id = "other.addon" end,
+}) do
+    local queue, calls = fixture(true)
+    local decision, event = candidate()
+    decision.status = "auto_rule_unprotected"
+    decision.auto_rule_owner, decision.auto_rule_id = "effects", "reckless"
+    invalidate(decision, planned(event, "npc"))
+    queue:observe(decision, event)
+    reported(calls, "attempt_evaluated", "origin_unverified")
+    assert(calls.inspections == 0 and calls.rolls == 0)
+end
+
 for _, invalidate in ipairs({
     function(event) planned(event, "npc") end,
     function(event) planned(event, "player").addon_id = "other.addon" end,
@@ -181,7 +208,7 @@ end
 
 do
     local queue, calls = fixture(true)
-    for _, status in ipairs({"protected", "unknown_protection", "unreviewed_finish"}) do
+    for _, status in ipairs({"protected", "unknown_protection", "unreviewed_finish", "infertile_pair"}) do
         local decision, event = candidate()
         decision.status = status
         queue:observe(decision, event)

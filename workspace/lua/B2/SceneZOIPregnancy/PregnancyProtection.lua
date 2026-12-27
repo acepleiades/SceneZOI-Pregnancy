@@ -1,7 +1,21 @@
 -- SPDX-License-Identifier: GPL-3.0-only
+local Pairs = require("SceneZOIPregnancy.ContactPairs")
 local Protection = {}
 local POLICY = "barrier_protection.external"
 local CHANGE_TIMEOUT = 5
+local KNOWN_FLAG = "scenezoi.pregnancy.known"
+
+-- An STI rule can win while this rule remains installed. Its marker still
+-- appears in the committed snapshot, even under a manual choice.
+local function hasDefault(row, target, rules, requestId, addonId)
+    if rules then
+        local entry = Pairs.vaginalAuto(row, target)
+        return entry and type(entry.flags) == "table" and entry.flags[KNOWN_FLAG] == true
+    end
+    local receipt = row and row.pair_defaults and row.pair_defaults[target]
+    return receipt and (not requestId or receipt.mode == "off" and receipt.change
+        and receipt.change.addon_id == addonId and receipt.change.request_id == requestId)
+end
 
 function Protection.new(options)
     local sessions = {}
@@ -18,11 +32,10 @@ function Protection.new(options)
         if not authorized then return end
 
         local pending = state.pending
+        local rules = policy.auto_rules == true
         if pending then
             local wearer = policy.participants[pending.wearer]
-            local receipt = wearer and wearer.pair_defaults and wearer.pair_defaults[pending.partner]
-            if receipt and receipt.mode == "off" and receipt.change and receipt.change.addon_id == options.addonId
-                and receipt.change.request_id == pending.requestId then
+            if hasDefault(wearer, pending.partner, rules, pending.requestId, options.addonId) then
                 state.pending = nil
                 options.report("known_pregnancy_protection_default", {
                     session_id=state.id, wearer_id=pending.wearer, partner_id=pending.partner,
@@ -44,7 +57,7 @@ function Protection.new(options)
                     local row = policy.participants[wearer.id]
                     if wearer.id ~= partner.id and row and type(row.policy_revision) == "number"
                         and type(row.on) == "boolean" and type(row.auto) == "boolean"
-                        and not (row.pair_defaults and row.pair_defaults[partner.id]) then
+                        and not hasDefault(row, partner.id, rules) then
                         state.needed = true
                         if not options.registered() then
                             if not state.registering then
@@ -58,11 +71,19 @@ function Protection.new(options)
                         if snapshot.game_scale == 0 then return end
                         local write = {wearer=wearer.id, partner=partner.id, untilTime=options.now() + CHANGE_TIMEOUT}
                         state.pending = write
-                        local requested = options.request("set_participant_policy", {
-                            session_id=state.id, policy_id=POLICY, participant_id=wearer.id, mode="off",
-                            scope={other_id=partner.id, default=true}, expected_revision=snapshot.revision,
-                            expected_policy_revision=row.policy_revision, expected_on=row.on, expected_auto=row.auto,
-                        }, function(reply)
+                        local args = {session_id=state.id, policy_id=POLICY, mode="off"}
+                        if rules then
+                            args.rule_id = "known_pregnancy." .. wearer.id .. "." .. partner.id
+                            args.wearer_id, args.partner_id = wearer.id, partner.id
+                            args.actions, args.priority, args.flags = {"vaginal_sex"}, 50, {KNOWN_FLAG}
+                        else
+                            -- Older policies only support a single pair default.
+                            args.participant_id, args.scope = wearer.id, {other_id=partner.id, default=true}
+                            args.expected_revision, args.expected_policy_revision = snapshot.revision, row.policy_revision
+                            args.expected_on, args.expected_auto = row.on, row.auto
+                        end
+                        local operation = rules and "set_participant_auto_rule" or "set_participant_policy"
+                        local requested = options.request(operation, args, function(reply)
                             if state.pending == write and not reply.ok then state.pending = nil end
                         end)
                         write.requestId = requested

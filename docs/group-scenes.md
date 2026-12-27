@@ -16,11 +16,20 @@ apply. The button needs a single identifiable partner.
 
 Switching OFF during a supported oral or anal scene,
 or an explicit lead-in with an unambiguous pair, carries the question to
-the first vaginal scene for that pair. Protection is on during the
-review. The other Zoi can react autonomously or answer the game's choice
-card. Switching partners before the next scene keeps the earlier choice
+the first vaginal scene for that pair when AUTO would restore protection
+and pregnancy is still a concern. Protection is on during the review.
+The other Zoi can react autonomously or answer the game's choice card.
+Switching partners before the next scene keeps the earlier choice
 with the original partner. This also works when the player navigates
 manually. [Lead-in review source](../workspace/lua/B2/SceneZOIPregnancy/NonCoitalProtection.lua)
+
+AUTO resolves separately for each partner and action. Suppose an optional
+mod marks Jaewoo and Minah as unable to conceive together. They can
+still use protection. Pregnancy skips their discussion, pregnancy roll
+and new First Aid Kit window. Jaewoo and Xinyu can still qualify. A
+rule that marks Jaewoo himself as infertile would cover both pairs. An
+ordinary AUTO rule that turns protection off leaves pregnancy possible.
+[How to scope a rule](development.md#add-a-fertility-rule)
 
 HZoi Gameplay declares an intended couple before contact. When an
 encounter declares a larger roster without directed contact, Pregnancy

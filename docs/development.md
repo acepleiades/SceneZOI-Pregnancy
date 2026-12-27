@@ -27,9 +27,97 @@ SceneZOI speech queue for walk-in reactions.
 [HZoi Gameplay launcher](https://github.com/acepleiades/HZoi-Gameplay/blob/main/docs/autonomous-scene-start.md) ·
 [SceneZOI add-on API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md)
 
+### Automatic protection rules
+
+Pregnancy 1.1.0 supports the AUTO rules introduced in SceneZOI 1.17.0
+and Barrier Protection 1.3.0. Check `get_version` for
+`features.participant_auto_rules == 1` and the session's
+`barrier_protection.external` policy for `auto_rules == true`. The
+`observer_features` report includes the host's `auto_rules` value.
+With an older policy and `participant_policy_pair_default` support,
+Pregnancy requests the previous pair-wide default. Without either
+feature, it leaves the known pregnancy setting to the host.
+
+[PregnancyProtection](../workspace/lua/B2/SceneZOIPregnancy/PregnancyProtection.lua)
+waits for a visible native pregnancy and a playing session with Pregnancy
+in the policy's delegates. It sets a priority 50 OFF rule for the session,
+wearer, partner and `vaginal_sex`. A committed snapshot carrying the
+`scenezoi.pregnancy.known` flag confirms the rule, even if a higher-priority
+STI recommendation wins. Reserve that flag for Pregnancy. A successful
+request alone does not confirm the change. Check
+`known_pregnancy_protection_default` in the history.
+
+#### Add a fertility rule
+
+Register once with the `participant_auto_rules` capability or use an
+existing `attachments` registration. Wait for a successful reply. The
+example uses the `send` helper from [Barrier Protection's integration guide](https://github.com/acepleiades/SceneZOI-Barrier-Protection/blob/main/docs/auto-rules.md#connect-once).
+Use a unique rule ID per concurrent effect. Here, `effect_id` is a short
+identifier unique to this session and Zoi. The decimal ID string in
+`participant_id` matches that Zoi in either role with any partner.
+
+```lua
+local args = {
+    policy_id = "barrier_protection.external",
+    rule_id = "species." .. effect_id,
+    session_id = session_id,
+    participant_id = zoi_id,
+    actions = {"vaginal_sex"},
+    priority = 50,
+    mode = "off",
+    flags = {"scenezoi.pregnancy.infertile"},
+}
+send("set_participant_auto_rule", args)
+```
+
+For a single directed pair, replace `participant_id` with `wearer_id`
+and `partner_id`. For a temporary behavior that carries pregnancy risk,
+omit the `flags` field. The switch and fertility are independent. SceneZOI
+selects the highest priority, then the more specific rule, with ON winning
+a remaining ON/OFF tie. The matching rules contribute their flags even
+under a manual choice or an explicit agreement.
+
+Session rules expire on exit. If the effect ends earlier, remove the rule
+so SceneZOI can resolve the remaining recommendations. Losing the
+integration also removes its rules. Reapply ongoing effects after
+reconnecting.
+
+```lua
+send("remove_participant_auto_rule", {
+    policy_id = args.policy_id,
+    rule_id = args.rule_id,
+})
+```
+
+#### Read the finish
+
+Use the wearer's committed `row.on` from `task_completed`. Read the AUTO
+recommendation separately from `row.auto_by_partner[partner_id].vaginal_sex`
+when present. Its `flags` table is keyed by flag name. When a finish
+qualifies for evaluation, follow its completion index from
+`finish_observed` to `attempt_evaluated`.
+
+| Evidence for this pair | Result |
+| --- | --- |
+| `flags["scenezoi.pregnancy.infertile"] == true` | `infertile_pair` takes precedence even with protection on or a manual choice. Pregnancy skips the discussion, draw and new First Aid Kit window. Existing exposures and inZOI's native family planning are unchanged. |
+| Protection on | `protected` skips the draw. |
+| Protection off under AUTO with a matching OFF recommendation, policy opt-in and nonempty `addon_id` and `rule_id` | `auto_rule_unprotected` records `auto_rule_owner` and `auto_rule_id`. A pending protection review still blocks the attempt. |
+| Protection off under AUTO with a conflicting or incomplete vaginal rule entry | `unknown_protection` skips the draw. A missing entry leaves the existing unscoped candidate path available. |
+
+A rule creates no player click or conversation receipt. For
+`auto_rule_unprotected`, the SceneZOI picker and verified HZoi Gameplay
+player invitations use player eligibility. An HZoi Gameplay NPC invitation
+requires both Zois' native Autonomy and Allow Pregnancy, with permission
+checked again after cleanup. Unverified starts stay observation-only.
+An eligible finish uses the usual single draw and journal.
+
+[Rule registration tests](../tests/pregnancy-protection.lua) ·
+[Finish classifications](../tests/observer.lua) ·
+[Origin and eligibility tests](../tests/attempt-queue.lua)
+
 ### Eligibility and First Aid Kit checks
 
-Pregnancy 1.0.3 uses three distinct checks. A conversation can succeed
+Pregnancy uses three distinct checks. A conversation can succeed
 even when the game rules out conception.
 
 | Point in the encounter | Checks and diagnostics |
@@ -99,6 +187,9 @@ and relationship details and hidden outcomes. Ask for it privately.
    `protection_prompt_dismissed` and the associated reason.
 5. Check `barrier_click`, `staged_protection_committed` and
    `staged_protection_active` before interpreting `finish_observed`.
+   For a quiet encounter, check [the AUTO result](#read-the-finish)
+   and look for `protection_already_off` or `infertile_pair` in
+   `protection_opportunity`.
    Follow the completion index through eligibility, the draw, cleanup,
    any First Aid Kit action, dose and final handoff. Match the session ID
    with SceneZOI's `scene_history.cfg` if framework evidence is needed.
@@ -143,21 +234,29 @@ the emergency contraception window and handoff. The legacy action-scoped
 receipt remains supported. The lower-priority default for a discovered
 pregnancy carries no decision authority.
 
-The discovered-pregnancy default activates with inZOI's visible pregnancy
-state. It can be registered during a playing lead-in and resolves for
-each matching barrier action with that partner. Starting directly on a
-matching action applies the default on the first guarded policy update.
-The hidden native test state keeps the player's usual policy and dialogue.
+The [known pregnancy rule](#automatic-protection-rules) can register
+during a playing lead-in. It targets only vaginal sex on hosts and
+policies with AUTO rule support. The hidden native test stage keeps
+the player's usual policy and dialogue. Once the pregnancy is known,
+automatic requests stop. A direct button press can still draw a reaction
+about protection.
 
 A manual OFF click during a protected non-vaginal action applies to the
 current pair's non-vaginal activities. Pregnancy also recognizes the scoped
-click in an explicit lead-in with one unambiguous partner. On that pair's first
-vaginal entry, protection is on while the partner reacts or answers a
-native choice card. The response sets protection for that pair through the
-rest of the session. The review works with automatic stages and manual
-navigation. Turning protection back on cancels the pending exchange.
-An existing agreement covers the pair, and a discovered pregnancy keeps
-the transition silent. [Lead-in and partner-switch tests](../tests/non-coital-protection.lua)
+click in an explicit lead-in with one unambiguous partner. If AUTO restores
+protection at first vaginal entry, the partner can react or answer a
+native choice card with protection on. A confirmed answer applies to that
+pair. The review works with automatic stages and manual navigation.
+
+With AUTO rule support, Pregnancy drops the review when the pregnancy
+is known, the pair has the infertility flag, or AUTO already leaves
+vaginal protection off. An earlier click cannot authorize a new finish in
+these cases. A staged lead-in also skips an offer if the vaginal rule
+already predicts OFF. If an offer becomes obsolete, the mod can cancel
+speech, close the prompt and release the task hold. A late answer cannot
+create an agreement.
+[Lead-in and partner-switch tests](../tests/non-coital-protection.lua) ·
+[Staged prompt tests](../tests/staged-protection.lua)
 
 With a framework that supports `participant_policy_player_scope`, the
 Barrier button uses the currently resolved wearer and partner. A direct OFF
@@ -165,6 +264,8 @@ click in a vaginal scene carries for that pair. The same button for a
 different partner keeps both pairs' decisions separate. Turning AUTO back
 on clears the active pair's explicit choice and restores its normal policy.
 A shared wearer with ambiguous contacts stays under the existing policy.
+
+### Earlier playtests with pair defaults
 
 In Pregnancy playtest 2, the installed build showed OFF with AUTO on
 through oral and vaginal activities after a confirmed native pregnancy.

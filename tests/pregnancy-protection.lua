@@ -18,7 +18,8 @@ local service = Protection.new({
             complete({ok=true, instance_id=HOST, result={session=snapshot}})
             return "poll"
         end
-        assert(op == "set_participant_policy")
+        assert(op == (snapshot.participant_policies[POLICY].auto_rules
+            and "set_participant_auto_rule" or "set_participant_policy"))
         requests[#requests+1] = {args=args, complete=complete}
         return "write." .. #requests
     end,
@@ -58,3 +59,29 @@ service:onEvent(snapshot, HOST)
 now = 10
 service:tick(now)
 assert(#requests == 3, "Never retry after the session ends")
+
+-- A known pregnancy is one independent vaginal recommendation. An STI mod
+-- can mask it without triggering further writes under the same lease.
+known[OTHER] = nil
+snapshot.name, snapshot.session_id = "node_entered", "fresh.session"
+snapshot.participant_policies[POLICY].auto_rules = true
+row.pair_defaults = nil
+service:onEvent(snapshot, HOST)
+local rule = requests[4].args
+assert(rule.session_id == snapshot.session_id and rule.policy_id == POLICY and rule.priority == 50)
+assert(rule.actions[1] == "vaginal_sex" and #rule.actions == 1 and rule.mode == "off")
+assert(rule.wearer_id == WEARER and rule.partner_id == PARTNER and rule.flags[1] == "scenezoi.pregnancy.known")
+assert(rule.rule_id and not rule.scope and not rule.participant_id)
+requests[4].complete({ok=true, result={applied=true, rule_id=rule.rule_id}})
+service:onEvent(snapshot, HOST)
+assert(#requests == 4 and #reports == 1, "An accepted write still needs a committed snapshot")
+row.auto_by_partner = {[PARTNER]={vaginal_sex={on=true, addon_id="sti", rule_id="cover",
+    flags={["scenezoi.pregnancy.known"]=true}}}}
+service:onEvent(snapshot, HOST)
+now = 20
+service:tick(now)
+assert(#requests == 4 and #reports == 2 and reports[2].partner_id == PARTNER,
+    "A higher-priority rule or manual choice can mask the known pregnancy exception")
+row.auto_by_partner = nil
+service:onEvent(snapshot, HOST)
+assert(#requests == 5 and requests[5].args.rule_id == rule.rule_id, "Restore a lost lease with the same rule ID")

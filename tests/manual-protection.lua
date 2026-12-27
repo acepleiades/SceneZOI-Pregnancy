@@ -92,3 +92,8 @@ row.player_change = {id=12, participant_id=MALE, mode="off", toggle="enabled", p
     scope={other_id=FEMALE,action="fellatio"}}
 manual:onEvent(event, "host")
 assert(#choices == 6, "An activity-specific click does not speak for a subsequent vaginal contact")
+row.auto_by_partner = {[FEMALE]={vaginal_sex={on=true, flags={["scenezoi.pregnancy.infertile"]=true}}}}
+row.player_change = {id=13, participant_id=MALE, mode="off", toggle="enabled", previous_on=true,
+    scope={other_id=FEMALE}}
+manual:onEvent(event, "host")
+assert(#choices == 6, "A manual choice cannot open a pregnancy exchange for an infertile pair")

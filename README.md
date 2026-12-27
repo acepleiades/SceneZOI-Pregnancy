@@ -22,13 +22,13 @@ each side. The player may direct it, witness it, or learn about it later.
 
 ## Install and play
 
-1. For **Pregnancy 1.0.3**, the recommended Windows combination is
-   **SceneZOI 1.11.3**, **Barrier Protection 1.2.1** and **HZoi 1.6.1**.
-   Install the HZoi player pack even if another pack supplies the scenes.
-   Barrier Protection uses HZoi's attachment skeleton and materials.
-   [SceneZOI](https://github.com/acepleiades/SceneZOI/releases/latest) ·
-   [Barrier Protection](https://github.com/acepleiades/SceneZOI-Barrier-Protection/releases/latest) ·
-   [HZoi](https://www.patreon.com/skyrimaceanimations/posts/hzoi-public-174452155)
+1. Download the latest Windows versions of
+   [SceneZOI Pregnancy](https://github.com/acepleiades/SceneZOI-Pregnancy/releases/latest),
+   [SceneZOI](https://acepleiades.github.io/SceneZOI/),
+   [Barrier Protection](https://acepleiades.github.io/SceneZOI-Barrier-Protection/)
+   and the [HZoi player pack](https://www.patreon.com/skyrimaceanimations/posts/hzoi-public-174452155).
+   Barrier Protection uses HZoi's attachment skeleton and materials even
+   when another pack supplies the scenes.
 2. With inZOI closed, extract the Pregnancy Windows ZIP into
    `Documents/inZOI/Mods` alongside the dependencies. Replace the old
    `SceneZOIPregnancy_77FD0233` folder when upgrading. Check that
@@ -40,10 +40,9 @@ each side. The player may direct it, witness it, or learn about it later.
    session. You can keep playing without reloading. Use **Save As** to keep
    the original slot intact. [How the save journal activates](docs/development.md#first-save-and-upgrades)
 4. Start from the [SceneZOI manual picker](https://github.com/acepleiades/SceneZOI/blob/main/docs/playing.md),
-   or install [HZoi Gameplay](https://acepleiades.github.io/HZoi-Gameplay/)
+   or install the latest version of [HZoi Gameplay](https://acepleiades.github.io/HZoi-Gameplay/)
    for staged encounters started by the player or by autonomous Zois.
-   Gameplay 1.2.0 introduced the integration. Use **1.2.1** for the
-   updated scene matching.
+   Both HZoi Gameplay and mods that change AUTO are optional.
 
 ## What one encounter could feel like
 
@@ -81,8 +80,9 @@ The **Barrier Protection** switch lets you take the initiative. A click
 belongs to the Zoi you controlled at the time, even when the other Zoi
 wears the condom. Switching it off during vaginal sex can draw an immediate
 reaction. Switching it off during a protected non-vaginal action or an
-explicit lead-in with an unambiguous pair carries the question into that
-pair's first vaginal scene. Protection is on during the review. Switching
+explicit lead-in with an unambiguous pair can carry the question into that
+pair's first vaginal scene if AUTO would restore protection and pregnancy
+is still a concern. Protection is on during the review. Switching
 it back on can cancel the pending review.
 [Pair decisions in group scenes](docs/group-scenes.md)
 
@@ -103,6 +103,10 @@ protection question can come later, and some encounters stay quiet.
 | Your partner has both on and you turn **Allow Pregnancy** off for the Zoi you control | When your partner asks, a choice card lets you answer. If another card is open, Pregnancy can wait up to a minute while the request still applies. |
 | Neither Zoi can ask, or the only Zoi who needs a player answer is outside your control | No automatic question. You can still use the condom button for your own pair. |
 
+If AUTO already leaves the pair unprotected for vaginal sex, the Zois
+can skip the question and still risk pregnancy. An optional mod can also
+[mark a pair as unable to conceive](#protection-policy-integration).
+
 The mod can run a conversation before the first save. A conversation
 alone doesn't guarantee a chance of pregnancy or a First Aid Kit option.
 
@@ -117,7 +121,7 @@ decisions and pregnancy outcomes, including hidden rolls. Review it before
 sharing. Keep the separate `pregnancy_journal` folder private.
 The mod never uploads reports. [Reading a report](docs/development.md#investigate-a-missing-protection-prompt)
 
-Automatic removal requires both Zois to be eligible to decide and to allow
+An automatic agreement requires both Zois to be eligible to decide and to allow
 pregnancy. Pregnancy reads autonomy from before SceneZOI pauses ordinary
 autonomy for the scene and checks native permissions again before applying
 an agreement. A verified player choice can still carry risk. Who starts
@@ -177,7 +181,8 @@ eligible finish is configured separately.
 - **HZoi Gameplay with Auto Mode on.** A pair can discuss protection
   during vaginal sex while the condom is on. This usually happens in
   stages three and four. Stage two also allows a request during an
-  explicit lead-in with an identified pair and protection still off.
+  explicit lead-in with an identified pair and protection still off,
+  provided AUTO would turn it on for vaginal sex.
   If the pair agrees, the decision can apply as soon as a supported
   action starts.
 - **SceneZOI manual picker.** While you're watching the pair, the mod
@@ -237,12 +242,27 @@ Each agreement lasts until session end or a direct change to the wearer's
 Barrier Protection controls. Excitement progression pauses while a visible
 exchange plays, and normal SceneZOI cleanup handles a requested stop.
 
-After a native pregnancy becomes visible to the pregnant Zoi, Pregnancy
-quietly defaults protection to OFF between that Zoi and each partner for the
-session on hosts with pair policy defaults. The existing Barrier Protection
-switch and explicit add-on decisions take precedence. A manual conversation
-can still respond to the switch and uses lines about protection. The
-game's pregnancy test and sharing interactions handle discovery.
+Once a Zoi learns she's pregnant, Pregnancy recommends **OFF for vaginal
+sex** with each partner for the rest of the session. Other activities keep
+their usual settings. A higher-priority rule from an optional STI mod
+could keep protection on. Your manual choice or the pair's explicit
+agreement takes precedence over AUTO. A direct change can still prompt
+a reaction about protection. inZOI handles testing and sharing the news.
+
+Other mods can change what happens for a specific Zoi or pair.
+
+- **Temporary change in behavior.** AUTO can leave protection off without
+  a conversation. Each eligible unprotected finish still carries the usual
+  10% chance and can open a First Aid Kit window.
+- **Unable to conceive together.** If a mod marks the pair as infertile,
+  Pregnancy skips the conversation, the roll and any new First Aid Kit
+  window for that pair, even after a manual change. Existing windows and
+  inZOI's own family planning options keep their usual rules.
+
+Update SceneZOI and Barrier Protection together to use these rules.
+Older combinations that support pair defaults apply the known pregnancy
+setting to all supported activities with that partner.
+[Integration details](docs/development.md#automatic-protection-rules)
 
 [Participant policy API](https://github.com/acepleiades/SceneZOI/blob/main/docs/addons.md#participant-action-policies) ·
 [Bound controls and task holds](https://github.com/acepleiades/SceneZOI/blob/main/docs/addon-controls.md) ·
@@ -265,8 +285,11 @@ game's pregnancy test and sharing interactions handle discovery.
    mesh in place with the wearer still protected in the event. An animation
    route change or later `get_session` may already describe a different
    moment. An accepted decision in a staged HZoi Gameplay encounter uses
-   the matching committed OFF receipt for that pair. A qualifying finish
-   can occur in the foreground or offscreen.
+   the matching committed OFF receipt for that pair. For an AUTO rule,
+   the mod checks the exact partner and vaginal action. An NPC invitation
+   through HZoi Gameplay also requires both Zois' Autonomy and Allow
+   Pregnancy for that automatic outcome. A qualifying finish can occur
+   in the foreground or offscreen.
 3. **Record one decision.** The observer deduplicates task completions
    by host instance, session, actor, task and completion index. The journal
    stores the result by instance, session, actor, recipient and completion
@@ -448,8 +471,9 @@ and save-scoped gameplay. [Where to change the rules and run tests](docs/develop
 3. **Check autonomy and staged timing.** Test an HZoi Gameplay lead-in,
    a late request, the three-approach limit, a firm refusal, a manual
    override, an offscreen start, switching control, and changing native
-   permission mid-session. Check that a lead-in OFF click is reviewed when
-   the same pair enters its first vaginal scene.
+   permission mid-session. Check the first vaginal entry after a lead-in
+   OFF click with AUTO set to restore protection, with a temporary OFF
+   rule, and with an infertility flag. Only the first case needs a review.
 4. **Verify the First Aid Kit option.** Check one dose
    per completed action, expired windows, concurrent exposure and queued
    actions, and native pregnancy occurring during the window. Test the

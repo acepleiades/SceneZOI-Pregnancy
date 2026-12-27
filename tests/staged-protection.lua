@@ -39,6 +39,10 @@ local function fixture(controlled, origin)
             data.dialogue = {context=ctx,result=result,settle=settle,delivered=delivered}
             return true
         end,
+        cancelSpeech=function(session, actor)
+            assert(session == SESSION and actor == "101")
+            data.cancelled = true
+        end,
         committed=function(ctx,result)
             data.committed[#data.committed+1] = {context=ctx,result=result}
         end,
@@ -116,6 +120,36 @@ local blocked = fixture("101","player")
 blocked.disallowPregnancy=true
 blocked.event()
 assert(not blocked.change and #blocked.records==0)
+
+do
+    local d = fixture("101", "player")
+    local rule = {on=false, addon_id="effects", rule_id="reckless"}
+    d.row.auto_by_partner = {["202"]={vaginal_sex=rule}}
+    d.event()
+    assert(not d.dialogue and not d.prompt and d.diagnostics[1].reason == "protection_already_off",
+        "A lead-in must look ahead to the actual pair's vaginal protection")
+    d.row.auto_by_partner = nil
+    d.event()
+    assert(d.dialogue, "An expired override leaves this beat available")
+    d.row.auto_by_partner = {["202"]={vaginal_sex=rule}}
+    d.event()
+    d.settle(true)
+    assert(d.cancelled and not d.change, "A stale reply cannot override a new AUTO rule")
+end
+
+do
+    local d = fixture("101", "player")
+    d.snapshot.actions = {{type="vaginal_sex", actor="a", target="b"}}
+    d.snapshot.plan.stage, d.row.on, d.disallowedZoi = 3, true, "101"
+    d.row.auto_by_partner = {["303"]={vaginal_sex={on=false}}}
+    d.event()
+    assert(d.prompt, "Another partner has an independent AUTO result")
+    d.row.auto_by_partner["202"] = {vaginal_sex={on=true, addon_id="sti", rule_id="cover",
+        flags={["scenezoi.pregnancy.infertile"]=true}}}
+    d.event()
+    assert(d.prompt.closed and not d.change and not d.dialogue,
+        "Changing eligibility closes a pending prompt even when the STI rule still wins")
+end
 
 local blockedNpc = fixture("101","player")
 blockedNpc.disallowedZoi="202"

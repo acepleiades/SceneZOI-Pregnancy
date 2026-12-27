@@ -181,7 +181,36 @@ for _, invalid in ipairs({
     status(snapshot, "unknown_protection")
 end
 
+do
+    local snapshot = event()
+    local policy = snapshot.participant_policies[POLICY]
+    policy.auto_rules = true
+    local rule = {on=false, addon_id="effects", rule_id="reckless"}
+    local row = {on=false, auto=true, auto_by_partner={[PERFORMER]={vaginal_sex=rule},
+        [TARGET]={fellatio=rule}}}
+    policy.participants[ACTOR] = row
+    status(snapshot, "unprotected_candidate")
+    row.auto_by_partner[TARGET].vaginal_sex = rule
+    local report = status(snapshot, "auto_rule_unprotected")
+    assert(report.auto_rule_owner == rule.addon_id and report.auto_rule_id == rule.rule_id)
+    rule.rule_id = nil
+    status(snapshot, "unknown_protection")
+    rule.rule_id, rule.on = "sti", true
+    status(snapshot, "unknown_protection")
+    row.on = true
+    status(snapshot, "protected")
+    rule.flags = {["scenezoi.pregnancy.infertile"]=true}
+    status(snapshot, "infertile_pair")
+    policy.participants[ACTOR] = playerChoice(ACTOR, TARGET)
+    policy.participants[ACTOR].auto_by_partner = row.auto_by_partner
+    status(snapshot, "infertile_pair")
+    row.auto_by_partner[TARGET] = nil
+    status(snapshot, "player_approved_unprotected")
+end
+
 for _, case in ipairs({
+    {invitation = "npc", authority = "autonomy", status = "auto_rule_unprotected", rule = true},
+    {invitation = "player", authority = "player", status = "auto_rule_unprotected", rule = true},
     {invitation = "npc", authority = "autonomy", status = "autonomous_unprotected"},
     {invitation = "npc", authority = "player", status = "player_approved_unprotected"},
     {invitation = "npc", authority = "player", status = "player_approved_unprotected", direct = true},
@@ -196,6 +225,11 @@ for _, case in ipairs({
     snapshot.addon_context = {["hzoi.gameplay"] = {version = 1, initiator_id = ACTOR, invitation_origin = case.invitation}}
     snapshot.participant_policies[POLICY].participants[ACTOR] = case.direct
         and playerChoice(ACTOR, TARGET) or pairAgreement(TARGET)
+    if case.rule then
+        snapshot.participant_policies[POLICY].auto_rules = true
+        snapshot.participant_policies[POLICY].participants[ACTOR] = {on=false, auto=true,
+            auto_by_partner={[TARGET]={vaginal_sex={on=false, addon_id="effects", rule_id="reckless"}}}}
+    end
     snapshot.focused = false
     local checks, draws, starts, reports = 0, 0, 0, {}
     local now = 630000000000000000
@@ -231,7 +265,7 @@ for _, case in ipairs({
     end)
     observer:observe(snapshot, HOST)
     observer:observe(snapshot, HOST)
-    assert(checks == (case.direct and 0 or 1) and draws == (case.authority and 1 or 0))
+    assert(checks == ((case.direct or case.rule) and 0 or 1) and draws == (case.authority and 1 or 0))
     if case.authority then
         assert(queue:snapshot().records[1].status == "pending_cleanup")
         queue:finish({

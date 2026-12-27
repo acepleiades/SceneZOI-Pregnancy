@@ -26,6 +26,20 @@ function M.key(actor, target)
     return actor .. ":" .. target
 end
 
+-- These facts belong to this particular wearer, partner and action. They
+-- survive a manual choice or a different rule winning the protection vote.
+function M.vaginalAuto(row, target)
+    local partners = row and row.auto_by_partner
+    local actions = type(partners) == "table" and partners[target]
+    local entry = type(actions) == "table" and actions.vaginal_sex
+    if type(entry) == "table" then return entry end
+end
+
+function M.infertile(row, target)
+    local entry = M.vaginalAuto(row, target)
+    return entry and type(entry.flags) == "table" and entry.flags["scenezoi.pregnancy.infertile"] == true
+end
+
 -- For these barrier actions the wearer is the target of the animation metadata.
 local oral = {fellatio=true, deep_throating=true, penile_licking=true}
 

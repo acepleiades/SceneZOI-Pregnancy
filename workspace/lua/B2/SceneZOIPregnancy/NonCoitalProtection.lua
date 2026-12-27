@@ -266,15 +266,29 @@ function NonCoitalProtection.new(options)
         end
         local coital = coitalTarget == entry.target
         if not coital and entry.review then cancelReview(entry) end
+        -- An earlier oral/anal click cannot override a separate vaginal
+        -- recommendation, grant authority for a finish or hold tasks forever.
+        local prediction = Pairs.vaginalAuto(row, entry.target)
+        local policy = event.participant_policies[POLICY]
+        local known = (coital or not scoped) and options.pregnancyKnown(entry.target)
+        if coital and (Pairs.infertile(row, entry.target)
+            or policy.auto_rules and known
+            or row.auto and not row.on and prediction and prediction.on == false) then
+            local speaking = entry.review and not entry.review.close
+            cancelReview(entry)
+            session.entries[entry.key] = nil
+            if speaking and options.cancelSpeech then options.cancelSpeech(entry.session, entry.actor) end
+            return
+        end
         if entry.resolving then
             writePolicy(entry, event, row, entry.resolving, nil, true)
         elseif not scoped then
-            local known = options.pregnancyKnown(entry.target)
-            writePolicy(entry, event, row, "off", not known and entry.action or nil, known)
+            local carry = not policy.auto_rules and known
+            writePolicy(entry, event, row, "off", not carry and entry.action or nil, carry)
         elseif coital then
             if entry.chooser ~= entry.actor and entry.chooser ~= entry.target then
                 writePolicy(entry, event, row, "on", nil, true)
-            elseif options.pregnancyKnown(entry.target) then writePolicy(entry, event, row, "off", nil, true)
+            elseif known then writePolicy(entry, event, row, "off", nil, true)
             elseif row.on == true then beginReview(session, entry, event) end
         elseif not entry.playerId and nonCoital and nonCoital.target == entry.target and nonCoital.action ~= entry.scope.action then
             writePolicy(entry, event, row, "off", nonCoital.action)

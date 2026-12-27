@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local Client = require("SceneZOIAddon.Client")
 local SceneTrust = require("SceneZOIPregnancy.SceneTrust")
+local Pairs = require("SceneZOIPregnancy.ContactPairs")
 
 local BARRIER_POLICY = "barrier_protection.external"
 
@@ -19,6 +20,7 @@ local function protection(event, actor, target)
     local row = type(participants) == "table" and participants[actor]
     if type(row) ~= "table" then return "unknown_protection" end
     local visualStatus = type(row.visual_status) == "string" and row.visual_status or nil
+    if Pairs.infertile(row, target) then return "infertile_pair", visualStatus end
     if row.on == true then return "protected", visualStatus end
     if row.on == false then
         if row.active_pair_scopes ~= nil or (row.pair_scopes ~= nil and row.auto ~= true) then
@@ -47,6 +49,15 @@ local function protection(event, actor, target)
                 return "autonomous_unprotected", visualStatus
             end
             return "unknown_protection", visualStatus
+        end
+        local rule = Pairs.vaginalAuto(row, target)
+        if row.auto == true and rule then
+            if policy.auto_rules ~= true or rule.on ~= false
+                or type(rule.addon_id) ~= "string" or rule.addon_id == ""
+                or type(rule.rule_id) ~= "string" or rule.rule_id == "" then
+                return "unknown_protection", visualStatus
+            end
+            return "auto_rule_unprotected", visualStatus, rule
         end
         return "unprotected_candidate", visualStatus
     end
@@ -106,14 +117,15 @@ function Observer.new(report, conceptionAuthority, pendingProtection)
 
         local target, ambiguous = finishTarget(Client.actions(event, actor), actor)
         if not target and not ambiguous then return end
-        local status, visualStatus
+        local status, visualStatus, rule
         if ambiguous then
             status = "ambiguous_finish"
         elseif task.completion_event ~= "orgasm" then
             status = "unreviewed_finish"
         else
-            status, visualStatus = protection(event, actor, target)
-            if status ~= "protected" and pendingProtection and pendingProtection(event, instance, actor, target) then
+            status, visualStatus, rule = protection(event, actor, target)
+            if status ~= "protected" and status ~= "infertile_pair" and pendingProtection
+                and pendingProtection(event, instance, actor, target) then
                 status = "pending_protection_review"
             end
         end
@@ -133,6 +145,8 @@ function Observer.new(report, conceptionAuthority, pendingProtection)
             completion_index = completion,
             origin = SceneTrust.origin(event),
             visual_status = visualStatus,
+            auto_rule_id = rule and rule.rule_id,
+            auto_rule_owner = rule and rule.addon_id,
         }, event, automated)
     end
 

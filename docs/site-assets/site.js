@@ -1,7 +1,7 @@
 "use strict";
 
-let version = "v1.0.3";
-let bytes = 369459;
+let version = "v1.1.0";
+let bytes = 373938;
 
 function showFileInfo() {
   const size = new Intl.NumberFormat(document.documentElement.lang, {

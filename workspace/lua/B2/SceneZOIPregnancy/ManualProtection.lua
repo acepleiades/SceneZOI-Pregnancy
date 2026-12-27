@@ -24,7 +24,7 @@ function ManualProtection.new(options)
         if row.auto ~= false or change.toggle ~= "enabled" then return end
         if not target or (change.participant_id ~= actor and change.participant_id ~= target) then return end
         if change.scope and (change.scope.other_id ~= target or change.scope.action or change.scope.lead_in) then return end
-        if not options.adults(actor, target) then return end
+        if Pairs.infertile(row, target) or not options.adults(actor, target) then return end
 
         local chooser = change.participant_id
         local other = chooser == actor and target or actor

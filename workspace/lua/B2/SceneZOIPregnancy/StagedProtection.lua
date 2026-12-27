@@ -70,6 +70,9 @@ local function context(snapshot, host, addonId, actor, target, pairScope, verify
     if not delegated then return nil, "protection_policy_not_delegated" end
 
     local leadIn = stage ~= nil and not coital and plan.stage == stage.lead_in_stage and row.on == false
+    if Pairs.infertile(row, target) then return nil, "infertile_pair" end
+    local prediction = Pairs.vaginalAuto(row, target)
+    if leadIn and prediction and prediction.on == false then return nil, "protection_already_off" end
     local scoped = row.scope or row.pair_scopes and row.pair_scopes[target]
     if not leadIn and (not coital or row.on ~= true and not scoped) then
         return nil, coital and "protection_already_off" or "no_eligible_action"
@@ -419,6 +422,16 @@ function StagedProtection.new(options)
         local ctx, row = contextFor(snapshot, host, actor, target)
         if not ctx then
             if row then trace(snapshot, actor, target, row) end
+            if row == "infertile_pair" or row == "protection_already_off" then
+                local state = pairState(id, actor, target)
+                if state then
+                    local speaking = state.conversation
+                    abandon(state)
+                    if speaking and options.cancelSpeech and not options.manuallyAsked(id, actor, target) then
+                        options.cancelSpeech(id, actor)
+                    end
+                end
+            end
             return
         end
         local key = Pairs.key(actor, target)

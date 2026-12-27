@@ -172,7 +172,7 @@ function AttemptQueue.new(options)
     function queue:observe(decision, event, automated)
         if type(decision) ~= "table"
             or (decision.status ~= "unprotected_candidate" and decision.status ~= "autonomous_unprotected"
-                and decision.status ~= "player_approved_unprotected")
+                and decision.status ~= "player_approved_unprotected" and decision.status ~= "auto_rule_unprotected")
             or not nonempty(decision.instance_id) or not nonempty(decision.session_id)
             or not participantId(decision.actor_id) or not participantId(decision.target_id)
             or decision.actor_id == decision.target_id or not positiveIndex(decision.completion_index)
@@ -194,10 +194,16 @@ function AttemptQueue.new(options)
         }
         local pair = attempt.actor_id .. ":" .. attempt.target_id
         if session.unverified and (session.unverified[pair] or 0) >= attempt.completion_index then return end
-        if decision.status == "autonomous_unprotected" and type(automated) == "table" and #automated > 0
+        local automatic = decision.status == "auto_rule_unprotected"
+            and nonempty(decision.auto_rule_id) and nonempty(decision.auto_rule_owner)
+        if automatic and attempt.origin == "hzoi_npc" then
+            -- No protection dialogue took place. Keep both native autonomy
+            -- checks for an NPC-origin encounter, including after cleanup.
+            attempt.native_origin, attempt.automated = "autonomy", {attempt.actor_id, attempt.target_id}
+        elseif decision.status == "autonomous_unprotected" and type(automated) == "table" and #automated > 0
             and (attempt.origin == "hzoi_npc" or SceneTrust.playerOrigin(attempt.origin)) then
             attempt.native_origin, attempt.automated = "autonomy", automated
-        elseif decision.status == "unprotected_candidate" and SceneTrust.playerOrigin(attempt.origin) then
+        elseif (decision.status == "unprotected_candidate" or automatic) and SceneTrust.playerOrigin(attempt.origin) then
             attempt.native_origin = "player"
         elseif decision.status == "player_approved_unprotected"
             and (attempt.origin == "hzoi_npc" or SceneTrust.playerOrigin(attempt.origin)) then
