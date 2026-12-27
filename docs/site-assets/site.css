@@ -251,11 +251,11 @@ ol, ul { list-style: none; display: grid; gap: 1.24rem; padding: 0; margin-top: 
   aspect-ratio: 1;
   border: 3px solid white;
   border-radius: 50%;
-  background-image: url("pregnancy.png");
+  background-image: url("pregnancy.png?v=2");
   box-shadow: 0 3px 9px #5e4a9128;
 }
 .her { background-size: 835%; background-position: 78.45% 22.8%; }
-.him { background-size: 810%; background-position: 87.7% 10%; }
+.him { background-size: 810%; background-position: 87.5% 12.5%; }
 .together {
   position: absolute;
   width: 32px;
