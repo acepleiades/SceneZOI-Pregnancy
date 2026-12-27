@@ -37,7 +37,7 @@
   "refusal": "Le préservatif reste en place. Après un refus ferme, le sujet ne revient plus automatiquement pendant cette rencontre pour ce couple.",
   "back": "Essayer une autre réponse",
   "getTitle": "Téléchargez les mods requis",
-  "getBody": "Téléchargez {1}, {2} et le {3:pack de contenu HZoi}. Barrier Protection utilise des ressources de HZoi même si vous lancez des scènes d’un autre pack.",
+  "getBody": "Téléchargez les dernières versions de {1}, de {2}, de {3} et du {4:pack de contenu HZoi}. Barrier Protection utilise des ressources de HZoi même si vous lancez des scènes d’un autre pack.",
   "extractTitle": "Installez et activez les quatre mods",
   "extractBody": "Fermez inZOI. Extrayez les quatre fichiers ZIP dans {1}. En cas de mise à jour, remplacez les anciens dossiers des mods. Lancez le jeu et activez les quatre mods dans le {2:Gestionnaire de mods}.",
   "saveTitle": "Sauvegardez une fois le foyer chargé",

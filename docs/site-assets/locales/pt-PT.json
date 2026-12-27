@@ -37,7 +37,7 @@
   "refusal": "O preservativo fica posto. Depois de um não firme, nenhum dos dois volta a fazer a proposta por iniciativa própria durante o resto do encontro.",
   "back": "Experimentar outra resposta",
   "getTitle": "Descarrega os mods necessários",
-  "getBody": "Descarrega o {1}, o {2} e o {3:pacote de conteúdo HZoi}. O Barrier Protection usa recursos do HZoi mesmo quando reproduzes cenas de outro pacote.",
+  "getBody": "Descarrega as versões mais recentes do {1}, do {2}, do {3} e do {4:pacote de conteúdo HZoi}. O Barrier Protection usa recursos do HZoi mesmo quando reproduzes cenas de outro pacote.",
   "extractTitle": "Instala e ativa os quatro mods",
   "extractBody": "Fecha o inZOI. Extrai os quatro ficheiros ZIP para {1}. Ao atualizar, substitui as pastas das versões anteriores. Abre o jogo e ativa os quatro mods no {2:Gestor de mods}.",
   "saveTitle": "Guarda o jogo assim que o agregado familiar carregar",

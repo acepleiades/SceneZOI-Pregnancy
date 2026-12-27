@@ -37,7 +37,7 @@
   "refusal": "Prezerwatywa zostaje na miejscu. Po stanowczej odmowie żadne z nich już nie wróci do tematu z własnej inicjatywy podczas tego spotkania.",
   "back": "Wypróbuj inną odpowiedź",
   "getTitle": "Pobierz wymagane mody",
-  "getBody": "Pobierz {1}, {2} i {3:pakiet treści HZoi}. Barrier Protection korzysta z plików HZoi, nawet gdy odtwarzasz sceny z innego pakietu.",
+  "getBody": "Pobierz najnowsze wersje {1}, {2}, {3} i {4:pakietu treści HZoi}. Barrier Protection korzysta z plików HZoi, nawet gdy odtwarzasz sceny z innego pakietu.",
   "extractTitle": "Zainstaluj i włącz wszystkie cztery mody",
   "extractBody": "Zamknij inZOI. Rozpakuj cztery archiwa ZIP do folderu {1}. Przy aktualizacji zastąp stare foldery modów nowymi. Uruchom grę i włącz wszystkie cztery mody w {2:menedżerze modów}.",
   "saveTitle": "Zapisz grę po wczytaniu gospodarstwa domowego",

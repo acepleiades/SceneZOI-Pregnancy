@@ -37,7 +37,7 @@
   "refusal": "Çift prezervatif kullanmaya devam eder. Kesin bir hayır yanıtından sonra bu çift buluşma boyunca aynı konuyu kendiliğinden bir daha açmaz.",
   "back": "Başka bir yanıt dene",
   "getTitle": "Gerekli modları indirin",
-  "getBody": "{1}, {2} ve {3:HZoi içerik paketini} indirin. Başka bir paketin sahnelerini oynatsanız bile Barrier Protection, HZoi’nin sağladığı dosyaları kullanır.",
+  "getBody": "{1}, {2}, {3} ve {4:HZoi içerik paketinin} en son sürümlerini indirin. Başka bir paketin sahnelerini oynatsanız bile Barrier Protection, HZoi’nin sağladığı dosyaları kullanır.",
   "extractTitle": "Dört modu da kurup etkinleştirin",
   "extractBody": "inZOI’yi kapatın. Dört ZIP dosyasını da {1} klasörüne çıkarın. Güncelleme yaparken eski mod klasörlerini yenileriyle değiştirin. Oyunu açın ve {2:Mod Yöneticisi} üzerinden dört modu da etkinleştirin.",
   "saveTitle": "Haneniz yüklendikten sonra oyunu bir kez kaydedin",
